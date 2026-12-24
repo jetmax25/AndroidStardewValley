@@ -26,6 +26,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
+import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -47,10 +50,11 @@ class WidgetContentTest {
     private fun widget(
         kind: WidgetKind,
         seed: WidgetSnapshot?,
+        isPro: Boolean = true,
         check: GlanceAppWidgetUnitTest.() -> Unit,
     ) = runGlanceAppWidgetUnitTest(timeout = 60.seconds) {
         setContext(context)
-        provideComposable { LiveWidget(kind, seed, MutableStateFlow(null)) }
+        provideComposable { LiveWidget(kind, seed, MutableStateFlow(null), MutableStateFlow(isPro)) }
         check()
     }
 
@@ -87,6 +91,14 @@ class WidgetContentTest {
         onNode(isLinearProgressIndicator(0.42f)).assertDoesNotExist()
         opens("stardewguide://paywall")
     }
+
+    /** A refund with no widget placed leaves the file saying Pro: the live entitlement decides. */
+    @Test
+    fun aRefundedUser_seesThePlaceholder_thoughTheFileSaysPro() =
+        widget(WidgetKind.LOCATOR, widgetSnapshot(isPro = true), isPro = false) {
+            shows("Pro", "Unlock Pro to see this widget.")
+            hides("Where is everyone", "Abigail")
+        }
 
     @Test
     fun birthdays_showTheDayNamesAndGifts_toAFreeUserToo() = widget(WidgetKind.BIRTHDAYS, widgetSnapshot(isPro = false)) {
@@ -162,10 +174,42 @@ class WidgetContentTest {
         }
     }
 
+    /** In a process that has written nothing, the file alone fills the first frame. */
+    @OptIn(ExperimentalGlanceRemoteViewsApi::class)
+    @Test
+    fun aWidgetInAProcessThatWroteNothing_drawsTheFile() {
+        buyPro()
+        WidgetSnapshotStore.create(context).write(widgetSnapshot())
+        SnapshotWidget.written = { MutableStateFlow(null) }
+        val views = runBlocking { PerfectionWidget().compose(context, size = DpSize(250.dp, 200.dp)) }
+        assertEquals(listOf("Perfection", "42%"), texts(views.apply(context, FrameLayout(context))))
+    }
+
+    /** The real widget reads the stored purchase flag, not only the file's. */
+    @OptIn(ExperimentalGlanceRemoteViewsApi::class)
+    @Test
+    fun aWidgetAddedAfterARefund_drawsNoData() {
+        WidgetSnapshotStore.create(context).write(widgetSnapshot(isPro = true))
+        val views = runBlocking { PerfectionWidget().compose(context, size = DpSize(250.dp, 200.dp)) }
+        assertEquals(listOf("Pro", "Unlock Pro to see this widget."), texts(views.apply(context, FrameLayout(context))))
+    }
+
+    private fun buyPro() {
+        context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(ProEntitlement.KEY, true).commit()
+    }
+
+    @After
+    fun restore() {
+        SnapshotWidget.written = { WidgetSnapshotStore.lastWritten }
+        context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
     /** The real widgets through their own `provideGlance`: each draws its kind of the written snapshot. */
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
     @Test
     fun eachPlacedWidget_drawsItsOwnKind() {
+        buyPro()
         WidgetSnapshotStore.create(context).write(widgetSnapshot())
         val expected = listOf(
             BirthdaysWidget() to "Birthdays",
@@ -183,6 +227,7 @@ class WidgetContentTest {
     @OptIn(ExperimentalGlanceApi::class)
     @Test
     fun aNewWrite_redrawsARunningWidget() = runBlocking {
+        buyPro()
         val store = WidgetSnapshotStore.create(context)
         store.write(widgetSnapshot())
         val drawn = Channel<List<String>>(Channel.UNLIMITED)

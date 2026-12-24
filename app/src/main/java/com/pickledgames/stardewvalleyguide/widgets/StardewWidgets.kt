@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.glance.GlanceId
 import androidx.glance.GlanceTheme
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.provideContent
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -25,17 +27,36 @@ class PerfectionWidget : SnapshotWidget(WidgetKind.PERFECTION)
 abstract class SnapshotWidget(private val kind: WidgetKind) : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         // Read before provideContent, so the first frame has the file's snapshot in a process that wrote none.
-        val seed = withContext(Dispatchers.IO) { WidgetSnapshotStore.create(context).read() }
-        provideContent { LiveWidget(kind, seed, WidgetSnapshotStore.lastWritten) }
+        val (seed, isPro) = withContext(Dispatchers.IO) {
+            WidgetSnapshotStore.create(context).read() to ProEntitlement.get(context).isPro
+        }
+        val writes = written()
+        provideContent { LiveWidget(kind, seed, writes, isPro) }
+    }
+
+    companion object {
+        /** Seam for tests: the snapshots this process writes (the store's is static and never reset). */
+        @VisibleForTesting
+        var written: () -> StateFlow<WidgetSnapshot?> = { WidgetSnapshotStore.lastWritten }
     }
 }
 
 /**
  * [kind]'s widget over [written], the snapshots this process writes: a running Glance session does not run
  * `provideGlance` again, so the collect here is what redraws it. Until the first write it shows [seed].
+ *
+ * A Pro widget shows its data only if [isPro], the live entitlement, says Pro too: a refund made with no widget placed
+ * leaves the file saying Pro.
  */
 @Composable
-internal fun LiveWidget(kind: WidgetKind, seed: WidgetSnapshot?, written: StateFlow<WidgetSnapshot?>) {
+internal fun LiveWidget(
+    kind: WidgetKind,
+    seed: WidgetSnapshot?,
+    written: StateFlow<WidgetSnapshot?>,
+    isPro: StateFlow<Boolean>,
+) {
     val latest by written.collectAsState()
-    GlanceTheme { WidgetBody(WidgetTimelineLogic.entry(kind, latest ?: seed), kind) }
+    val pro by isPro.collectAsState()
+    val snapshot = (latest ?: seed)?.let { it.copy(isPro = it.isPro && pro) }
+    GlanceTheme { WidgetBody(WidgetTimelineLogic.entry(kind, snapshot), kind) }
 }

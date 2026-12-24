@@ -26,7 +26,7 @@ The whole widget is one click target: `actionStartActivity` of `ACTION_VIEW Widg
 **Taps** (`…/ui/shell/ShellDeepLinks.kt`): `NavHostController.openDeepLink(link)`: selects the tab as the tab strip does (`popUpTo(start){saveState}`, `launchSingleTop`, `restoreState`) and pops it to its root; `today` → Today; `perfection` → Checklists then `ChecklistsHubRoute.Perfection.route`; `paywall` → `openPro()`.
 Debug `ShellActivity`: read `intent.data` through `WidgetDeepLink.parse` in `onCreate` (only when `savedInstanceState == null`) and in `onNewIntent`; hold it as pending state; a `LaunchedEffect` placed after `StardewShell` opens it once. The notification tap (ASV-622) takes the same path.
 
-**Files:** new `…/widgets/{StardewWidgets,WidgetContent}.kt`, `…/ui/shell/ShellDeepLinks.kt`; edited `…/widgets/WidgetReceivers.kt` (placeholder widgets replaced), `app/src/debug/java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivity.kt`, `…/ui/shell/StardewShell.kt` and `test/…/ui/shell/FarmSwitchPopTest.kt` (the two older switch faults), `app/src/main/res/values/strings.xml` (`widget_needs_app` removed); deleted `test/…/widgets/PlaceholderWidgetTest.kt` (its placeholder is gone); new `test/…/widgets/WidgetFixtures.kt`; tests `test/…/widgets/{WidgetContentTest,WidgetScreenshotTest}.kt`, `test/…/ui/shell/ShellDeepLinksTest.kt`, `app/src/testDebug/java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivityDeepLinkTest.kt`; goldens `app/src/test/screenshots/widget_*.png`. About 450 lines.
+**Files:** new `…/widgets/{StardewWidgets,WidgetContent}.kt`, `…/ui/shell/ShellDeepLinks.kt`; edited `…/widgets/WidgetReceivers.kt` (placeholder widgets replaced), `app/src/debug/java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivity.kt`, `…/ui/shell/StardewShell.kt` and `test/…/ui/shell/FarmSwitchPopTest.kt` (the two older switch faults), `app/src/main/res/values/strings.xml` (`widget_needs_app` removed); deleted `test/…/widgets/PlaceholderWidgetTest.kt` (its placeholder is gone); new `test/…/widgets/WidgetFixtures.kt`, `test/…/ui/design/NoRippleSourceTest.kt` (Glance exemption), `app/src/main/res/xml/widget_locator.xml` (minimum height), new `test/…/widgets/WidgetSizeTest.kt`; tests `test/…/widgets/{WidgetContentTest,WidgetScreenshotTest}.kt`, `test/…/ui/shell/ShellDeepLinksTest.kt`, `app/src/testDebug/java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivityDeepLinkTest.kt`; goldens `app/src/test/screenshots/widget_*.png`. About 450 lines.
 
 ## Out of scope
 
@@ -52,6 +52,9 @@ Debug `ShellActivity`: read `intent.data` through `WidgetDeepLink.parse` in `onC
 | A link intent flagged `LAUNCHED_FROM_HISTORY` is ignored. | Reopening from Recents after Back redelivers the old intent with no saved state, so it would replay. |
 | The widgets' words are `WidgetStrings`; the `widget_needs_app` resource is removed. | One place, built at display time (ASV-668). |
 | The shell drops Today's held screens when Today's root is shown after another tab, by restoring and popping them. | Fixes both older faults: an old farm's page returning after a switch made on a Back-reached Today root, and a newer page being replaced by the earlier one. `clearBackStack` crashed (the NavHost composed a dropped entry). |
+| `NoRippleSourceTest` skips a `clickable` call only in a file importing `androidx.glance.action.clickable` and no Compose foundation tap modifier (orchestrator ruling, CI run 51472096270). | D3 is about Compose controls inside the app; Glance's `clickable` takes no `indication`. |
+| A Pro widget shows data only if the file and the live entitlement both say Pro (review). | A refund with no widget placed leaves `isPro = true` in the file. |
+| The Locator's minimum height is 180 dp, three cells (review). | Four rows clipped at 110 dp. They fit up to font scale 1.15; at 1.3 the last row still clips until the widget is made taller. |
 | `FarmSwitchPopTest.aPageOpenedOnABackReachedTodayRoot…` now expects the newer page, not the root. | Its old assertion pinned the second fault (the new page was lost). |
 
 ## Close-out
@@ -69,13 +72,18 @@ Each guard broken once, its tests seen failing, then restored:
 | no clickable / no `setPackage` | the `opens()` content tests / `tapsDeepLinkIntoTheMatchingScreen` |
 | no progress bar; no empty-state lines | the Perfection test; the three empty-state tests |
 | padding changed | all five goldens |
-| no `restoreState` | `aPerfectionLinkAfterAFarmSwitch…`, `aTodayLinkAfterAFarmSwitch…` |
+| no `restoreState` | `aPerfectionLinkAfterAFarmSwitch…` only: for Today the shell drops the held screens itself, so no test can tell |
 | no pop to root; no Perfection push; PAYWALL does nothing | the `ShellDeepLinksTest` route tests |
 | no action check / no Recents check | `onlyAStardewguideViewIntentIsALink` |
 | no `savedInstanceState` guard | `aRecreation_doesNotReplayTheLink` |
 | `onNewIntent` ignored; pending link not cleared | `aNewTodayLink_returnsToToday` |
 | link never opened | both cold-start tests |
+| widgets given a null seed | `aWidgetInAProcessThatWroteNothing_drawsTheFile` |
+| live entitlement not read | `aRefundedUser_seesThePlaceholder…`, `aWidgetAddedAfterARefund_drawsNoData` |
+| Locator minimum back at 110 dp | both `WidgetSizeTest` cases |
 | manifest scheme changed | `aStardewguideViewIntentForThePackage_resolvesToTheShell` |
 | Today's held screens not dropped | the three new or changed `FarmSwitchPopTest` cases |
 
 Not run: the emulator (the exit demo checks the placed widgets), including the Linux comparison of the goldens before CI.
+
+For ASV-668: the word "Year" in `WidgetText.dateLabel` (`widgets/WidgetSnapshot.kt`) is shown by the widgets and is outside `WidgetStrings`.

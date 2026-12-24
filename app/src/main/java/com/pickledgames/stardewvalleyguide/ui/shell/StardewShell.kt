@@ -652,7 +652,8 @@ class ShellNavigator(private val navController: NavHostController) {
      * this and nothing else (ASV-602). From any screen on any tab it selects the Explore tab, pops Explore to its hub
      * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. When the
      * page is already Explore's top screen it is only shown, not rebuilt, so an alert it holds is kept. The tab left
-     * keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
+     * keeps its screens for a return by the tab strip; but Back from the Explore hub goes to Today's root, and the shell
+     * then drops the screens that were pushed on Today ([StardewShell]). Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
      * player has Pro (the page then says so). A farm or player switch's mark on Explore is cleared, so the page stays
      * when the player leaves by the tab strip and comes back ([StardewShell]).
      *
