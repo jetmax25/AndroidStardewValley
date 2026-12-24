@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.dagger
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
-import com.pickledgames.stardewvalleyguide.ads.AdsService
 import com.pickledgames.stardewvalleyguide.guidedata.AssetGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.managers.AdsManager
@@ -16,7 +15,6 @@ import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import dagger.Lazy
 import dagger.Module
 import dagger.Provides
-import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -71,11 +69,5 @@ class AppModule(private val stardewApp: StardewApp) {
     @Singleton
     fun providesGuideData(): GuideData {
         return GuideData(AssetGuideDataSource(stardewApp.assets))
-    }
-
-    @Provides
-    @Named("ads_settings")
-    fun provideAdsSharedPreferences(): SharedPreferences {
-        return stardewApp.getSharedPreferences(AdsService.PREFS_NAME, MODE_PRIVATE)
     }
 }

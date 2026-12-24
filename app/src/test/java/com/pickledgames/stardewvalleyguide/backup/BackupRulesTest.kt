@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.backup
 
 import com.pickledgames.stardewvalleyguide.StardewApp
-import com.pickledgames.stardewvalleyguide.ads.AdsService
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.today.TODAY_PREFERENCES
@@ -68,11 +67,9 @@ class BackupRulesTest {
         }
 
         // Every getSharedPreferences call must name a store decided above, from any file. A new name fails here.
-        assertEquals("ads_settings", AdsService.PREFS_NAME)
-        val decided = setOf(StardewApp.PREFS, ListDisplayOptionsStore.PREFERENCES_NAME, TODAY_PREFERENCES, "ads_settings")
+        val decided = setOf(StardewApp.PREFS, ListDisplayOptionsStore.PREFERENCES_NAME, TODAY_PREFERENCES)
         val references = mapOf(
             "StardewApp.PREFS" to StardewApp.PREFS,
-            "AdsService.PREFS_NAME" to AdsService.PREFS_NAME,
             "ListDisplayOptionsStore.PREFERENCES_NAME" to ListDisplayOptionsStore.PREFERENCES_NAME,
             "TODAY_PREFERENCES" to TODAY_PREFERENCES,
         )
