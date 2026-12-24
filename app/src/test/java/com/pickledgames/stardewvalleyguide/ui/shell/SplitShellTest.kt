@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowKeyCharacterMap
+import android.view.KeyCharacterMap
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -9,6 +13,7 @@ import android.view.InputEvent
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
+import androidx.compose.ui.test.performTextInput
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +62,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmsStrings
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmsMetric
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmRoutes
 import com.pickledgames.stardewvalleyguide.ads.AdHost
 import com.pickledgames.stardewvalleyguide.ads.AdStartup
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
@@ -121,6 +129,20 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
+
+/**
+ * A device's key map gives Ctrl with a digit or a letter no character (`Generic.kcm`, "ctrl: none"), so a text field
+ * leaves the key alone. Robolectric's gives the plain character. Only for a test that sends no key without Ctrl.
+ */
+@Implements(KeyCharacterMap::class)
+class NoCharacterKeys : ShadowKeyCharacterMap() {
+    companion object {
+        @JvmStatic
+        @Implementation(methodName = "nativeGetCharacter")
+        @Suppress("UNUSED_PARAMETER")
+        fun noCharacter(pointer: Long, keyCode: Int, metaState: Int): Char = 0.toChar()
+    }
+}
 
 /**
  * The split shell (ASV-670), ports of iOS `SplitShellTests.swift` and `SplitShellHostTests.swift` at `034ccf35` over
@@ -261,10 +283,8 @@ class SplitShellTest {
         assertSelected(ShellTab.Today)
         assertFalse("no wood strip", exists(hasTestTag("wood_tab_strip")))
         val sidebar = compose.onNodeWithTag(StardewSidebarMetric.TAG).fetchSemanticsNode()
-        assertEquals("read as one group, before the content", true, sidebar.config.getOrNull(SemanticsProperties.IsTraversalGroup))
+        assertTrue("the rows are one group of tabs", sidebar.config.contains(SemanticsProperties.SelectableGroup))
         assertEquals(320.dp.value, compose.onNodeWithTag(StardewSidebarMetric.TAG).getBoundsInRoot().right.value, 0.5f)
-        // Read as one group, before the content: a screen reader does not weave the rows into the page.
-        assertTrue(sidebar.config.getOrNull(SemanticsProperties.IsTraversalGroup) == true)
     }
 
     @Test
@@ -321,13 +341,21 @@ class SplitShellTest {
         val perKind = entities.distinctBy { it.kind }
         assertEquals(SearchKind.entries.toSet(), perKind.map { it.kind }.toSet())
         for (tab in ShellTab.entries.filter { it != ShellTab.Today }) {
+            // Shown: another section, so only the route opened can move the selection.
+            val other = ShellTab.entries.first { it != tab }
             for (entity in perKind) {
                 tapRow(tab)
                 if (route() != tab.rootRoute) tapRow(tab)
+                tapRow(other)
+                assertSelected(other)
                 compose.runOnUiThread { SearchRouting.open(entity, tab, ShellNavigator(nav)) }
                 compose.waitForIdle()
-                assertTrue("${entity.kind} from $tab pushes", route() != tab.rootRoute)
+                val opened = route()!!
+                assertTrue("${entity.kind} from $tab pushes: $opened", opened.startsWith("tab/${tab.key}/") && opened != tab.rootRoute)
                 assertSelected(tab)
+                // Off the other section's stack again, so it is not restored with that section.
+                compose.runOnUiThread { nav.popBackStack() }
+                compose.waitForIdle()
             }
         }
     }
@@ -417,6 +445,57 @@ class SplitShellTest {
     private fun typed(): String? =
         compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
 
+    /**
+     * A focused field leaves the shortcuts to the shell, as iOS's focused field passes them up its chain, and types
+     * nothing for them.
+     */
+    @Test
+    @Config(shadows = [NoCharacterKeys::class])
+    fun theKeysWorkWithATextFieldFocused() {
+        showShell()
+        tapRow(ShellTab.Farm)
+        press(KeyEvent.KEYCODE_F)
+        compose.onNode(hasSetTextAction()).performTextInput("abc")
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        press(KeyEvent.KEYCODE_F)
+        assertEquals(ShellTab.Farm.rootRoute, route())
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        assertEquals("the query is left alone", "abc", typed())
+        press(KeyEvent.KEYCODE_2)
+        assertEquals(ShellTab.Villagers.rootRoute, route())
+    }
+
+    /** iOS ignores the keys while the farm's action sheet is up (`presentedViewController`). */
+    @Test
+    fun theKeysAreIgnoredWhileTheFarmsSheetIsUp() {
+        val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
+        room.db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        showShell()
+        tapRow(ShellTab.Farm)
+        push(FarmRoutes.farms(ShellTab.Farm))
+        val farms = route()
+        val other = hasContentDescription("Beach Farm, Beach Farm")
+        compose.waitUntil(TIMEOUT) { exists(other) }
+        compose.onNode(other).performClick()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertExists()
+
+        press(KeyEvent.KEYCODE_2)
+        press(KeyEvent.KEYCODE_F)
+        assertEquals(farms, route())
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertExists()
+
+        compose.onNodeWithText(FarmsStrings.CANCEL).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        press(KeyEvent.KEYCODE_2)
+        assertEquals("heard again once it is gone", ShellTab.Villagers.rootRoute, route())
+    }
+
+    /**
+     * The next two hold the shell's listener to its own window: a key typed in a dialog's or a sheet's window is not the
+     * shell's to hear. They fail for a shell that listens on every window, not for any one line of this one.
+     */
     @Test
     fun theKeysAreIgnoredWhileADialogIsUp() = ignoredWhile { dialog = it }
 
@@ -440,10 +519,10 @@ class SplitShellTest {
 
     /**
      * iOS `testThePaywallOnSplitSuppressesAndLeavingItReleases`: the Pro page is seen on the split shell, holding the
-     * review prompt until it is left. Unlike iOS, where ⌘1 leaves it, Ctrl is ignored on the paywall here.
+     * review prompt until the quiet time after Ctrl+1 leaves it. Ctrl+F leaves it too, for the Explore hub.
      */
     @Test
-    fun thePaywallOnSplitIsSeen_ignoresTheKeys_andIsReleasedOnLeaving() {
+    fun thePaywallOnSplitIsSeen_andCtrlOneLeavesIt() {
         var time = 1_000_000L
         val suppression = ReviewSuppression { time }
         val prompter = ReviewPrompter(
@@ -477,13 +556,18 @@ class SplitShellTest {
         assertSelected(ShellTab.Explore)
         assertTrue("the Pro page on the split holds the prompt", suppression.isSuppressed)
         press(KeyEvent.KEYCODE_1)
-        press(KeyEvent.KEYCODE_F)
-        assertEquals("tab/Explore/pro", route())
-
-        tapRow(ShellTab.Today)
+        assertEquals(ShellTab.Today.rootRoute, route())
+        assertSelected(ShellTab.Today)
+        assertTrue("inside the quiet minute", suppression.isSuppressed)
         time += ReviewSuppression.QUIET_PERIOD_MS
         compose.waitForIdle()
         assertFalse(suppression.isSuppressed)
+
+        compose.runOnUiThread { ShellNavigator(nav).openPro() }
+        compose.waitForIdle()
+        press(KeyEvent.KEYCODE_F)
+        assertEquals(ShellTab.Explore.rootRoute, route())
+        compose.onNode(hasSetTextAction()).assertIsFocused()
     }
 
     // Co-op
@@ -582,6 +666,12 @@ class SplitShellTest {
         val launched = ActivityScenario.launch(ShellActivity::class.java)
         scenario = launched
         compose.waitForIdle()
+        // Another section's stack, left behind: it comes back after the round trip.
+        tapRow(ShellTab.Checklists)
+        val left = ShellRoutes.comingSoon(ShellTab.Checklists, "Locked")
+        launched.onActivity { it.navigator!!.push(left) }
+        compose.waitForIdle()
+        val leftRoute = shellRoute(launched)
         tapRow(ShellTab.Villagers)
         val hubRow = hasContentDescription("Villagers") and hasClickAction() and
             hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers)))
@@ -629,6 +719,8 @@ class SplitShellTest {
         compose.waitUntil(TIMEOUT) { shellRoute(launched) == gridRoute && exists(tiles) }
         compose.waitForIdle()
         assertEquals("the grid's scroll position", grid, seen())
+        tapRow(ShellTab.Checklists)
+        assertEquals("the other section's stack", leftRoute, shellRoute(launched))
     }
 
     // Banner and insets

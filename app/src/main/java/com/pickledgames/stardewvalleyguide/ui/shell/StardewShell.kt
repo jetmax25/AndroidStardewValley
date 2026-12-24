@@ -122,7 +122,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStrip
 import com.pickledgames.stardewvalleyguide.ui.itemdetail.ItemDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.map.MapRoutes
-import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.ui.today.TodayRoute
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesProvider
@@ -302,8 +301,6 @@ fun StardewShell(
 
     if (split) {
         SplitKeys(
-            // The paywall is a page here, not a modal: the keys leave it up. A dialog or a sheet has its own window.
-            blocked = { ShellTab.entries.any { entry?.destination?.route == ProRoutes.pro(it) } },
             onSection = { index -> show(ShellTab.entries[index]) },
             onSearch = {
                 // Today has no hub search.
@@ -413,13 +410,13 @@ fun StardewShell(
 /**
  * The split layout's keyboard shortcuts (ASV-670, iOS `ShellHostViewController.keyCommands` at `034ccf35`, Ctrl for
  * Command): Ctrl+1…5 [onSection], Ctrl+F [onSearch]. They arrive as keys no view handled, so a focused text field keeps
- * its own, and they work with nothing focused. A dialog, a sheet or a menu is a window of its own, so keys typed there
- * never reach this one. [blocked] holds them back on the paywall.
+ * its own, and they work with nothing focused, on every page, the Pro page included (it is pushed, not presented, on
+ * both platforms). A dialog, a sheet or a menu is a window of its own, so keys typed there never reach this one; anything
+ * modal a screen draws has to be one (a `Dialog`), or these keys act behind it.
  */
 @Composable
-private fun SplitKeys(blocked: () -> Boolean, onSection: (Int) -> Unit, onSearch: () -> Unit) {
+private fun SplitKeys(onSection: (Int) -> Unit, onSearch: () -> Unit) {
     val view = LocalView.current
-    val isBlocked by rememberUpdatedState(blocked)
     val section by rememberUpdatedState(onSection)
     val search by rememberUpdatedState(onSearch)
     DisposableEffect(view) {
@@ -428,7 +425,7 @@ private fun SplitKeys(blocked: () -> Boolean, onSection: (Int) -> Unit, onSearch
             val isShortcut = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
                 event.hasModifiers(KeyEvent.META_CTRL_ON) &&
                 (index in ShellTab.entries.indices || event.keyCode == KeyEvent.KEYCODE_F)
-            if (!isShortcut || isBlocked()) {
+            if (!isShortcut) {
                 false
             } else {
                 if (event.keyCode == KeyEvent.KEYCODE_F) search() else section(index)
