@@ -8,7 +8,7 @@ import com.pickledgames.stardewvalleyguide.l10n.trn
 /**
  * The words the Notes & To-dos screens show, in one place, with no raw enum value on screen (iOS `NotesText` and the
  * `String(localized:)` constants of `TodosViewModel`, `NotesViewModel`, `NotesEditorModels` and `NotesFeatureFactory`
- * at `034ccf35`). English until the languages ticket (S9, D9).
+ * at `034ccf35`).
  */
 object NotesText {
 

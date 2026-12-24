@@ -60,7 +60,7 @@ object ClintReminder {
 
     /** "Summer 1", with ", year 2" when the year is not today's. */
     fun dateText(date: FarmDate, today: FarmDate): String {
-        val season = tr(date.season.displayName)
+        val season = date.season.displayName // English, as iOS (`UpgradePlanner.swift:64`)
         return if (date.year == today.year) "$season ${date.day}" else tr("%@ %@, year %@", season, date.day, date.year)
     }
 }

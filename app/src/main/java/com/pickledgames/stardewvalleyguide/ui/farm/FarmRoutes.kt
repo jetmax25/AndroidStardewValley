@@ -70,7 +70,7 @@ fun NavGraphBuilder.farmRoutesDestinations(tab: ShellTab, deps: FarmDependencies
     composable(FarmRoutes.farmSettings(tab)) { FarmSettingsScreen(deps(tab)) }
 }
 
-/** The words the Farms list and the editor say. English only until the languages ticket (S9, D9). */
+/** The words the Farms list and the editor say. */
 object FarmsStrings {
     /** The list's bar title (iOS `title = "Farms"`). */
     val TITLE: String get() = tr("Farms")

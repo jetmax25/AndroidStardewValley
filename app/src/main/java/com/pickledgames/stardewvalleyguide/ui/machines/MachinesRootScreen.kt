@@ -96,7 +96,7 @@ enum class MachinesDestination {
     }
 }
 
-/** The root's words and tags. English until the languages ticket (S9, D9). */
+/** The root's words and tags. */
 object MachinesRootMetric {
     /** The root's bar title, the Farm hub row's title (iOS `ArtisanFeatureFactory.title`). */
     val TITLE: String get() = tr("Machines")

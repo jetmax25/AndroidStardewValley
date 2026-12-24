@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 
-/** My plantings' words (iOS `PlantingsViewModel`, `PlantingsViewModel.swift` at `034ccf35`). English until S9 (D9). */
+/** My plantings' words (iOS `PlantingsViewModel`, `PlantingsViewModel.swift` at `034ccf35`). */
 object PlantingsText {
     /** The bar's title (iOS `screenName`). */
     val SCREEN_TITLE: String get() = tr("My plantings")

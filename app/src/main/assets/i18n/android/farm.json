@@ -9,12 +9,12 @@
   "state": "needs_review"
  },
  "Hilltop": {
-  "es": "Colina",
+  "es": "Minera",
   "pt-BR": "Colina",
-  "de": "Hügel",
+  "de": "Bergspitzen",
   "fr": "Colline",
   "zh-Hans": "山顶",
-  "ja": "丘",
+  "ja": "ヒルトップ",
   "state": "needs_review"
  },
  "Planted": {

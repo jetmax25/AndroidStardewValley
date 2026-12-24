@@ -14,6 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -31,18 +32,25 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
 import com.pickledgames.stardewvalleyguide.animals.RosterEntry
 import com.pickledgames.stardewvalleyguide.buildings.BuildingsProgress
+import com.pickledgames.stardewvalleyguide.buildings.ClintReminder
 import com.pickledgames.stardewvalleyguide.buildings.UpgradeKind
 import com.pickledgames.stardewvalleyguide.buildings.UpgradePlannerModel
 import com.pickledgames.stardewvalleyguide.buildings.UpgradeRef
 import com.pickledgames.stardewvalleyguide.crops.CropsText
 import com.pickledgames.stardewvalleyguide.crops.Planting
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
+import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.crops.fruitTrees
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
+import com.pickledgames.stardewvalleyguide.farm.CoopRoster
+import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.FarmSettingsModel
+import com.pickledgames.stardewvalleyguide.farm.FarmSettingsState
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmsListModel
 import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
@@ -68,6 +76,7 @@ import com.pickledgames.stardewvalleyguide.ui.animals.AnimalRosterScreen
 import com.pickledgames.stardewvalleyguide.ui.buildings.BuildingsListScreen
 import com.pickledgames.stardewvalleyguide.ui.buildings.UpgradePageScreen
 import com.pickledgames.stardewvalleyguide.ui.buildings.UpgradePlannerScreen
+import com.pickledgames.stardewvalleyguide.ui.crops.CropPageFacts
 import com.pickledgames.stardewvalleyguide.ui.crops.CropPageScreen
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsListMetric
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsScreen
@@ -79,9 +88,11 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.farm.CoopActions
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmEditorMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmEditorScreen
+import com.pickledgames.stardewvalleyguide.ui.farm.FarmSettingsContent
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmSettingsMetric
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmSettingsScreen
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmsMetric
@@ -162,14 +173,20 @@ class FarmL10nTest {
     )
 
     /** "Pelican", "Riverside", "Sam", "Bessie" and the to-do and note texts are the test's own. */
-    private val sweep by lazy {
-        L10nSweep(
-            compose, "farm", "component",
-            seeded = listOf("Pelican", "Riverside", "Sam", "Bessie", "Water the crops", "Buy seeds", "S", "P", "R") +
-                // The machine named Keg (guide content; also a catalog key), and the note's real "Edited" date.
-                "Keg" + NotesListModel.edited(Instant.now(), ZoneId.systemDefault(), Locale.getDefault()),
-        )
-    }
+    private fun sweepWith(more: List<String>) = L10nSweep(
+        compose, "farm", "component",
+        seeded = listOf("Pelican", "Riverside", "Sam", "Bessie", "Water the crops", "Buy seeds", "zzz", "S", "P", "R") +
+            // The machine named Keg (guide content; also a catalog key), and the note's real "Edited" date.
+            "Keg" + NotesListModel.edited(Instant.now(), ZoneId.systemDefault(), Locale.getDefault()) + more,
+    )
+
+    private val sweep by lazy { sweepWith(emptyList()) }
+
+    /** For the screens that draw a season as iOS does, in English (`FarmL10nTest.seasonNamesAreEnglishWhereIosLeavesThem`). */
+    private val englishSeasons by lazy { sweepWith(listOf("Spring", "Summer", "Fall", "Winter")) }
+
+    /** For the Farms list, whose type line is English as iOS's. */
+    private val englishTypeLines by lazy { sweepWith(FarmType.entries.map { "${it.displayName} Farm" }) }
 
     @After
     fun close() {
@@ -221,23 +238,30 @@ class FarmL10nTest {
 
     private fun sortAndFilter() = tap(hasContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true))
 
+    /** Types a query nothing matches into the screen's search field. */
+    private fun search() {
+        waitFor(hasSetTextAction())
+        compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("zzz")
+        compose.waitForIdle()
+    }
+
     // Farms
 
     @Test
     fun farmsListSheetAndEditor() {
         val id = farm()
         timed { store.createFarm("Riverside", FarmType.FourCorners) }
-        sweep.screen(open = { waitForText("Riverside") }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
-        sweep.screen(open = {
+        englishTypeLines.screen(open = { waitForText("Riverside") }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
+        englishTypeLines.screen(open = {
             waitForText("Riverside")
             compose.onAllNodes(hasContentDescription("Riverside", substring = true) and hasClickAction())
                 .onFirst().performClick()
             waitForTag(FarmsMetric.SHEET_TAG)
         }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
-        sweep.screen(open = { waitForTag(FarmEditorMetric.TYPE_TAG) }) {
+        englishTypeLines.screen(open = { waitForTag(FarmEditorMetric.TYPE_TAG) }) {
             Page { FarmEditorScreen(deps, ShellTab.Farm, null) }
         }
-        sweep.screen(open = {
+        englishTypeLines.screen(open = {
             waitForTag(FarmEditorMetric.TYPE_TAG)
             tap(hasTestTag(FarmEditorMetric.TYPE_TAG))
             waitForText(tr("Beach"))
@@ -247,23 +271,43 @@ class FarmL10nTest {
     @Test
     fun farmSettingsWithPacksMenusAndCoop() {
         val id = farm()
-        timed { coop.addPlayer(id, "Sam") }
+        timed {
+            coop.addPlayer(id, "Sam")
+            // The same name from a save import: the duplicate-name warning.
+            coop.addPlayer(id, PlayerRecord("farmhand-7", "Sam", uniqueMultiplayerId = "7"))
+        }
         val screen = @Composable { Page { FarmSettingsScreen(deps) } }
-        val ready = { waitForTag(FarmSettingsMetric.coopPlayerTag(1)) }
-        sweep.screen(open = ready, content = screen)
+        val ready = {
+            waitForTag(FarmSettingsMetric.coopPlayerTag(2))
+            waitForTag(FarmSettingsMetric.COOP_WARNING_TAG)
+        }
+        englishSeasons.screen(open = ready, content = screen)
         for (tag in listOf(FarmSettingsMetric.SEASON_TAG, FarmSettingsMetric.FARM_TYPE_TAG, FarmSettingsMetric.ROUTE_TAG)) {
-            sweep.screen(open = { ready(); click(hasTestTag(tag)) }, content = screen)
+            englishSeasons.screen(open = { ready(); click(hasTestTag(tag)) }, content = screen)
         }
         // The add prompt, then a farmhand's menu (Rename, Remove Sam: drawn, never tapped) and the rename prompt.
-        sweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
+        englishSeasons.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
         val row = hasTestTag(FarmSettingsMetric.coopPlayerTag(1))
-        sweep.screen(open = { ready(); click(row) }, content = screen)
-        sweep.screen(open = {
+        englishSeasons.screen(open = { ready(); click(row) }, content = screen)
+        englishSeasons.screen(open = {
             ready()
             click(row)
             tap(hasText(tr("Rename")))
         }, content = screen)
-        sweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
+        englishSeasons.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
+        // The roster's refusal alert, with each of its words.
+        for (error in CoopRoster.WriteError.entries) {
+            englishSeasons.screen(open = { waitForTag(FarmSettingsMetric.PROMPT_TAG) }) {
+                Page {
+                    FarmSettingsContent(
+                        state = FarmSettingsState(id, "Pelican", FarmContext(), emptyList()),
+                        onChange = {},
+                        onPack = { _, _ -> },
+                        coop = CoopActions(error = FarmSettingsModel.message(error)),
+                    )
+                }
+            }
+        }
     }
 
     // Crops
@@ -272,7 +316,7 @@ class FarmL10nTest {
     fun cropsListPagesCalculatorAndPlantings() {
         val id = farm()
         val empty = @Composable { Page { PlantingsScreen(deps, ShellTab.Farm) } }
-        sweep.screen(open = { waitForText(tr("My plantings")) }, content = empty)
+        englishSeasons.screen(open = { waitForText(tr("My plantings")) }, content = empty)
         val plantings = PlantingsStore(store)
         timed {
             plantings.add(id, planting("A", "(O)190", day = 1, quantity = 12))
@@ -281,31 +325,39 @@ class FarmL10nTest {
         }
         val list = @Composable { Page { CropsScreen(deps, ShellTab.Farm) } }
         val listed = { waitForTag(CropsListMetric.ROW_TAG) }
-        sweep.screen(open = listed, content = list)
-        sweep.screen(open = { listed(); sortAndFilter() }, content = list)
+        englishSeasons.screen(open = listed, content = list)
+        englishSeasons.screen(open = { listed(); sortAndFilter() }, content = list)
         // Sorted by Gold/Day, each row draws and says its figure.
-        sweep.screen(open = {
+        englishSeasons.screen(open = {
             listed()
             sortAndFilter()
             tap(hasContentDescription(CropsText.GOLD_PER_DAY_TITLE) and hasClickAction())
         }, content = list)
         val tree = timed { guideData.fruitTrees().rows.first().id }
-        sweep.screen(open = { waitForText(tr("Harvest calculator")) }) {
+        englishSeasons.screen(open = { waitForText(tr("Harvest calculator")) }) {
             Page { CropPageScreen(deps, ShellTab.Farm, "(O)188") }
         }
-        sweep.screen(open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
+        englishSeasons.screen(open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
         val calculator = @Composable { Page { HarvestCalculatorScreen(deps, ShellTab.Farm, "(O)188") } }
         val calculated = { waitForTag(HarvestCalculatorMetric.BEST_USE_ROW_TAG) }
-        sweep.screen(open = calculated, content = calculator)
+        englishSeasons.screen(open = calculated, content = calculator)
         for (tag in listOf(
             HarvestCalculatorMetric.SEASON_TAG,
             HarvestCalculatorMetric.FERTILIZER_TAG,
             HarvestCalculatorMetric.WHERE_TAG,
         )) {
-            sweep.screen(open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
+            englishSeasons.screen(open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
         }
-        sweep.screen(open = { waitForText("12") }, content = empty)
-        sweep.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
+        // "Added …", after the add button.
+        englishSeasons.screen(open = {
+            calculated()
+            click(hasTestTag(HarvestCalculatorMetric.ADD_TAG))
+            waitForTag(HarvestCalculatorMetric.CONFIRMATION_TAG)
+        }, content = calculator)
+        englishSeasons.screen(open = { listed(); search() }, content = list)
+        englishSeasons.screen(open = { waitForText("12") }, content = empty)
+        englishSeasons.screen(open = { waitForText("12"); search() }, content = empty)
+        englishSeasons.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
         compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
     }
 
@@ -328,12 +380,18 @@ class FarmL10nTest {
         val listed = { waitForTag(MachineListMetric.rowTag("(BC)12")) }
         sweep.screen(open = listed, content = list)
         sweep.screen(open = { listed(); sortAndFilter() }, content = list)
+        sweep.screen(open = { listed(); search() }, content = list)
         sweep.screen(open = { waitForTag("artisan.machine.owned") }) {
             Page { MachinePageScreen(deps, ShellTab.Farm, "(BC)12") }
         }
         sweep.screen(open = { waitForTag(ChainCalculatorMetric.EMPTY_TAG) }) {
             Page { ChainCalculatorScreen(deps, null) }
         }
+        sweep.screen(open = {
+            waitForTag(ChainCalculatorMetric.EMPTY_TAG)
+            search()
+            waitForTag(ChainCalculatorMetric.NO_RESULTS_TAG)
+        }) { Page { ChainCalculatorScreen(deps, null) } }
         sweep.screen(open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
             Page { ChainCalculatorScreen(deps, "(O)454") }
         }
@@ -356,6 +414,8 @@ class FarmL10nTest {
         sweep.screen(open = { waitForText("Bessie") }, content = chores)
         sweep.screen(open = { waitForText("Bessie"); sortAndFilter() }, content = chores)
         sweep.screen(open = { waitForText("Bessie") }, content = list)
+        sweep.screen(open = { waitForText("Bessie"); search() }, content = chores)
+        sweep.screen(open = { waitForText("Bessie"); search() }, content = list)
         sweep.screen(open = { waitForText(tr("Type")) }) { Page { AnimalEditorScreen(deps, ShellTab.Farm, null) } }
         sweep.screen(open = { waitForText("Bessie") }) { Page { AnimalEditorScreen(deps, ShellTab.Farm, "E1") } }
         sweep.screen(open = { waitForText(tr("Products")) }) {
@@ -373,7 +433,7 @@ class FarmL10nTest {
     fun buildingsUpgradePagesAndPlanner() {
         val id = farm()
         val planner = @Composable { Page { UpgradePlannerScreen(deps, ShellTab.Farm) } }
-        sweep.screen(open = { waitForText(UpgradePlannerModel.EMPTY_TEXT) }, content = planner)
+        englishSeasons.screen(open = { waitForText(UpgradePlannerModel.EMPTY_TEXT) }, content = planner)
         timed {
             val catalog = com.pickledgames.stardewvalleyguide.buildings.BuildingsCatalog.load(guideData)
             val progress = BuildingsProgress(store, id, catalog.tables.buildings, catalog.tables.toolUpgrades) { ProgressScope.HOST }
@@ -381,11 +441,14 @@ class FarmL10nTest {
             progress.setPlanned(UpgradeRef(UpgradeKind.BUILDING, "bigCoop"), true)
             progress.setPlanned(UpgradeRef(UpgradeKind.TOOL_UPGRADE, "pickaxe.gold"), true)
         }
-        sweep.screen(open = { waitForText(tr("Upgrade planner")) }) { Page { BuildingsListScreen(deps, ShellTab.Farm) } }
-        for (row in listOf("building:coop", "building:bigCoop", "toolUpgrade:pickaxe.gold", "renovation:addAttic")) {
-            sweep.screen(open = { waitForText(tr("In upgrade plan")) }) { Page { UpgradePageScreen(deps, ShellTab.Farm, row) } }
+        englishSeasons.screen(open = { waitForText(tr("Upgrade planner")) }) { Page { BuildingsListScreen(deps, ShellTab.Farm) } }
+        englishSeasons.screen(open = { waitForText(tr("Upgrade planner")); search() }) {
+            Page { BuildingsListScreen(deps, ShellTab.Farm) }
         }
-        sweep.screen(open = { waitForText(tr("Shopping list")) }, content = planner)
+        for (row in listOf("building:coop", "building:bigCoop", "toolUpgrade:pickaxe.gold", "renovation:addAttic")) {
+            englishSeasons.screen(open = { waitForText(tr("In upgrade plan")) }) { Page { UpgradePageScreen(deps, ShellTab.Farm, row) } }
+        }
+        englishSeasons.screen(open = { waitForText(tr("Shopping list")) }, content = planner)
     }
 
     // Notes
@@ -405,6 +468,8 @@ class FarmL10nTest {
         sweep.screen(open = { waitForText("Buy seeds") }, content = todos)
         sweep.screen(open = { waitForText("Buy seeds"); sortAndFilter() }, content = todos)
         sweep.screen(open = { waitForText("Buy seeds") }, content = notes)
+        sweep.screen(open = { waitForText("Buy seeds"); search() }, content = todos)
+        sweep.screen(open = { waitForText("Buy seeds"); search() }, content = notes)
         for (task in listOf(null, todo!!.id)) {
             sweep.screen(open = { waitForText(tr("Repeat")) }) {
                 Page { TodoEditorScreen(rememberEditorNotesSource(deps), task, farmDisplayName("Pelican"), {}) }
@@ -427,8 +492,51 @@ class FarmL10nTest {
         L10nTestAssets.use("de")
         assertEquals("1 Tag", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(1))
         assertEquals("4 Tage", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(4))
-        assertEquals("Gepflanzt: Frühling 5", CropsText.planted(Season.SPRING, 5))
+        assertEquals("Gepflanzt: Spring 5", CropsText.planted(Season.SPRING, 5))
         assertEquals("Tag 3", com.pickledgames.stardewvalleyguide.notes.NotesText.day(3))
+    }
+
+    @Test
+    fun theFarmTypeLineIsEnglishForEveryTypeAsIos() {
+        for (language in listOf("ja", "de")) {
+            L10nTestAssets.use(language)
+            for (type in FarmType.entries) {
+                assertEquals("${type.displayName} Farm", FarmsListModel.typeLine(type, isCurrent = false))
+            }
+        }
+    }
+
+    @Test
+    fun hilltopIsNamedAsIosNamesHillTopInEveryLanguage() {
+        for (language in listOf("es", "pt-BR", "de", "fr", "zh-Hans", "ja")) {
+            L10nTestAssets.use(language)
+            assertEquals(language, tr("Hill-top"), tr("Hilltop"))
+        }
+    }
+
+    @Test
+    fun seasonNamesAreEnglishWhereIosLeavesThem() {
+        farm()
+        L10nTestAssets.use("de")
+        val date = FarmDate(5, Season.SUMMER, 2)
+        assertEquals("Summer", CropsText.seasonTitle(Season.SUMMER))
+        assertEquals("Spring, Fall", CropsText.seasons(listOf(Season.SPRING, Season.FALL)))
+        assertEquals("Summer 5, Jahr 2", CropsText.date(date))
+        assertEquals("Summer 5, Jahr 2", ClintReminder.dateText(date, FarmDate(1, Season.SPRING, 1)))
+        assertEquals("Summer 5", ClintReminder.dateText(date, FarmDate(1, Season.SPRING, 2)))
+        // Notes does translate them.
+        assertEquals("Sommer", NotesText.season(Season.SUMMER))
+        compose.setContent { Page { FarmSettingsScreen(deps) } }
+        waitForTag(FarmSettingsMetric.SEASON_TAG)
+        click(hasTestTag(FarmSettingsMetric.SEASON_TAG))
+        waitFor(hasText("Winter"))
+    }
+
+    @Test
+    fun aOneSeasonCropsIconIsTheEnglishArtNameInGerman() {
+        L10nTestAssets.use("de")
+        val parsnip = timed { guideData.crops().rows }.single { it.itemId == "(O)24" }
+        assertEquals("Spring", CropPageFacts.seasonIcon(parsnip))
     }
 
     // What is saved
@@ -449,7 +557,7 @@ class FarmL10nTest {
     private fun setTheDate(id: Long) {
         waitForTag(FarmSettingsMetric.SEASON_TAG)
         click(hasTestTag(FarmSettingsMetric.SEASON_TAG))
-        tap(hasText(tr("Summer")))
+        tap(hasText("Summer"))
         compose.waitUntil(TIMEOUT) { stored(id).context.season == Season.SUMMER }
         click(hasTestTag(StardewStepperCard.PLUS_TAG) and hasAnyAncestor(hasTestTag(FarmSettingsMetric.DAY_TAG)))
         compose.waitUntil(TIMEOUT) { stored(id).context.day == 2 }

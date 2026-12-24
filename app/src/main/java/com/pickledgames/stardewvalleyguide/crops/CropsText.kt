@@ -16,8 +16,7 @@ import kotlin.math.sign
 
 /**
  * The Crops list's words: iOS `CropsListViewController` (`Packages/CropsFeature/Sources/CropsFeature/
- * CropsListViewController.swift` at `034ccf35`) and `Crop.goldPerDayText` (`Crop.swift`). English until the languages
- * ticket (S9, D9). The section keys a pill row matches are [CropsListModel]'s constants, never these words.
+ * CropsListViewController.swift` at `034ccf35`) and `Crop.goldPerDayText` (`Crop.swift`). The section keys a pill row matches are [CropsListModel]'s constants, never these words.
  */
 object CropsText {
     val SCREEN_TITLE: String get() = tr("Crops")
@@ -49,7 +48,8 @@ object CropsText {
     fun growing(count: Int): String = tr("%@ growing", count)
 
     /** "Spring": iOS `rawValue.capitalized`, which is [Season.displayName] (ASV-441). */
-    fun seasonTitle(season: Season): String = tr(season.displayName)
+    /** English in every language, as iOS's crop screens (`season.rawValue.capitalized`, ASV-660 rule 6). */
+    fun seasonTitle(season: Season): String = season.displayName
 
     /** "Spring, Summer". */
     fun seasons(seasons: List<Season>): String = seasons.joinToString(", ", transform = ::seasonTitle)

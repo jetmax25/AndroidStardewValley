@@ -9,7 +9,7 @@ import com.pickledgames.stardewvalleyguide.machines.ArtisanText
  * The My animals, animal editor and animal page words (ASV-466): iOS `AnimalsText` (`AnimalsText.swift:7-66` at
  * `034ccf35`) and the strings of `AnimalRosterViewModel.swift` and `AnimalDetailViewModels.swift`, with the English
  * plural variants of the feature's string catalog (`Every %lld days`, `%lld hours`, `%lld minutes`, `%lld animals`).
- * Wording only: every number is FarmCalc's or the table's. English until S9 (D9).
+ * Wording only: every number is FarmCalc's or the table's.
  *
  * The number, gold, days and duration rules are [ArtisanText]'s: iOS copies them into `AnimalsText` because a Swift
  * feature cannot import another; Android calls the one copy (half away from zero, one decimal, none when whole).

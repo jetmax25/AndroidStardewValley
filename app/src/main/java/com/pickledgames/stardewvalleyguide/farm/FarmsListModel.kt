@@ -101,7 +101,7 @@ class FarmsListModel(private val store: FarmStore, private val scope: CoroutineS
 
         /** iOS `typeLine(for:isCurrent:)`: "Standard Farm", "Four Corners Farm · Current". */
         fun typeLine(type: FarmType, isCurrent: Boolean): String {
-            val line = tr("%@ Farm", tr(type.displayName))
+            val line = "${type.displayName} Farm"
             return if (isCurrent) "$line · $CURRENT" else line
         }
 

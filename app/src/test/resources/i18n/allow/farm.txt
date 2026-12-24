@@ -39,10 +39,10 @@ Like	id: old-app enum value matched in code
 Neutral	id: old-app enum value matched in code
 Dislike	id: old-app enum value matched in code
 Hate	id: old-app enum value matched in code
-Fall	id: old-app Season value and art name
-Winter	id: old-app Season value and art name
-Spring	id: old-app Season value and art name
-Summer	id: old-app Season value and art name
+Fall	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
+Winter	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
+Spring	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
+Summer	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
 ${} is not a valid LegendaryFishingLocation	id: exception message
 ${} is not a valid Season	id: exception message
 Foraging	id: bundle room name matched in code
@@ -68,3 +68,4 @@ ${} sapling	iOS leaves it English: CropsFeature/FruitTreeDetail.swift:62 (a sapl
 Community Center	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swift:119
 Joja	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swift:119
 g	iOS leaves it as it is: CropsFeature/HarvestCalculatorModel.swift:298 (the gold unit after a number)
+${} Farm	iOS leaves it English: FarmCreationFeature/FarmCreationListViewController.swift:71 (the farm row's type line)

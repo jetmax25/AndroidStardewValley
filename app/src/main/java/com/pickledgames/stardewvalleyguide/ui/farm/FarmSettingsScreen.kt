@@ -270,7 +270,7 @@ private fun LazyListScope.dateSection(context: FarmContext, onChange: (FarmSetti
         SettingsMenuRow(
             title = FarmSettingsStrings.SEASON,
             chosen = context.season,
-            choices = Season.entries.map { it to tr(it.displayName) },
+            choices = Season.entries.map { it to it.displayName }, // English, as iOS (`FarmSettingsView.swift:56`)
             tag = FarmSettingsMetric.SEASON_TAG,
         ) { season -> onChange(FarmSettingsChange.SeasonChange(season)) }
     }
@@ -609,7 +609,7 @@ private fun NameField(text: String, onTextChange: (String) -> Unit) {
     )
 }
 
-/** The words Farm Settings says. English only until the languages ticket (S9, D9). */
+/** The words Farm Settings says. */
 object FarmSettingsStrings {
     /** The bar title (iOS `makeFarmSettingsScreen`). */
     val TITLE: String get() = tr("Farm Settings")

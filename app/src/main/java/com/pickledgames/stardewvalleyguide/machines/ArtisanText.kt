@@ -14,7 +14,7 @@ import kotlin.math.sign
  * The Machines screens' words for FarmCalc's figures: iOS `ArtisanText`
  * (`Packages/ArtisanFeature/Sources/ArtisanFeature/ArtisanText.swift` at `034ccf35`), with the English plural variants
  * of its string catalog (`%lld hours`, `%lld minutes`, `%lld recipes`). Wording only: every number is FarmCalc's or the
- * table's. English until S9 (D9).
+ * table's.
  */
 object ArtisanText {
     /** The machine list's search field (iOS `MachineListViewModel.placeholder`). */

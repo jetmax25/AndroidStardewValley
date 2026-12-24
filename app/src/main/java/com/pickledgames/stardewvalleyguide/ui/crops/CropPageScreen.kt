@@ -250,7 +250,7 @@ object CropPageFacts {
     private fun phaseAsset(crop: CropRow, stage: Int): String = "${crop.name}_Phase_$stage"
 }
 
-/** The crop page's words, sizes and test tags. English until the languages ticket (S9, D9). */
+/** The crop page's words, sizes and test tags. */
 object CropPageMetric {
     const val SCREEN_TAG: String = "crop_page"
     const val STATS_TAG: String = "crop_page_stats"

@@ -155,7 +155,7 @@ data class FruitTreeFacts(val tree: FruitTreeRow, val fruitName: String, val sap
     }
 }
 
-/** The fruit tree page's words and test tags. English until the languages ticket (S9, D9). */
+/** The fruit tree page's words and test tags. */
 object FruitTreePageMetric {
     const val SCREEN_TAG: String = "fruit_tree_page"
     const val FACTS_TAG: String = "fruit_tree_page_facts"

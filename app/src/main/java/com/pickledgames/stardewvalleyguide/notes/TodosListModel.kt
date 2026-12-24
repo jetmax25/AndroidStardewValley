@@ -123,7 +123,6 @@ enum class TodoGroup(
 ) {
     OVERDUE("Overdue"), TODAY("Today"), UPCOMING("Upcoming"), NO_DATE("No date"), COMPLETED("Completed");
 
-    /** The plank's words (English until S9, D9). */
     /** The plank's words; [key] stays the stored English name. */
     val title: String
         get() = when (this) {

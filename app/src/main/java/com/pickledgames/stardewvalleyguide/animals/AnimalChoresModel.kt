@@ -34,7 +34,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.withLock
 
-/** Today's chores' words (iOS `AnimalChoresViewModel.swift:48-98` at `034ccf35`). English until S9 (D9). */
+/** Today's chores' words (iOS `AnimalChoresViewModel.swift:48-98` at `034ccf35`). */
 object AnimalChoresText {
     val PLACEHOLDER: String get() = tr("Search chores")
     val ROSTER_TITLE: String get() = tr("My animals")
