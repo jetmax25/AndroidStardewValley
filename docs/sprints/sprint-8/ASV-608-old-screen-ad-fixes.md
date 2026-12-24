@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ads-iap | ASV-605 (`activities/MainActivity.kt`), ASV-601 (`dagger/AppModule.kt`) |
+| in-review | ads-iap | ASV-605 (`activities/MainActivity.kt`), ASV-601 (`dagger/AppModule.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/AdManager.swift` (`attemptAd`, `deactivateForAdFree`).
@@ -38,9 +38,9 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Close-out
 
-Run before merging ASV-605:
+Run after merging `origin/master` with ASV-605 (one conflict, an import in `MainActivity.kt`; `startAdsSdk()` stays before `loadAd`; every test application already overrides `adSdk()`):
 
-- `testDebugUnitTest` for `AdsManagerProTest`, `BackupRulesTest`, `OldScreensBelowActionBarTest`, `StardewAppAdsInitTest`: BUILD SUCCESSFUL.
+- `testDebugUnitTest` for `AdsManagerProTest`, `BackupRulesTest`, `OldScreensBelowActionBarTest`, `StardewAppAdsInitTest`, `AdHostTest`: BUILD SUCCESSFUL.
 - `assembleDebug lintDebug`: BUILD SUCCESSFUL. The four Python checks pass.
 - The full validate command was not run locally (the Mac is overloaded); CI runs it.
 
