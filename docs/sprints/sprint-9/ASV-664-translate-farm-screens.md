@@ -38,15 +38,15 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
-| The farm row's type line ("Standard Farm") is translated (`%@ Farm` over the translated type name) | Scope: farm type names drawn go through `tr`. iOS leaves that line English. |
-| `Day`, `Year`, `Hilltop`, `Planted` are new overlay words (`i18n/android/farm.json`, `needs_review`) | The iOS catalogs have no such key. |
-| Text iOS leaves English stays English and is in `i18n/allow/farm.txt` with its iOS `file:line` | ASV-660 rule 6. |
-| A crop page's one-season icon takes `Season.displayName` (the art name), no longer `CropsText.seasonTitle` | The title is now translated; an art name never is. |
+| The farm row's type line ("Standard Farm") stays English, as iOS (`FarmCreationListViewController.swift:71`) | `%@ Farm` doubles the word in Japanese (ビーチの牧場牧場). |
+| `Day`, `Year`, `Planted` are new overlay words; `Hilltop` carries iOS's `Hill-top` values (`i18n/android/farm.json`, `needs_review`) | iOS has no `Day`, `Year` or `Planted` key. It has `Hill-top`, so the import preview and the farm screens use one name; the English stays "Hilltop". |
+| Text iOS leaves English stays English (`i18n/allow/farm.txt`, iOS `file:line`), season names included: crop screens, harvest calculator, Farm Settings' season menu, Clint's ready date. Notes translate them, as iOS. | ASV-660 rule 6. |
+| A crop page's one-season icon takes `Season.displayName` (the art name), no longer `CropsText.seasonTitle` | An art name is an identity, not a title. |
 | `remember`s holding menu layouts or figure lines are keyed on the configuration | ASV-660 rule 4. |
 
 ## Close-out
 
-**Added:** `FarmL10nTest` (12 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German.
+**Added:** `FarmL10nTest` (16 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
 
 **Each test seen failing** (behaviour removed, then restored):
 
@@ -64,11 +64,25 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 | `addPlayer` stores the translated default name | `aPlayerAddedUnnamedInGermanIsStoredBlankAndReadsInEnglishAfterSwitching` |
 | The editor stores a translated word in the to-do's title | `aToDoWrittenInGermanStoresTheRowEnglishStores` |
 
-No test covers the art-name fix or the configuration keys (the sweep draws each pass from scratch).
+Review round:
+
+| Removed | Test that failed |
+|---|---|
+| `typeLine` translated again | `theFarmTypeLineIsEnglishForEveryTypeAsIos` |
+| `Hilltop` German back to "Hügel" | `hilltopIsNamedAsIosNamesHillTopInEveryLanguage` |
+| `seasonTitle` translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `germanCountsAndPlacedArguments` |
+| Clint's `dateText` season translated | `seasonNamesAreEnglishWhereIosLeavesThem` |
+| Farm Settings' season menu translated | `seasonNamesAreEnglishWhereIosLeavesThem`, `aFarmSavedInJapaneseStoresWhatEnglishStores` |
+| `seasonIcon` translated | `aOneSeasonCropsIconIsTheEnglishArtNameInGerman` |
+| "Added …" not translated | `cropsListPagesCalculatorAndPlantings` |
+| Duplicate warning not translated | `farmSettingsWithPacksMenusAndCoop` |
+| "The host can't be removed." not translated | `farmSettingsWithPacksMenusAndCoop` |
+
+No test covers the configuration keys (the sweep draws each pass from scratch).
 
 **Commands (on the branch head):**
 - `testDebugUnitTest -Proborazzi.test.verify=true` over the owned packages, `l10n` and the neighbours that read them: `BUILD SUCCESSFUL`, 1995 tests, 0 failed (goldens unchanged).
 - `assembleDebug lintDebug`: `BUILD SUCCESSFUL`.
 - `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check`: all exit 0.
 
-**Left:** the full validate command was not run locally (CI runs it). German layout was not checked by eye (ASV-673). The `ui/shell` hub rows ("Animals", "Machines", …) belong to another ticket.
+**Left:** the full validate command was not run locally (CI runs it). German layout was not checked by eye (ASV-673). Nothing else.

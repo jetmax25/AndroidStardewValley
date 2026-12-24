@@ -529,7 +529,7 @@ class FarmL10nTest {
         compose.setContent { Page { FarmSettingsScreen(deps) } }
         waitForTag(FarmSettingsMetric.SEASON_TAG)
         click(hasTestTag(FarmSettingsMetric.SEASON_TAG))
-        waitFor(hasText("Winter"))
+        waitFor(hasText("Summer"))
     }
 
     @Test
