@@ -486,7 +486,9 @@ class FarmL10nTest {
         sweep.screen(open = { waitForText("Buy seeds") }, content = notes)
         sweep.screen(open = { waitForText("Buy seeds"); search() }, content = todos)
         sweep.screen(open = { waitForText("Buy seeds"); search() }, content = notes)
-        for (task in listOf(null, todo!!.id)) {
+        // The dated to-do's editor draws the season menu, so the season's name is read on a Notes screen too.
+        val dated = timed { todoStore.all() }.single { it.dueDay != null }.id
+        for (task in listOf(null, todo!!.id, dated)) {
             sweep.screen(open = { waitForText(tr("Repeat")) }) {
                 Page { TodoEditorScreen(rememberEditorNotesSource(deps), task, farmDisplayName("Pelican"), {}) }
             }

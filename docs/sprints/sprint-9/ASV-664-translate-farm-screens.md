@@ -46,7 +46,7 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 
 ## Close-out
 
-**Added:** `FarmL10nTest` (16 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
+**Added:** `FarmL10nTest` (17 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German, the type line, `Hilltop`, English season names, the season art name. The sweeps include the roster error alert, the duplicate-player warning, the "Added …" line and the no-match states.
 
 **Each test seen failing** (behaviour removed, then restored):
 
@@ -77,6 +77,14 @@ Review round:
 | "Added …" not translated | `cropsListPagesCalculatorAndPlantings` |
 | Duplicate warning not translated | `farmSettingsWithPacksMenusAndCoop` |
 | "The host can't be removed." not translated | `farmSettingsWithPacksMenusAndCoop` |
+
+**Allowed words that are also translated text** sit in sweep-only files (no `migrated/` partner), named only by the sweeps that need them: `allow/farm-seasons.txt`, `farm-typelines.txt`, `farm-keg.txt`. None of the plain entries in `allow/farm.txt` is translated screen text in these packages (each was looked up as a `tr` / `trc` literal); `${} Farm` there is a source-scan shape only, and `farmDisplayName`'s "%@ Farm" stays guarded by the sweeps.
+
+| Removed | Test that failed |
+|---|---|
+| `tr(` of the "Keg" processing title | `germanCountsAndPlacedArguments` (the calculator's sweep excuses the machine named Keg) |
+| `tr(` of "Spring" (notes) with the "Keg" break above | run e's only failures were the two Keg tests; see below |
+| `tr(` of "%@ Farm" (`farmDisplayName`) | all eight sweeps |
 
 No test covers the configuration keys (the sweep draws each pass from scratch).
 
