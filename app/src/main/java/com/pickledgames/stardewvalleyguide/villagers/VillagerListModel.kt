@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 
 /**
  * One villager on the Villagers grid and detail: iOS VillagersFeature's own `Villager`
@@ -40,9 +42,15 @@ data class Villager(
  * The Villagers "Romance" section: iOS `VillagerRomanceFilter` (`VillagersViewModel.swift`). [raw] is what the list
  * keeps under extra [EXTRA_KEY] of list `villagers`: never change it.
  */
-enum class VillagerRomanceFilter(val raw: String, val title: String) {
-    ALL("all", "All"),
-    ROMANCEABLE("romanceable", "Romanceable");
+enum class VillagerRomanceFilter(val raw: String) {
+    ALL("all"),
+    ROMANCEABLE("romanceable");
+
+    val title: String
+        get() = when (this) {
+            ALL -> trc("VillagersFeature", "All")
+            ROMANCEABLE -> tr("Romanceable")
+        }
 
     fun matches(villager: Villager): Boolean = this == ALL || villager.canMarry
 

@@ -4,6 +4,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import java.text.NumberFormat
 import java.util.Locale
@@ -58,14 +60,14 @@ data class ShopStockRow(
 
 /** The app's words for the shops data: never a raw value on screen (iOS `ShopsText`). */
 object ShopsText {
-    const val ITEMS = "Items"
-    const val RECIPES = "Recipes"
-    const val ANIMALS = "Animals"
-    const val BUILDINGS = "Buildings"
-    const val EVERY_DAY = "every day"
+    val ITEMS: String get() = tr("Items")
+    val RECIPES: String get() = trc("ShopsFeature", "Recipes")
+    val ANIMALS: String get() = tr("Animals")
+    val BUILDINGS: String get() = tr("Buildings")
+    val EVERY_DAY: String get() = tr("every day")
 
     /** What an item-paid price names when the item graph does not know the currency item. */
-    const val ITEMS_FALLBACK = "items"
+    val ITEMS_FALLBACK: String get() = tr("items")
 
     /** "Spring". */
     fun season(season: Season): String = season.raw.replaceFirstChar { it.uppercaseChar() }
@@ -90,7 +92,7 @@ object ShopsText {
     fun list(names: List<String>): String = when (names.size) {
         0 -> ""
         1 -> names[0]
-        else -> "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
+        else -> trc("ShopsFeature", "%@ and %@", names.dropLast(1).joinToString(", "), names.last())
     }
 }
 
@@ -149,7 +151,7 @@ class ShopsCatalog(
         val amount = ShopsText.number(stock.price)
         return when (stock.currency) {
             StockCurrency.GOLD -> "${amount}g"
-            StockCurrency.QI_COINS -> "$amount Qi Coins"
+            StockCurrency.QI_COINS -> tr("%@ Qi Coins", amount)
             StockCurrency.ITEM -> "$amount × ${stock.currencyItemId?.let(itemName) ?: ShopsText.ITEMS_FALLBACK}"
         }
     }

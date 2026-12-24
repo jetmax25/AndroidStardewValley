@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.villagers
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -35,8 +37,8 @@ data class BirthdayDay(val day: Int, val entries: List<BirthdayEntry>) {
     fun accessibilityLabel(season: Season): String {
         val date = "${season.displayName} $day"
         if (entries.isEmpty()) return date
-        val names = entries.drop(1).fold(entries[0].name) { joined, entry -> "$joined and ${entry.name}" }
-        return "$date, $names's birthday"
+        val names = entries.drop(1).fold(entries[0].name) { joined, entry -> trc("BirthdaysFeature", "%@ and %@", joined, entry.name) }
+        return tr("%@, %@'s birthday", date, names)
     }
 }
 

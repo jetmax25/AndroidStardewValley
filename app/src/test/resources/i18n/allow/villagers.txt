@@ -1,0 +1,61 @@
+# literal<TAB>reason. "id:" = identity or asset literal in the source.
+am	iOS leaves the clock suffix English (CalendarFeature/FestivalText.swift clock, ItemDetailFeature/ItemDetailViewModel.swift:185)
+pm	iOS leaves the clock suffix English (CalendarFeature/FestivalText.swift clock, ItemDetailFeature/ItemDetailViewModel.swift:185)
+AM	iOS leaves the clock suffix English (ScheduleFeature/ScheduleResolver.swift:112, ShopsFeature/ShopHours.swift:26)
+PM	iOS leaves the clock suffix English (ScheduleFeature/ScheduleResolver.swift:112, ShopsFeature/ShopHours.swift:26)
+midnight	iOS leaves it English (CalendarFeature/FestivalText.swift clock)
+noon	iOS leaves it English (CalendarFeature/FestivalText.swift clock)
+Krobus	iOS leaves the filter's title English, a villager's name (CalendarFeature/CalendarText.swift kindTitle)
+Item: ${}	id: report context, sent not drawn; English as iOS
+Event: ${} ${}-heart	id: report context; English as iOS (EventsFeature/EventDetailViewController.swift:189)
+Schedule: ${}	id: report context; English as iOS (ScheduleFeature/ScheduleFeature.swift:83)
+Villager: ${}	id: report context; English as iOS (VillagersFeature/VillagerDetailViewController.swift:358)
+Married to ${}	id: filter section key with the villager's name, never drawn
+Leo	id: villager id matched in code
+Kent	id: villager id matched in code
+UNSOURCED	id: item id marker
+Weapons.json	id: guide data file
+Rings.json	id: guide data file
+Boots.json	id: guide data file
+Hats.json	id: guide data file
+Trinkets.json	id: guide data file
+Books.json	id: guide data file
+PrizeShops	id: guide data table
+MapPins	id: guide data table
+Shops	id: guide data table (ShopsTables)
+item graph	id: log detail of a failed read
+viewed player	id: log detail of a failed read
+heart events seen	id: log detail of a failed read
+no meta	id: exception message, logged
+FriendshipProgress	id: exception owner name
+HeartEventProgress	id: exception owner name
+read-only ${}(farm ${}, player "${}"): a writer passes its write player	id: exception message
+CakeIcon	id: art asset name
+Gift_Icon	id: art asset name
+Friendship_Icon	id: art asset name
+Hate_Icon	id: art asset name
+Fried_Egg	id: art asset name
+Lost Book	id: art asset name
+Traveling_Cart	id: art asset name
+Krobus	id: art asset name
+Midnight_Squid	id: art asset name
+Dwarf_Scroll_II	id: art asset name
+Villager_	id: art asset name prefix
+Gold	id: art asset name
+Left	id: art asset name
+Right	id: art asset name
+Rotated Map	id: art asset name
+CalendarCellSprites	id: semantics key name, read by tests
+MapViewportInfo	id: semantics key name, read by tests
+${} details	id: the domain button's identity, matched by ChecklistsRoutes.domainRoute; the drawn label is ItemDetailStrings.domainLabel
+g	iOS writes the gold suffix in English (ShopsFeature/ShopsRows.swift:130, ItemDetailFeature/ItemDetailViewModel.swift:110)
+Marriage	id: guide data table (VillagerTables)
+Children	id: guide data table (VillagerTables)
+⟦Mo	pseudo only: a weekday head is the first three letters of the translated day, as iOS (CalendarFeature/CalendarText.swift:32)
+⟦Tu	pseudo only: see ⟦Mo
+⟦We	pseudo only: see ⟦Mo
+⟦Th	pseudo only: see ⟦Mo
+⟦Fr	pseudo only: see ⟦Mo
+⟦Sa	pseudo only: see ⟦Mo
+⟦Su	pseudo only: see ⟦Mo
+Calico Eggs	the currency is the item name, guide data, pluralized as iOS (CalendarFeature/FestivalText.swift)

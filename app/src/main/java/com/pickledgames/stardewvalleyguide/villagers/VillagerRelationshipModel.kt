@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
@@ -32,24 +33,24 @@ data class VillagerRelationshipState(
     val stepperRange: IntRange get() = VillagerRelationshipModel.NOT_SET..cap
 
     /** "Hearts: 4 of 10", or "Hearts: not set". */
-    val heartsText: String get() = hearts?.let { "Hearts: $it of $cap" } ?: "Hearts: not set"
+    val heartsText: String get() = hearts?.let { tr("Hearts: %@ of %@", it, cap) } ?: tr("Hearts: not set")
 
     /** The stepper's screen-reader name and value. */
-    val heartsName: String get() = "Hearts with $villagerName"
-    val heartsValue: String get() = hearts?.let { "$it of $cap" } ?: "not set"
+    val heartsName: String get() = tr("Hearts with %@", villagerName)
+    val heartsValue: String get() = hearts?.let { tr("%@ of %@", it, cap) } ?: tr("not set")
 
     /** "spouse", or "roommate" for Krobus. */
-    val partnerWord: String get() = if (marriage?.kind == MarriageKind.ROOMMATE) "roommate" else "spouse"
+    val partnerWord: String get() = if (marriage?.kind == MarriageKind.ROOMMATE) tr("roommate") else tr("spouse")
 
     /** The selector's words, which are also its screen-reader name: "Set as spouse" / "Clear spouse". */
-    val partnerButtonTitle: String get() = if (isPartner) "Clear $partnerWord" else "Set as $partnerWord"
+    val partnerButtonTitle: String get() = if (isPartner) tr("Clear %@", partnerWord) else tr("Set as %@", partnerWord)
 
     /** The line over the selector. */
     val partnerStatus: String
         get() {
-            if (isPartner) return "$villagerName is your $partnerWord."
-            otherPartnerId?.let { return "$it is your spouse or roommate now; setting $villagerName replaces them." }
-            return "No spouse or roommate set on this farm."
+            if (isPartner) return tr("%@ is your %@.", villagerName, partnerWord)
+            otherPartnerId?.let { return tr("%@ is your spouse or roommate now; setting %@ replaces them.", it, villagerName) }
+            return tr("No spouse or roommate set on this farm.")
         }
 }
 

@@ -31,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
@@ -291,7 +292,7 @@ object ScheduleMetric {
 /** The words the Schedule screen says beyond the model's. English only until the languages ticket (S9, decision D9). */
 object ScheduleStrings {
     /** iOS `"\(viewModel.villagerName) — Schedule"`. */
-    fun title(villagerName: String): String = "$villagerName — Schedule"
+    fun title(villagerName: String): String = tr("%@ — Schedule", villagerName)
 
     /** The bar Report's context (iOS `ScheduleFeature.reportContext`). */
     fun reportContext(villagerName: String): String = "Schedule: $villagerName"

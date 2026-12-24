@@ -4,6 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 
 // ASV-521: what the map draws and its session state. iOS `MapFeatureDependencies`, `MapFocus` and `MapTime`
@@ -127,14 +130,14 @@ class MapState(private val inputs: MapInputs, val focus: MapFocus? = null) {
 
     companion object {
         /** The sections' stable keys ([ListDisplayOptionsMenu.Section.key]). Never localized. */
-        const val LAYERS_SECTION_KEY: String = "Layers"
-        const val TIME_SECTION_KEY: String = "Time"
+        val LAYERS_SECTION_KEY: String = L("Layers")
+        val TIME_SECTION_KEY: String = L("Time")
 
-        const val LAYERS_TITLE: String = "Layers"
-        const val TIME_TITLE: String = "Time"
-        const val NONE_TITLE: String = "None"
-        const val VILLAGERS_TITLE: String = "Villagers"
-        const val FORAGE_TITLE: String = "Forage"
-        const val BOTH_TITLE: String = "Both"
+        val LAYERS_TITLE: String get() = tr("Layers")
+        val TIME_TITLE: String get() = trc("MapFeature", "Time")
+        val NONE_TITLE: String get() = tr("None")
+        val VILLAGERS_TITLE: String get() = tr("Villagers")
+        val FORAGE_TITLE: String get() = tr("Forage")
+        val BOTH_TITLE: String get() = tr("Both")
     }
 }

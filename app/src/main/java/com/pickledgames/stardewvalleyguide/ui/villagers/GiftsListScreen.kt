@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -210,8 +211,8 @@ object GiftsListMetric {
 
 /** The words the list says. English only until the languages ticket (S9, decision D9). */
 object GiftsListStrings {
-    const val TITLE: String = "Gifts"
+    val TITLE: String get() = tr("Gifts")
 
     /** GUIDELINES' placeholder (iOS `StardewListHeaderView.Placeholder.gifts`). */
-    const val SEARCH_PLACEHOLDER: String = "Search gifts"
+    val SEARCH_PLACEHOLDER: String get() = tr("Search gifts")
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -241,14 +242,15 @@ object BirthdaysMetric {
 
 /** The words Birthdays says. English only until the languages ticket (S9, decision D9). */
 object BirthdaysStrings {
-    const val TITLE: String = "Birthdays"
+    val TITLE: String get() = tr("Birthdays")
 
     /** iOS `StardewListHeaderView.Placeholder.birthdays`. */
-    const val SEARCH_PLACEHOLDER: String = "Search villagers"
+    val SEARCH_PLACEHOLDER: String get() = tr("Search villagers")
 
-    const val PREVIOUS_SEASON: String = "Previous season"
-    const val NEXT_SEASON: String = "Next season"
+    val PREVIOUS_SEASON: String get() = tr("Previous season")
+    val NEXT_SEASON: String get() = tr("Next season")
 
     /** Three letters each (iOS `BirthdaysCalendarView.weekdays`): "Thurs" would break mid-word in a narrow column. */
-    val WEEKDAYS: List<String> = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    val WEEKDAYS: List<String>
+        get() = listOf(tr("Mon"), tr("Tue"), tr("Wed"), tr("Thu"), tr("Fri"), tr("Sat"), tr("Sun"))
 }

@@ -4,6 +4,9 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -118,10 +121,10 @@ class FestivalsListModel(
             key = PAST_SECTION_KEY,
             title = PAST_SECTION_TITLE,
             choices = listOf(
-                ListDisplayOptionsMenu.Choice(SHOW_PAST_TITLE, pillTitle = "Show", isOn = !hides, isDefault = true) {
+                ListDisplayOptionsMenu.Choice(SHOW_PAST_TITLE, pillTitle = tr("Show"), isOn = !hides, isDefault = true) {
                     setHidesPast(false)
                 },
-                ListDisplayOptionsMenu.Choice(HIDE_PAST_TITLE, pillTitle = "Hide", isOn = hides) {
+                ListDisplayOptionsMenu.Choice(HIDE_PAST_TITLE, pillTitle = tr("Hide"), isOn = hides) {
                     setHidesPast(true)
                 },
             ),
@@ -132,9 +135,9 @@ class FestivalsListModel(
         /** The saved list id. Persisted: never change it (iOS `listID`). */
         const val LIST_ID: String = "calendar.festivals"
 
-        const val PLACEHOLDER: String = "Search festivals"
+        val PLACEHOLDER: String get() = tr("Search festivals")
 
-        const val SCREEN_TITLE: String = "Festivals"
+        val SCREEN_TITLE: String get() = tr("Festivals")
 
         /** The extra saved while past festivals are hidden (absent: shown). Persisted: never change it. */
         const val HIDE_PAST_EXTRA: String = "hidePast"
@@ -143,17 +146,18 @@ class FestivalsListModel(
         const val HIDE_PAST_ON: String = "on"
 
         /** The section's stable key (pill and menu identity, never localized). iOS `pastSectionTitle`. */
-        const val PAST_SECTION_KEY: String = "Past festivals"
+        val PAST_SECTION_KEY: String = L("Past festivals")
 
         /** The section's words. iOS `pastSectionName`. */
-        const val PAST_SECTION_TITLE: String = "Past festivals"
+        val PAST_SECTION_TITLE: String get() = tr("Past festivals")
 
-        const val SHOW_PAST_TITLE: String = "Show past festivals"
+        val SHOW_PAST_TITLE: String get() = tr("Show past festivals")
 
-        const val HIDE_PAST_TITLE: String = "Hide past festivals"
+        val HIDE_PAST_TITLE: String get() = tr("Hide past festivals")
 
         /** The in-game order here is "next first": the sort section names it so. */
-        val NEXT_FIRST_SORT = ListDisplayOptionsMenu.InGameSort(title = "Next first", pillTitle = "Next")
+        val NEXT_FIRST_SORT: ListDisplayOptionsMenu.InGameSort
+            get() = ListDisplayOptionsMenu.InGameSort(title = tr("Next first"), pillTitle = trc("CalendarFeature", "Next"))
 
         fun hidesPast(options: ListDisplayOptions): Boolean = options.extras[HIDE_PAST_EXTRA] == HIDE_PAST_ON
 

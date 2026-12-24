@@ -10,7 +10,6 @@ Relevant now	id: section key (RELEVANT_NOW_SECTION_KEY), never drawn
 Order	id: section key (ORDER_SECTION_KEY), never drawn
 Sort	id: section key (SORT_SECTION_KEY), never drawn
 Completed	id: section key (COMPLETED_SECTION_KEY), never drawn
-Report incorrect info	drawn from ItemDetailStrings, which ASV-662 translates
 Check	id: art asset name
 Uncheck	id: art asset name
 Down	id: art asset name
