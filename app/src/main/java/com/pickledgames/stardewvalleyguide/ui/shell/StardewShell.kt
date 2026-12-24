@@ -957,7 +957,9 @@ class ShellNavigator(
      * held, and after a farm switch the old farm's screen can come back. Today needs no mark of its own: the shell drops
      * its held screens whenever its root is shown ([StardewShell]).
      */
-    fun openPro() = (columns?.content ?: navController).openPro()
+    fun openPro() {
+        if (columns != null) columns.openPro() else navController.openPro()
+    }
 
     /**
      * For tests: the screen on top, as its route pattern with each argument filled in, decoded

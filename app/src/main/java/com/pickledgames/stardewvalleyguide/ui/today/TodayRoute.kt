@@ -167,6 +167,7 @@ fun todayDependencies(
         },
         // The box Notes & To-dos draws: TodoStore.toggleDone, so it is the one check-off (iOS `toggleTodo`).
         toggleTodo = { id -> onTodoToggled(toggleCurrentFarmTodo(store, id)) },
+        isTodoDone = { id -> isCurrentFarmTodoDone(store, id) },
         toggleGoalItem = { goalKind, id ->
             // Not cancellable from the tap on: the farm read before the check-off must not drop it either (A13).
             withContext(NonCancellable) {
@@ -184,7 +185,15 @@ fun todayDependencies(
         openSchedule = { _, name -> open { openVillagerSchedule(tab, name) } },
         viewedPlayer = viewedPlayer,
         isPro = isPro,
+        changes = store.currentFarmChanges(),
     )
+}
+
+/** Whether to-do [id] of the stored current farm reads done today; false with no farm or no such to-do. */
+private suspend fun isCurrentFarmTodoDone(store: FarmStore, id: String): Boolean {
+    val farm = store.currentFarm().first() ?: return false
+    val todos = TodoStore(store, farm.id, today = { NotesSource.dayOf(farm) })
+    return todos.task(id)?.state(NotesSource.dayOf(farm))?.isOpen == false
 }
 
 /**

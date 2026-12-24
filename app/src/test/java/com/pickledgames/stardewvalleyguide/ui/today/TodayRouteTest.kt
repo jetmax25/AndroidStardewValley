@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.today
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
@@ -16,9 +17,13 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
+import com.pickledgames.stardewvalleyguide.notes.NotesSource
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.today.TodayDependencies
+import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -33,6 +38,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -158,6 +164,57 @@ class TodayRouteTest {
         batched.getValue(DAFFODIL)!!.toggle()
         assertTrue(dependencies.forageCheckOffs(farm, listOf(DAFFODIL)).getValue(DAFFODIL)!!.isDone)
         assertTrue(store.completedIds(farm.id, TrackerDomains.CC_STANDARD).first().isNotEmpty())
+    }
+
+    // Writes made while Today stays shown (ASV-671: a detail page beside it)
+
+    /** Idles the main looper until [done], for what Room's own threads deliver. */
+    private fun await(done: () -> Boolean) {
+        val deadline = System.nanoTime() + 10_000_000_000L
+        while (!done()) {
+            assertTrue("timed out", System.nanoTime() < deadline)
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+    }
+
+    private fun settle() = repeat(30) {
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(10)
+    }
+
+    @Test
+    fun aCheckOffMadeElsewhereShowsOnToday_withNoResume_andLoadsOnce() {
+        val farm = runBlocking { farm(FarmContext.NEW_FARM_DEFAULT) }
+        val real = dependencies()
+        var emissions = 0
+        val watched = CoroutineScope(Dispatchers.Main).launch { store.currentFarmChanges().collect { emissions++ } }
+        val model = TodayViewModel(real)
+        fun box() = model.state.value.forage.firstOrNull { it.id == DAFFODIL }?.isDone
+        await { box() == false && model.state.value.snapshot != null }
+        settle()
+        assertEquals(0, emissions)
+        runBlocking { real.forageCheckOff(farm, DAFFODIL)!!.toggle() }
+        await { box() == true }
+        settle()
+        assertEquals("a load writes nothing, so nothing loops", 1, emissions)
+        watched.cancel()
+    }
+
+    @Test
+    fun aTapOnAnOpenToDosBoxNeverUnticksOneDoneElsewhere() {
+        val farm = runBlocking { farm(FarmContext.NEW_FARM_DEFAULT) }
+        val todos = TodoStore(store, farm.id, today = { NotesSource.dayOf(farm) })
+        val id = runBlocking { todos.add("Water", dueDay = NotesSource.dayOf(farm))!!.id }
+        val model = TodayViewModel(dependencies())
+        fun rows() = model.state.value.snapshot?.todos?.map { it.id }
+        await { rows() == listOf(id) }
+        // Done elsewhere, and the box tapped before the row has left.
+        runBlocking { todos.toggleDone(id) }
+        model.toggleTodo(id)
+        await { rows() == emptyList<String>() }
+        settle()
+        assertTrue(runBlocking { todos.task(id)!!.isDone })
     }
 
     private companion object {

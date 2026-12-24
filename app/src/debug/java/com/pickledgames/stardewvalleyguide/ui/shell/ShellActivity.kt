@@ -155,7 +155,7 @@ class ShellActivity : ComponentActivity() {
             ShellTheme(settings) {
                 themeProbe?.invoke()
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
-                    services.Provide(navController) {
+                    services.Provide(navController, columns) {
                         StardewShell(farmName = farmName, navController = navController, detailColumns = columns)
                         // After the shell, which sets the graph.
                         LaunchedEffect(pendingLink) {

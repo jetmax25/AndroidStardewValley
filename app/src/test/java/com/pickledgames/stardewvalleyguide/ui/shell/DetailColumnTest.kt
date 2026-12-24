@@ -614,7 +614,7 @@ class DetailColumnTest {
                 StardewTheme(darkTheme = false, language = L10n.language) {
                     CompositionLocalProvider(LocalProServices provides ProServices(FakeProPurchases(), pro)) {
                         WithShellEnvironment(shellTestEnvironment(guideData, store)) {
-                            services.Provide(nav) {
+                            services.Provide(nav, columns) {
                                 StardewShell(farmName = null, navController = nav, detailColumns = columns)
                             }
                         }
@@ -988,6 +988,38 @@ class DetailColumnTest {
         time = 30_000
         tapClose()
         assertEquals(emptyList<Any>(), reports)
+    }
+
+    @Test
+    fun aPaywallTapUncoversTheProPage_byNavigatorAndByLink() {
+        showShell()
+        tapRow(ShellTab.Explore)
+        run { ShellNavigator(nav, columns).openPro() }
+        run { ShellNavigator(nav, columns).openItem(ShellTab.Explore, "(O)24") }
+        assertTrue("beside Pro", column(ShellTab.Explore) != null)
+        run { narrowing = 1.5f }
+        assertTrue("now over it", column(ShellTab.Explore) != null)
+        run { ShellNavigator(nav, columns).openPro() }
+        assertNull(column(ShellTab.Explore))
+        assertEquals(ProRoutes.pro(ShellTab.Explore), content())
+
+        run { ShellNavigator(nav, columns).openItem(ShellTab.Explore, "(O)24") }
+        run { nav.openDeepLink(WidgetDeepLink.Host.PAYWALL, columns) }
+        assertNull(column(ShellTab.Explore))
+        assertEquals(ProRoutes.pro(ShellTab.Explore), content())
+    }
+
+    @Test
+    fun theDetailColumnIsATitledPaneOnlyWhileItIsOpen() {
+        showShell()
+        openGrid()
+        val pane = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Details") and
+            hasTestTag(DetailColumnMetric.TAG)
+        assertFalse(exists(pane))
+        openFirstBesideGrid()
+        assertTrue(exists(pane))
+        tapClose()
+        assertFalse(exists(pane))
     }
 
     private companion object {

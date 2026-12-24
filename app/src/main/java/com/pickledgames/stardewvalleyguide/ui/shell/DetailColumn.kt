@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 
 /** Makes the dwell tracker of one detail column, over its controller and the content column's top screen. */
 typealias DetailDwellFactory = (controller: NavController, under: () -> NavBackStackEntry?) -> DetailDwellTracker
@@ -120,6 +122,15 @@ class DetailColumns internal constructor(
         column.navigate(route)
         openers[section.key] = top.id
         return true
+    }
+
+    /**
+     * The paywall ([com.pickledgames.stardewvalleyguide.ui.pro.openPro]) on the content column, uncovered: where
+     * Explore's detail covers it, that detail closes, or the tap would change nothing on screen.
+     */
+    fun openPro() {
+        content.openPro()
+        if (covering) close(ShellTab.Explore, userLeft = false)
     }
 
     /** Empties [tab]'s column. [userLeft] false (a link, a farm or player switch) reports no dwell. */
@@ -218,7 +229,11 @@ internal fun DetailArea(
             Box(
                 Modifier
                     .testTag(DetailColumnMetric.TAG)
-                    .semantics { isTraversalGroup = true }
+                    .semantics {
+                        isTraversalGroup = true
+                        // TalkBack says a pane opened.
+                        if (open) paneTitle = tr("Details")
+                    }
                     .focusGroup()
                     .then(
                         if (open) {

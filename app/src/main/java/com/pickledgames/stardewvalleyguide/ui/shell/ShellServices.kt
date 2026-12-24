@@ -112,15 +112,23 @@ class ShellServices(
         }
     }
 
-    /** Draws [content], the shell that [navController] drives. A service that draws or reads the route wraps it here. */
+    /** [Provide] for a shell with no detail columns. */
     @Composable
-    fun Provide(navController: NavHostController, content: @Composable () -> Unit) {
+    fun Provide(navController: NavHostController, content: @Composable () -> Unit) = Provide(navController, null, content)
+
+    /**
+     * Draws [content], the shell that [navController] drives, with its detail [columns]. A service that draws or reads
+     * the route wraps it here.
+     */
+    @Composable
+    fun Provide(navController: NavHostController, columns: DetailColumns?, content: @Composable () -> Unit) {
         ReviewRoute(navController)
+        val openPro: () -> Unit = { if (columns != null) columns.openPro() else navController.openPro() }
         if (ads != null) {
             // Attached and detached with the shell, so nothing process-wide keeps the activity or navigator (A22).
             DisposableEffect(navController) {
                 val dwell = DetailDwellTracker(navController) { kind, millis ->
-                    interstitials.onDetailLeft(kind, millis, session, activity, navController::openPro)
+                    interstitials.onDetailLeft(kind, millis, session, activity, openPro)
                 }
                 dwell.attach()
                 onDispose { dwell.detach() }
@@ -131,7 +139,7 @@ class ShellServices(
             ads?.let {
                 { controller, under ->
                     DetailDwellTracker(controller, under = under) { kind, millis ->
-                        interstitials.onDetailLeft(kind, millis, session, activity, navController::openPro)
+                        interstitials.onDetailLeft(kind, millis, session, activity, openPro)
                     }
                 }
             }

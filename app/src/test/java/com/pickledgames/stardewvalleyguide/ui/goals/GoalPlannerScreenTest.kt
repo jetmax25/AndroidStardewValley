@@ -267,15 +267,13 @@ class GoalPlannerScreenTest {
     }
 
     @Test
-    fun aBoxTickedElsewhereLeavesWhenTheScreenIsShownAgain() {
+    fun aBoxTickedElsewhereLeavesWhileTheScreenStaysShown() {
         addGoal()
         show()
         waitFor(hasTestTag(GoalPlannerTags.REMOVE))
         scrollTo(row(PARSNIP))
+        // ASV-671: as a detail page beside the plan writes it, with no resume.
         runBlocking { store.setCompleted(farmId, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true) }
-        compose.waitForIdle()
-        assertTrue(exists(row(PARSNIP)))
-        pauseAndResume()
         compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
     }
 

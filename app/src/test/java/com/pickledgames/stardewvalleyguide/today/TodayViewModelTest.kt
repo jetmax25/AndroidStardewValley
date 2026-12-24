@@ -28,6 +28,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -185,6 +186,7 @@ class TodayViewModelTest {
             load: suspend (FarmDate) -> TodayDay = loadDay(GuideTodayDataSource(guide)),
             guideData: GuideData = guide,
             forageCheckOff: suspend (StoredFarm, String) -> TodayCheckOff? = { _, _ -> null },
+            changes: Flow<Unit> = emptyFlow(),
     ) = TodayDependencies(
             farm = farm,
             guideData = guideData,
@@ -192,6 +194,7 @@ class TodayViewModelTest {
             loadDay = { date, _ -> load(date) },
             sliderPreferences = preferences,
             forageCheckOff = forageCheckOff,
+            changes = changes,
             toggleTodo = { opened += "todo:$it" },
             toggleGoalItem = { kind, id -> opened += "goal:$kind:$id" },
             openVillager = { opened += "villager:$it" },
@@ -222,6 +225,49 @@ class TodayViewModelTest {
     private fun settle(model: TodayViewModel) = runBlocking { model.waitForLoad() }
 
     private val TodayViewModel.now: TodayUiState get() = state.value
+
+    // ASV-671: writes made while Today stays shown
+
+    @Test
+    fun aChangeKeepsTheCardsShownWhileTheDayIsReadAgain() {
+        val changes = MutableSharedFlow<Unit>()
+        val loader = GatedDayLoader()
+        val farm = FakeFarm(date(Season.SPRING, 4))
+        val model = TodayViewModel(dependencies(farm.flow, load = loader.load, changes = changes))
+        loader.finish(0, inputs(listOf(todo("first"))))
+        settle(model)
+        runBlocking { changes.emit(Unit) }
+        assertEquals(2, loader.pending.size)
+        assertEquals("kept while loading", listOf("first"), model.now.snapshot?.todos?.map { it.id })
+        loader.finish(1, inputs(listOf(todo("second"))))
+        settle(model)
+        assertEquals(listOf("second"), model.now.snapshot?.todos?.map { it.id })
+    }
+
+    /** The row shows unchecked and the item was ticked elsewhere since: the tap asks for ticked, so writes nothing. */
+    @Test
+    fun aTapOnAForageBoxSetsWhatItAskedForAndNeverFlipsBlind() {
+        var stored = false
+        var writes = 0
+        val (model, _) = make(date(Season.SPRING, 4), forageCheckOff = { _, _ ->
+            TodayCheckOff(stored) {
+                writes++
+                stored = !stored
+            }
+        })
+        settle(model)
+        val id = model.now.forage.first().id
+        assertEquals(false, model.now.forage.first().isDone)
+        stored = true
+        model.toggleForage(id)
+        settle(model)
+        assertEquals(0, writes)
+        assertEquals("and the box now shows it", true, model.now.forage.first().isDone)
+        model.toggleForage(id)
+        settle(model)
+        assertEquals(1, writes)
+        assertEquals(false, stored)
+    }
 
     // Acceptance (TodayViewModelTests)
 

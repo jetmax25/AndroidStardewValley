@@ -10,6 +10,7 @@ import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -19,7 +20,10 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -86,6 +90,15 @@ class FarmStore(
     fun currentFarm(): Flow<StoredFarm?> = combine(farms(), selectedFarmId()) { list, id ->
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }.distinctUntilChanged()
+
+    /**
+     * One element after each write to the current farm's tracker rows, edits and check-offs alike (ASV-671): for a
+     * screen that reads once and can stand beside a detail page that writes. Nothing for what is stored already.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun currentFarmChanges(): Flow<Unit> = currentFarm().map { it?.id }.distinctUntilChanged().flatMapLatest { id ->
+        if (id == null) emptyFlow() else trackerDao.observeRowCount(id).drop(1).map { }
+    }
 
     /**
      * Makes the first farm when there is none (ASV-333; iOS `SDFarmService.ensureDefaultFarm`, called at launch): the

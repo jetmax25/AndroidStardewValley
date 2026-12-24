@@ -36,7 +36,7 @@ fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailCol
             openTabRoot(ShellTab.Checklists)
             navigate(ChecklistsHubRoute.Perfection.route)
         }
-        WidgetDeepLink.Host.PAYWALL -> openPro()
+        WidgetDeepLink.Host.PAYWALL -> if (columns != null) columns.openPro() else openPro()
     }
 }
 
