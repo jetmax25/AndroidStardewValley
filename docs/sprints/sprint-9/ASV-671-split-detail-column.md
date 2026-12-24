@@ -45,6 +45,11 @@
 | A player switch closes every section's detail | Ticket. **Differs from iOS**, which keeps the visible section's unless its opener is rebuilt. |
 | A search result's `bundle-record` route is a bundle | iOS opens a searched bundle beside the hub (`AppShellCoordinator.swift:2150-2152`). |
 | `ShellActivity` (debug) holds the columns and passes them to the links; `SplitShellTest`'s round trip taps its tile on the phone | A tile on a tablet now opens beside the grid. |
+| Today and the goal planner re-read on every tracker write (`FarmStore.currentFarmChanges`, a row-count query on `TrackerProgressDao`; no schema change) | A detail page beside them writes while they stay resumed. `FarmStore.writes` reports check-offs only, and "Add to to-do" is not one. Extra files: `FarmStore.kt`, `TrackerProgressDao.kt`, `TodayViewModel.kt`, `TodayRoute.kt`, `GoalPlannerScreen.kt`. |
+| Today's forage and to-do boxes write only when the stored value is not yet what the tap asks for | A box that has not caught up never undoes a tick made elsewhere. |
+| `GoalPlannerScreenTest`'s "ticked elsewhere" case now expects the row to leave with no resume | It asserted the stale row this fix removes. |
+| A paywall tap, by navigator, link or interstitial, closes Explore's detail when it covers the Pro page (`ShellServices.Provide` takes the columns) | The tap changed nothing on screen. |
+| The open column is a pane titled "Details" | TalkBack says that it opened; the string is already translated. |
 
 ## Close-out
 
@@ -90,11 +95,32 @@ Not broken on its own: `predictiveBackActsOnTheColumnFirst` still passes with th
 
 Open points:
 
-- After ASV-693 merged, a villager page keeps a deep scroll over a re-creation at the same width, in the column too
-  (`aReCreatedColumnPageKeepsADeepScroll`). Across a **width change** it can still land further down (seen at items 3 and
-  4 on the content stack and in the column), so `foldAndUnfoldKeepTheDetail` checks item 1. Likely cause, not
-  confirmed: `VillagerDetailScreen`'s `ready` is true before the relationship cards exist.
+- Follow-up: after ASV-693 merged, a villager page keeps a deep scroll over a re-creation at the same width, in the
+  column too (`aReCreatedColumnPageKeepsADeepScroll`). Across a **width change** it can land further down (seen at items
+  3 and 4 on the content stack and in the column), so `foldAndUnfoldKeepTheDetail` checks item 1. Likely cause (the
+  reviewer's reading): `ready` is right, and the saved position (item index plus pixel offset) no longer points at the
+  same content when wrapped cards change height.
 - A content villager page under a covering detail is still timed by the content tracker (only after a phone-pushed page
   is unfolded, opens a second detail and folds again).
-- The "Close" row draws the column's background above the page's own, a faint seam in the goldens.
+- The "Close" row draws the column's background above the page's own, a visible band where the gradient restarts.
+  Left for ASV-673: each page draws its own background, so one behind both needs more than the column.
+- For ASV-672 (wide list columns): opening a detail narrows the list live, from 2 columns to 1.
 - Deep links: no Android link names a detail, so iOS's detail-link cases have nothing to port.
+
+### Review round 1
+
+Stale lists beside a detail: every list reads Room flows except Today and the goal planner, which read once and reloaded
+on resume. Both now re-read on each tracker write. No other stale box is left that could write: Today's boxes set what
+was asked, the goal planner's only ever tick, and the flow-backed lists show what is stored.
+
+| Broken | Failed |
+|---|---|
+| Today given no write signal | `aCheckOffMadeElsewhereShowsOnToday…` |
+| Today ignores the signal | `aChangeKeepsTheCardsShown…` |
+| Forage box flips blind | `aTapOnAForageBoxSetsWhatItAskedFor…` |
+| To-do box flips blind | `aTapOnAnOpenToDosBoxNeverUnticks…` |
+| Goal planner not told of writes | `aBoxTickedElsewhereLeavesWhileTheScreenStaysShown` |
+| Navigator's or link's paywall tap leaves the detail over Pro | `aPaywallTapUncoversTheProPage…` |
+| Column has no pane title | `theDetailColumnIsATitledPaneOnlyWhileItIsOpen` |
+
+Not covered by a test: the interstitial's own paywall path (`ShellServices`) uses the same `openPro` as the link.
