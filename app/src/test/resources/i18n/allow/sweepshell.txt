@@ -1,0 +1,3 @@
+# ASV-669, ShellL10nSweepTest only (no migrated/ partner). Words every screen may draw; a screen's own words are named
+# in the test, by route.
+g	the gold unit, which iOS leaves as it is (BuildingsText.swift:8)
