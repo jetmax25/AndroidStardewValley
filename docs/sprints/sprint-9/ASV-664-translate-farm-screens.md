@@ -26,11 +26,11 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/farm.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
-- [ ] `FarmL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
-- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
-- [ ] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
-- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [x] `i18n/migrated/farm.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [x] `FarmL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [x] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
+- [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -66,6 +66,9 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 
 No test covers the art-name fix or the configuration keys (the sweep draws each pass from scratch).
 
-**Commands:** RESULTS
+**Commands (on the branch head):**
+- `testDebugUnitTest -Proborazzi.test.verify=true` over the owned packages, `l10n` and the neighbours that read them: `BUILD SUCCESSFUL`, 1995 tests, 0 failed (goldens unchanged).
+- `assembleDebug lintDebug`: `BUILD SUCCESSFUL`.
+- `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check`: all exit 0.
 
 **Left:** the full validate command was not run locally (CI runs it). German layout was not checked by eye (ASV-673). The `ui/shell` hub rows ("Animals", "Machines", …) belong to another ticket.
