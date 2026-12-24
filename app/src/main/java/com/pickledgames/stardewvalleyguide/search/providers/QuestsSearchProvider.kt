@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -27,6 +29,8 @@ class QuestsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
                     ID_PREFIX + quest.id, SearchKind.QUEST, quest.name,
                     quest.giverName?.let { "Story quest · From $it" } ?: "Story quest",
                     listOf("Quest", "Story quest"), null,
+                    drawnSubtitle = quest.giverName?.let { DrawnText.Key(L("Story quest · From %@"), listOf(it)) }
+                        ?: DrawnText.Key(L("Story quest")),
                 )
             } + specialOrders.map { order ->
                 val head = boardSingular(order.board)
@@ -34,6 +38,11 @@ class QuestsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
                     ID_PREFIX + order.id, SearchKind.QUEST, order.name,
                     if (order.board == "town") "$head · ${order.requesterName}" else head,
                     listOf("Quest", "Special order", boardKeyword(order.board)), null,
+                    drawnSubtitle = if (order.board == "town") {
+                        DrawnText.Joined(listOf(DrawnText.Key(head), order.requesterName), " · ")
+                    } else {
+                        DrawnText.Key(head)
+                    },
                 )
             }
 
@@ -42,8 +51,8 @@ class QuestsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
 
         /** The board's English words for the search index (iOS `boardKeyword`, `QuestsSearchProvider.swift:37-42`). */
         fun boardKeyword(board: String): String = when (board) {
-            "town" -> "Town special order"
-            "qi" -> "Qi special order"
+            "town" -> L("Town special order")
+            "qi" -> L("Qi special order")
             else -> error("Unknown special order board '$board'")
         }
 

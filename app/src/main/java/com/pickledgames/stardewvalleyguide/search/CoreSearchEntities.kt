@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.search
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -33,7 +34,7 @@ class CoreSearchEntities(private val guideData: GuideData) : SearchEntityProvide
     companion object {
         const val COMMUNITY_CENTER = "Community Center"
         const val MUSEUM = "Museum"
-        const val RECIPE = "Recipe"
+        val RECIPE = L("Recipe")
 
         fun entities(
             items: List<ItemRow>,
@@ -47,6 +48,9 @@ class CoreSearchEntities(private val guideData: GuideData) : SearchEntityProvide
             SearchEntity(
                 "villager:${villager.name}", SearchKind.VILLAGER, villager.name,
                 birthdayLabel(villager), emptyList(), null,
+                drawnSubtitle = birthday(villager)?.let { (season, day) ->
+                    DrawnText.Key(L("Birthday %@ %@"), listOf(season.displayName, day))
+                },
             )
         } + bundles.filter { it.variant == GuideData.STANDARD_BUNDLE_VARIANT }.map { bundle ->
             SearchEntity(
@@ -55,21 +59,30 @@ class CoreSearchEntities(private val guideData: GuideData) : SearchEntityProvide
             )
         } + recipes.map { recipe ->
             // Every recipe, even one the dish list would skip for a missing stat: its result opens its item.
-            SearchEntity("recipe:${recipe.id}", SearchKind.RECIPE, recipe.name, RECIPE, emptyList(), recipe.id)
+            SearchEntity(
+                "recipe:${recipe.id}", SearchKind.RECIPE, recipe.name, RECIPE, emptyList(), recipe.id,
+                drawnSubtitle = DrawnText.Key(RECIPE),
+            )
         } + museum.mapNotNull { entry ->
             // iOS drops a row whose kind it does not know (`MuseumRow.dto`).
             val label = museumLabel(entry.kind) ?: return@mapNotNull null
-            SearchEntity("museum:${entry.id}", SearchKind.MUSEUM, entry.name, label, listOf(label, MUSEUM), entry.itemId)
+            SearchEntity(
+                "museum:${entry.id}", SearchKind.MUSEUM, entry.name, label, listOf(label, MUSEUM), entry.itemId,
+                drawnSubtitle = DrawnText.Key(label),
+            )
         }
 
         /**
          * "Birthday Fall 16", or null when the row has no birthday or an unknown season (iOS `VillagerRow.dto` then
          * has no date).
          */
-        fun birthdayLabel(villager: VillagerRow): String? {
+        fun birthdayLabel(villager: VillagerRow): String? =
+            birthday(villager)?.let { (season, day) -> "Birthday ${season.displayName} $day" }
+
+        private fun birthday(villager: VillagerRow): Pair<Season, Int>? {
             val birthday = villager.birthday ?: return null
             val season = Season.entries.firstOrNull { it.raw == birthday.season } ?: return null
-            return "Birthday ${season.displayName} ${birthday.day}"
+            return season to birthday.day
         }
 
         /**
@@ -77,9 +90,9 @@ class CoreSearchEntities(private val guideData: GuideData) : SearchEntityProvide
          * for a kind iOS's `GDMuseumEntry.Kind` does not have.
          */
         fun museumLabel(kind: String): String? = when (kind) {
-            "mineral" -> "Mineral"
-            "artifact" -> "Artifact"
-            "lostBook" -> "Lost Book"
+            "mineral" -> L("Mineral")
+            "artifact" -> L("Artifact")
+            "lostBook" -> L("Lost Book")
             else -> null
         }
     }
