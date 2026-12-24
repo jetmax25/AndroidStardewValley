@@ -4,6 +4,7 @@ import kotlin.concurrent.thread
 import androidx.annotation.VisibleForTesting
 import android.app.Application
 import android.content.res.Configuration
+import android.util.Log
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.google.android.gms.ads.MobileAds
 import com.jakewharton.threetenabp.AndroidThreeTen
@@ -64,7 +65,14 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
 
     /** Off the main thread: the name waits for the catalog, which must not hold up a start (ASV-660). */
     private fun renameReminderChannel() {
-        channelRename = thread(name = "channel-rename") { ReminderScheduler.renameChannel(this) }
+        channelRename = thread(name = "channel-rename") {
+            try {
+                ReminderScheduler.renameChannel(this)
+            } catch (e: Exception) {
+                // Only the name: the old one stays, and the app goes on.
+                Log.w("StardewApp", "channel rename", e)
+            }
+        }
     }
 
     /**

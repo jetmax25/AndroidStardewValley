@@ -324,8 +324,8 @@ class ProgressL10nTest {
         val screens: List<Triple<String, () -> String, @Composable (ChecklistsDependencies) -> Unit>> = listOf(
             Triple("Skills", { tr("Skills could not be loaded.") }, { SkillsRootScreen(it) }),
             Triple("PerfectionCategories", { tr("Perfection could not be loaded.") }, { PerfectionScreen(it) }),
-            // With no item table the categories fail too. The page also reads the item graph itself, to link the next
-            // step: that read must not crash it.
+            // With no item table the tables still load, but the category counts fail. The page also reads the item
+            // graph itself, to link the next step: that read must not crash it.
             Triple("Items", { tr("Perfection could not be loaded.") }, { PerfectionScreen(it) }),
             Triple("Achievements", { tr("Achievements could not be loaded.") }, {
                 AchievementsListScreen(it, ShellTab.Checklists)

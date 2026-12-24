@@ -119,6 +119,7 @@ import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.Collections
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
@@ -568,6 +569,7 @@ class ProL10nTest {
         val german = model.state.value.rows.first().title
         assertNotEquals(english, german)
         assertFalse(german, "protects" in german)
+        assertTrue(german, "schützt" in german)
         assertTrue(model.state.value.rows.first().subtitle, "Spalte" in model.state.value.rows.first().subtitle)
     }
 
@@ -748,6 +750,33 @@ class ProL10nTest {
         app.channelRename?.join(10_000)
 
         assertEquals("Erinnerungen", name())
+    }
+
+    @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
+    fun aFailedChannelRenameDoesNotCrashTheApp() {
+        val app = ApplicationProvider.getApplicationContext<StardewApp>()
+        ReminderScheduler.createChannel(app)
+        app.channelRename?.join(10_000)
+        val broken = object : L10n.Source {
+            override fun read(path: String): String? = error("unreadable: $path")
+
+            override fun overlays(): List<String> = emptyList()
+        }
+        val uncaught = CopyOnWriteArrayList<String>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, _ -> uncaught += thread.name }
+        try {
+            RuntimeEnvironment.setQualifiers("+de")
+            L10n.install("de", broken)
+            app.onCreate()
+            val rename = checkNotNull(app.channelRename)
+            rename.join(10_000)
+            assertFalse(rename.isAlive)
+            assertFalse(uncaught.toString(), "channel-rename" in uncaught)
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
     }
 
     /** The name waits for the catalog, so a start must not wait for the name. */

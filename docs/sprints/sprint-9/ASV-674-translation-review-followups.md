@@ -85,7 +85,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 | Item 8 does not hold: nothing stores or compares the pick note, and it is redrawn after a language change. | It is read only through `groupText`, for display; to-do and goal ids are bundle and slot names; the models are cleared by `ShellActivity` on a language change. |
 | The channel is renamed from `StardewApp` (start-up and every configuration change), off the main thread, not from the receiver. | It runs for a killed and a running app alike, and `widgets/` belongs to ASV-693. The receiver may install the language first, so the rename does not depend on seeing a change. The name waits for the catalog, which must not hold up a start (ASV-660). |
 | The hours line's key is `Open %1$@`. | It reads the same in English and is distinct from iOS's verb key `Open %@`. |
-| With only `Items.json` unreadable the page is not "fully loaded": the category tables fail too, so the failure row is right. The separate item-graph flag stays and adds no second row. | Seen in a test: the page draws its title and the failure row only. The `catch` only keeps the screen's own read from crashing it. |
+| With only `Items.json` unreadable the page is not "fully loaded": the tables load, but the category counts fail, so the failure row is right. The separate item-graph flag stays and adds no second row. | Seen in a test: the page draws its title and the failure row only. The `catch` only keeps the screen's own read from crashing it. |
 | A sweep-only allow file of no `migrated/` group is held to every group's words, a `trn` `one` form included. | Such a file (a sweep of its own) must not excuse a translated word either. |
 | Season, weekday and a few guide-data words are excused by sweep-only files. | They are translated elsewhere in the same group, so the group's own file must not excuse them. |
 
@@ -131,6 +131,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 | The layout row's "protects" sentence untranslated | `aLayoutIsCountedAgainOnlyForAnotherLanguage`, `migratedPathsHaveNoUnwrappedText` |
 | The allow test drops the `one` words | `aSweepOnlyFileWithNoGroupIsHeldToEveryGroupsWords` |
 | A museum donation stored translated | `importingInGermanStoresWhatEnglishStores` |
+| The rename thread no longer catches | `aFailedChannelRenameDoesNotCrashTheApp` |
 | The hours line back on `Open %@` | `theHoursLineIsNotTheVerb` |
 | The item graph read throws through | the failed-load case of `ProgressL10nTest` |
 | Recount in the same language | `aLayoutIsCountedAgainOnlyForAnotherLanguage` |
