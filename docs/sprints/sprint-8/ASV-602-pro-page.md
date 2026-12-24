@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-601 (`pro/ProPurchases.kt`), ASV-600 |
+| done (#394) | ui | ASV-601 (`pro/ProPurchases.kt`), ASV-600 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `Packages/PurchasesFeature/Sources/PurchasesFeature/PurchasesFeature.swift` (`ProBenefit`), `PurchasesFeatureViewController.swift` (layout, alerts, busy state); tests `PurchasesFeatureProTests.swift`, `PurchasesFeatureTests.swift`; `AppShellCoordinator.openPurchases` (`:2066`).
@@ -28,7 +28,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - [x] `ProScreenTest` ports: benefits in the owner's order and only shipped ones; starts from the entitlement; a Pro change flips the open page; the free page; the Pro page offers no purchase; every line present and the page scrolls at font scale 2.0; every purchase and restore result re-enables the buttons; cancel is silent; restore failure shows the store's message; price is the store's string or nothing; restored and pending alerts show. Not ported: factory/delegate, window sizing (UIKit) and catalog-key tests (S9 languages).
 - [x] The Explore hub's "Pro" row opens the page and `openPro()` from another tab lands on it once. Fails if the page is unreachable.
 - [x] Four goldens committed.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51444328291 passed on `f76a5373`, the head merged as #394 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

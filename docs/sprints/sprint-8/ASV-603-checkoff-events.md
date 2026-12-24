@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data | — |
+| done (#383) | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent; Review prompt policy
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/CheckOffServices.swift`, `AppShellCoordinator.swift:1576` (gift); tests `Packages/AppShell/Tests/AppShellTests/{TrackerCheckOffTests,NotesTodosCheckOffTests}.swift`.

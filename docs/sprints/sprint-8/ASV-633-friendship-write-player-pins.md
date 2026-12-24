@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-603 (edits `villagers/FriendshipProgress.kt`) |
+| done (#392) | logic | ASV-603 (edits `villagers/FriendshipProgress.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Villagers
 **iOS reference (at `034ccf35`):** `SDTrackerProgressService.swift:174-193, 233-250` (`farmhandID()` read at write time; DECISIONS A20)
@@ -25,7 +25,7 @@
 - [x] `CoopVillagersTest.theFriendshipListsBox_writesThePlayerViewedAtTapTime` fails when the list's writer uses the player it was built with (recorded, then reverted).
 - [x] `CoopVillagersTest.theHeartEventsListsBox_writesThePlayerViewedAtTapTime` fails under the same mutation of that list (recorded, then reverted).
 - [x] `readOnly` has no default player; the project compiles and tests pass.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51419925247 passed on `95fce924`, the head merged as #392 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

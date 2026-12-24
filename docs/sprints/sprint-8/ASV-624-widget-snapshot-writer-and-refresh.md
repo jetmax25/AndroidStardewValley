@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-620 (receiver stubs), ASV-622 (`day/FarmDayHook`, `FarmDayFollow`), ASV-600 (Pro entitlement `StateFlow<Boolean>`) |
+| done (#399) | logic | ASV-620 (receiver stubs), ASV-622 (`day/FarmDayHook`, `FarmDayFollow`), ASV-600 (Pro entitlement `StateFlow<Boolean>`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Widgets (Glance)
 **iOS reference (at `034ccf35`):** `Packages/WidgetSupport/Sources/WidgetSupport/{WidgetSnapshot,WidgetSnapshotStore,WidgetTimelineLogic}.swift`, `Sources/WidgetSnapshotWriter/WidgetSnapshotWriter.swift`, `Packages/AppShell/Sources/AppShell/AppShellWidgets.swift` (whole), `AppShellRoute.swift:24-37` (URL → route); tests `Packages/WidgetSupport/Tests/WidgetSupportTests/WidgetSupportTests.swift`, `Packages/AppShell/Tests/AppShellTests/WidgetSnapshotWiringTests.swift`.
@@ -33,7 +33,7 @@ All in `…/widgets/`:
 - [x] `WidgetTimelineLogicTest` ports the six `WidgetTimelineLogicTests` cases and `stardewguideUrlsMapToRoutes` (parse).
 - [x] `WidgetRefreshTest` (Room, `RoomTestDb`) ports: each hook reason rewrites once; a Pro change rewrites `isPro` both ways; Kent Year 2 not Year 1 via a day advance; the locator uses the slider time and hearts and equals Today's rows; fresh farm → first four alphabetically at 9:00 AM; the percent equals the Perfection screen's source; no progress written; work off the main thread. iOS `testWithoutAnAppGroupContainerNothingIsWritten` becomes "no widget placed: nothing read or written". Fails if a farm or Pro change does not reach the snapshot.
 - [x] Not ported, recorded: the two background-task cases (no UIKit background task), `testIncomingURLsSplitIntoRoutesAndSaveFiles` (saves arrive by the file picker, D5), `testAnUnanchoredRepeatReadsDueOncePerPeriod` (already `FarmTodayDataSource.isUnanchoredDue`'s tests), localization cases (D9).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51459816350 passed on `9c071992`, the head merged as #399 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

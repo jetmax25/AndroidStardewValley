@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#388) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -33,7 +33,7 @@ In `…/planner/`:
 - [x] `FarmLayoutModelTest` ports the 8 `FarmLayoutViewModelTests` (24 watered for one iridium sprinkler; place/remove; shrink and clamp; every edit saved and reloaded; empty 15×15; "Scarecrow, protects 248 tiles"; "24 tiles watered, 248 protected"; distinct marks; live unlock) plus `rapidTapsEndWithTheLastLayoutStored`.
 - [x] `CropGridStoreTest` ports the iOS store cases, pins the exact stored bytes, is per farm, and drops an unknown tool.
 - [x] `FarmCoveragePerformanceTest`: coverage of a 30×30 grid holding 900 Deluxe Scarecrows, and one tap recount, within a budget set from the measured time (run by `performanceTest`; iOS reference 256 ms).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51415232869 passed on `f6aa889e`, the head merged as #388 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

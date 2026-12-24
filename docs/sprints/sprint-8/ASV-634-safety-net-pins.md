@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#387) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → none (test health)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`: `addToTodoLink(for:)` (about 1360-1367) and `todoLink(entityId:)` (about 1372-1379)
@@ -26,7 +26,7 @@
 - [x] `ProcessLockCoverageTest` passes, and fails naming the file when one existing `mapLock` line is removed (recorded, then reverted).
 - [x] `TodoLinkTest.currentFarm_isNullWithNoFarm_andFollowsAFarmSwitch` has the A-after-B step and fails with `flatMapLatest` replaced by `flatMapMerge` in `TodoLink.currentFarm` (recorded).
 - [x] `MoreRouteLoadingTest.theBarDrawsBeforeTheAttributionsLoad` fails when the route draws nothing until the attributions load (recorded).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51392712234 passed on `4cd3c6d1`, the head merged as #387 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

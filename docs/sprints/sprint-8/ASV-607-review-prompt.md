@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-606 (`ShellServices.kt`, ad suppression), ASV-605 (`app/build.gradle`, version catalog), ASV-603, ASV-604, ASV-602 (Pro route), ASV-624 (`day/FarmDayFollow.kt`, the Perfection percent) |
+| done (#410) | logic | ASV-606 (`ShellServices.kt`, ad suppression), ASV-605 (`app/build.gradle`, version catalog), ASV-603, ASV-604, ASV-602 (Pro route), ASV-624 (`day/FarmDayFollow.kt`, the Perfection percent) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Review prompt policy
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/ReviewPromptPolicy.swift`, `Packages/AppShell/Sources/AppShell/{PerfectionMilestones,ShellHostViewController}.swift` (`ReviewPromptHook`, `ReviewPromptSuppression`); tests `ReviewPromptPolicyTests`, `PerfectionMilestoneTests`, `ReviewPromptSuppressionTests`, `ShellHostViewControllerTests`.
@@ -25,10 +25,10 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [x] `ReviewPromptPolicyTest` ports all cases of `ReviewPromptPolicyTests`. `PerfectionMilestonesTest` ports the 20 cases of `PerfectionMilestoneTests`; `PerfectionMilestoneCostTests` is not applicable (the percent is never computed on a check-on; a test asserts that).
+- [x] `ReviewPromptPolicyTest` ports all cases of `ReviewPromptPolicyTests`. `PerfectionMilestonesTest` ports 19 of the 20 cases of `PerfectionMilestoneTests` and replaces 1 (`testIsSaveImportInFlightFollowsTheScreen` by `aSaveImportOnScreenLeavesTheCrossing`); `PerfectionMilestoneCostTests` is not applicable (the percent is never computed on a check-on; a test asserts that).
 - [x] `ReviewPrompterTest` (fake requester) ports the suppression and host cases (each hold-back, overlapping reasons, the 600 s cap, a held-back check-on keeps a pending crossing, milestone requests once and holds ads). UI-test-launch and split-view cases are not applicable. Fails if the 10th check-on in the 3rd session does not request.
 - [x] `PerfectionMilestonesTest.aMilestoneIsNoticedWithNoWidgetPlaced`.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51515501791 passed on `f346fbae`, the head merged as #410 (ticked at the sprint close).
 
 ## Decisions taken by agents
 
@@ -37,7 +37,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | Farm row id replaces the iOS farm UUID in the key. | Android farms have no UUID; `models/Farm.kt:31` is `autoGenerate`, so Room never reuses an id. |
 | Play decides whether a dialog appears. | Platform equivalent of `SKStoreReviewController`; its quota is not observable. |
 | A Mark all petted counts each changed pet as a check-on; imports and bulk transaction writes never report `CheckOff`, so never count. | iOS parity: the count is of the player's own changes. For the orchestrator to note. |
-| The Pro page and Import from Save hold the prompt only while on screen, not while on another tab's stack. | The ticket says "on screen"; iOS also holds for a covered one. |
+| The Pro page and Import from Save hold the prompt only while on screen, not while on another tab's stack. | The ticket says "on screen". The Pro page does not differ from iOS (`isPurchasesScreenVisible` is the top screen only). Import from Save does: iOS holds while its screen is on any stack (`isSaveImportInFlight`); BACKLOG 18.1.1. |
 | The request is split: `prepare` (no Activity) and `launch(activity)`, with every hold-back checked again at launch. | The Activity is passed to the launch only; rotation keeps the prepared review, leaving the app drops it. |
 | A percent computed before an import is discarded (a generation number per farm). | Otherwise a slow pass could re-seed the baseline the import had just cleared. |
 | `InterstitialFullScreenAds` converts the 60,000 ms suppression to the 60 s `InterstitialAds.suppress` takes. The Pro upsell never reads as showing; it only sets `lastFullScreenAdAt`. | ASV-606 counts in seconds. |

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-612, ASV-614 |
+| done (#406) | ui | ASV-612, ASV-614 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -32,7 +32,7 @@ In `…/ui/planner/`, shell only (D11):
 - [x] `SeasonPlanScreenTest` ports from `CropPlannerScreenTests`: root rows push their screens; two opening rows; free player gets the locked Season Plan and Unlock Pro calls `onShowPaywall`; every part drawn and each line one stop; editor draws every control and adds the line.
 - [x] `SeasonPlanScreenTest.commitFromTheScreenWritesPlantingsAndNeverChecksOff` over a real farm (fails if the screen is unwired); `hubRowOpensCropPlanner`.
 - [x] Goldens committed: root, locked, empty plan, two-line plan with commit, editor, plan at 200% font.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51488378777 passed on `77a2a4d6`, the head merged as #406 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

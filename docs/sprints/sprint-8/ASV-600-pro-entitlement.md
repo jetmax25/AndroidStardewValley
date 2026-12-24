@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#380) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Paywall + Pro benefits, grandfathering
 **iOS reference (at `034ccf35`):** `Packages/CoreKit/Sources/CoreKit/ProEntitlement.swift`; tests `Packages/CoreKit/Tests/CoreKitTests/ProEntitlementTests.swift`.

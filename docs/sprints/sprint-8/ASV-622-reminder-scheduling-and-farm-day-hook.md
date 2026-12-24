@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-620 (receiver entries and stubs, `ic_reminder`, permissions), ASV-621 (`ReminderPlanner`, `ReminderPreferences`), ASV-600 (the Pro entitlement `StateFlow<Boolean>`) |
+| done (#395) | logic | ASV-620 (receiver entries and stubs, `ic_reminder`, permissions), ASV-621 (`ReminderPlanner`, `ReminderPreferences`), ASV-600 (the Pro entitlement `StateFlow<Boolean>`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Reminders (notifications)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/AppShellReminders.swift` (whole file), `AppShellDayHook.swift` (whole file), `AppShellCoordinator.swift` (`// MARK: - Reminders (SVG-416)`: `scheduleReminderRefresh`, `refreshReminders`, `setRemindersEnabled`), `StardewValleyGuide/StardewValleyGuide/AppDelegate.swift:64-67` (shown while the app is open), `SceneDelegate.swift:43-44` (refresh at launch); tests `Packages/AppShell/Tests/AppShellTests/RemindersWiringTests.swift`.

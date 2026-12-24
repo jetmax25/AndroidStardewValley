@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="reminders.travelingCart" value="true" />
+    <int name="reminders.time" value="105" />
+    <boolean name="reminders.birthdays" value="true" />
+    <int name="NUMBER_OF_LOGINS" value="1" />
+    <string name="review.perfectionMilestones.1"></string>
+    <boolean name="reminders.queenOfSauce" value="true" />
+    <boolean name="reminders.todos" value="true" />
+    <long name="FarmRepository_SELECTED_FARM_ID" value="1" />
+    <boolean name="reminders.enabled" value="true" />
+    <boolean name="reminders.festivals" value="true" />
+</map>

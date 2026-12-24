@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-600, ASV-611 |
+| done (#397) | logic | ASV-600, ASV-611 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 
@@ -29,7 +29,7 @@ The Today UI for goals already exists ("Goal: today", first 5 rows, "{n} more in
 
 - [x] `TodayGoalsTest.sectionIsEmptyWhenNotProAndAppearsOnUnlock`, `noGoalMeansNoSection`, `goalBoxLeavesTodayAndThePlan` (fails if Today's goals are not wired), `sixItemsShowFiveAndOneMore`, `goalsComeOldestFirst`.
 - [x] Existing Today tests and goldens pass unchanged.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (implementer notes: the Mac is overloaded); CI runs it on the PR head.
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51447685570 passed on `37cc1ac6`, the head merged as #397 (ticked at the sprint close). It passed on its second attempt.
 
 ## Decisions taken by agents
 

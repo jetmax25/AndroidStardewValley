@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-612, ASV-615 |
+| done (#405) | ui | ASV-612, ASV-615 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -30,7 +30,7 @@
 - [x] `StardewPlanGridTest` ports all 6 iOS cases (the contrast case in `StardewContrastTests` for the two new colours is ported as `planColoursContrast`, 3:1).
 - [x] `FarmLayoutScreenTest.tappingATilePlacesAndTappingAgainRemoves` through real pointer input, including a corner tile (fails if touch mapping is wrong); `aScrollPlacesNothing`; `oneGridNodePlusOneRowPerItem` (under 40 semantics nodes); `talkBackCanPlaceAndRemove`; `freePlayerSeesTheLockAndUnlockOpensThePaywall`; `editsNeverCheckOff`.
 - [x] Goldens committed: empty 15×15; mixed layout with all five tools and an overlapped tile; 30×30; locked; 200% font.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51491339737 passed on `8728ff93`, the head merged as #405 (ticked at the sprint close).
 
 ## Decisions taken by agents
 
