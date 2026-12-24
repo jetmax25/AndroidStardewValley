@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.notes
 
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,10 +30,10 @@ class TodoLink(
 
     companion object {
         /** The button's words before a tap (one set for every screen). */
-        const val ADD_TITLE = "Add to to-do"
+        val ADD_TITLE: String get() = tr("Add to to-do")
 
         /** The button's words once an open to-do links the entity. */
-        const val ADDED_TITLE = "Added"
+        val ADDED_TITLE: String get() = tr("Added")
 
         /**
          * iOS `init(isAdded:add:)`, SVG-405's shape: an `add` with no due day. A `dueDay` passed to [TodoLink.add] is

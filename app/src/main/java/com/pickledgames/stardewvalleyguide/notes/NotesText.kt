@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.notes
 
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 
 /**
  * The words the Notes & To-dos screens show, in one place, with no raw enum value on screen (iOS `NotesText` and the
@@ -11,67 +13,66 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 object NotesText {
 
     /** The root's bar title, equal to the Farm hub row's (iOS `NotesFeatureFactory.title`). */
-    const val TITLE: String = "Notes & To-dos"
+    val TITLE: String get() = tr("Notes & To-dos")
 
     /** A row's delete action. */
-    const val DELETE: String = "Delete"
+    val DELETE: String get() = tr("Delete")
 
     // To-dos list (iOS `TodosViewModel`)
 
-    const val TODOS_PLACEHOLDER: String = "Search to-dos"
+    val TODOS_PLACEHOLDER: String get() = tr("Search to-dos")
 
     /** The root's row that opens the notes list. */
-    const val NOTES_ROW_TITLE: String = "Notes"
+    val NOTES_ROW_TITLE: String get() = tr("Notes")
 
-    const val ADD_TODO: String = "Add to-do"
+    val ADD_TODO: String get() = tr("Add to-do")
 
-    const val TODOS_NONE_YET: String = "No to-dos yet. Add one with Add to-do, or from an item's page."
+    val TODOS_NONE_YET: String get() = tr("No to-dos yet. Add one with Add to-do, or from an item's page.")
 
     // Notes list (iOS `NotesViewModel`)
 
-    const val NOTES_PLACEHOLDER: String = "Search my notes"
+    val NOTES_PLACEHOLDER: String get() = tr("Search my notes")
 
     /** The notes list's bar title. */
-    const val NOTES_TITLE: String = "Notes"
+    val NOTES_TITLE: String get() = tr("Notes")
 
-    const val ADD_NOTE: String = "Add note"
+    val ADD_NOTE: String get() = tr("Add note")
 
-    const val NOTES_NONE_YET: String = "No notes yet. Add one with Add note."
+    val NOTES_NONE_YET: String get() = tr("No notes yet. Add one with Add note.")
 
     // To-do editor (iOS `TodoEditorModel`)
 
-    const val EDIT_TODO: String = "Edit to-do"
-    const val TITLE_FIELD: String = "Title"
-    const val DUE_DATE: String = "Due date"
-    const val SEASON: String = "Season"
-    const val REPEAT: String = "Repeat"
-    const val SAVE: String = "Save"
-    const val DELETE_TODO: String = "Delete to-do"
+    val EDIT_TODO: String get() = tr("Edit to-do")
+    val TITLE_FIELD: String get() = tr("Title")
+    val DUE_DATE: String get() = tr("Due date")
+    val SEASON: String get() = tr("Season")
+    val REPEAT: String get() = tr("Repeat")
+    val SAVE: String get() = tr("Save")
+    val DELETE_TODO: String get() = tr("Delete to-do")
 
     // Note editor (iOS `NoteEditorModel`)
 
-    const val EDIT_NOTE: String = "Edit note"
-    const val NOTE_FIELD: String = "Note"
-    const val DELETE_NOTE: String = "Delete note"
+    val EDIT_NOTE: String get() = tr("Edit note")
+    val NOTE_FIELD: String get() = tr("Note")
+    val DELETE_NOTE: String get() = tr("Delete note")
 
     /** The notes row's subtitle: "2 notes", "1 note" (iOS's catalog plural); null at 0. */
     fun notesCount(count: Int): String? = when (count) {
         0 -> null
-        1 -> "1 note"
-        else -> "$count notes"
+        else -> trn(count, "%lld note", "%lld notes")
     }
 
     /** "Day 10" (iOS interpolates `String(day)`: no grouping). */
-    fun day(day: Int): String = "Day $day"
+    fun day(day: Int): String = tr("Day %@", day)
 
     /** "Year 1". */
-    fun year(year: Int): String = "Year $year"
+    fun year(year: Int): String = tr("Year %@", year)
 
     /** "Due Summer 3, year 1". */
-    fun due(date: String): String = "Due $date"
+    fun due(date: String): String = tr("Due %@", date)
 
     /** A note row's subtitle: "Edited Nov 14, 2026" ([date] is the formatted real date). */
-    fun edited(date: String): String = "Edited $date"
+    fun edited(date: String): String = tr("Edited %@", date)
 
     /**
      * "Summer 3, year 1" for a `FarmDate.absoluteDay`; null for a day before Spring 1, Year 1 (never stored by the
@@ -80,20 +81,20 @@ object NotesText {
     fun date(absoluteDay: Int): String? {
         if (absoluteDay < 0) return null
         val date = FarmDate(absoluteDay)
-        return "${season(date.season)} ${date.day}, year ${date.year}"
+        return tr("%@ %@, year %@", season(date.season), date.day, date.year)
     }
 
     fun season(season: Season): String = when (season) {
-        Season.SPRING -> "Spring"
-        Season.SUMMER -> "Summer"
-        Season.FALL -> "Fall"
-        Season.WINTER -> "Winter"
+        Season.SPRING -> tr("Spring")
+        Season.SUMMER -> tr("Summer")
+        Season.FALL -> tr("Fall")
+        Season.WINTER -> tr("Winter")
     }
 
     fun repeatTitle(rule: TodoRepeat): String = when (rule) {
-        TodoRepeat.NONE -> "Doesn't repeat"
-        TodoRepeat.DAILY -> "Every day"
-        TodoRepeat.WEEKLY -> "Every week"
-        TodoRepeat.SEASONAL -> "Every season"
+        TodoRepeat.NONE -> tr("Doesn't repeat")
+        TodoRepeat.DAILY -> tr("Every day")
+        TodoRepeat.WEEKLY -> tr("Every week")
+        TodoRepeat.SEASONAL -> tr("Every season")
     }
 }

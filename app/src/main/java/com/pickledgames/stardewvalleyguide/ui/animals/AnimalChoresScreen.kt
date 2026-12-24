@@ -24,11 +24,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresState
 import com.pickledgames.stardewvalleyguide.animals.AnimalChoresText
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -50,7 +52,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
-import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
@@ -250,13 +251,13 @@ internal fun <S : Any> rememberCaughtUp(state: S?, search: String, searchOf: (S)
 internal fun rememberAnimalsLayout(menu: ListDisplayOptionsMenu): ListDisplayOptionsMenu.Layout {
     val options by menu.options.collectAsState()
     val revision by menu.revision.collectAsState()
-    return remember(menu, options, revision) { menu.layout() }
+    return remember(menu, options, revision, LocalConfiguration.current) { menu.layout() }
 }
 
 /** The chores' words and tags (the tags are iOS's accessibility identifiers). */
 object AnimalChoresMetric {
     /** The root's bar title, the Farm hub row's title (iOS `AnimalsFeatureFactory.title`). */
-    val TITLE: String = FarmHubRoute.Animals.title
+    val TITLE: String get() = tr("Animals")
 
     /** The "My animals" row (iOS `animals.myAnimals`). */
     const val ROSTER_TAG: String = "animals.myAnimals"

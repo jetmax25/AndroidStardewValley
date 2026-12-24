@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.farm
 
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -96,11 +97,11 @@ class FarmsListModel(private val store: FarmStore, private val scope: CoroutineS
 
     companion object {
         /** The type line's mark on the current farm (iOS `currentMark`). */
-        const val CURRENT: String = "Current"
+        val CURRENT: String get() = tr("Current")
 
         /** iOS `typeLine(for:isCurrent:)`: "Standard Farm", "Four Corners Farm · Current". */
         fun typeLine(type: FarmType, isCurrent: Boolean): String {
-            val line = "${type.displayName} Farm"
+            val line = tr("%@ Farm", tr(type.displayName))
             return if (isCurrent) "$line · $CURRENT" else line
         }
 

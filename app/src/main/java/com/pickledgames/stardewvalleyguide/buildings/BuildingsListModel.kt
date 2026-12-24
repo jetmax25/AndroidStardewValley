@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.buildings
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -117,15 +118,15 @@ class BuildingsListModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R17). */
         const val LIST_ID: String = "buildings"
 
-        const val SCREEN_TITLE: String = "Buildings"
+        val SCREEN_TITLE: String get() = tr("Buildings")
 
-        const val PLACEHOLDER: String = "Search buildings"
+        val PLACEHOLDER: String get() = tr("Search buildings")
 
         /** The progress plank: "Built, 3 of 58". */
-        const val PROGRESS_TITLE: String = "Built"
+        val PROGRESS_TITLE: String get() = tr("Built")
 
         /** The pinned row's title: the planner's. */
-        const val PLANNER_ROW_TITLE: String = UpgradePlannerModel.SCREEN_TITLE
+        val PLANNER_ROW_TITLE: String get() = UpgradePlannerModel.SCREEN_TITLE
 
         /** The list as [read], [options] and [searchText] leave it (iOS `reload()` and `visibleRows`). */
         fun state(

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.farm
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.util.UUID
 
 /**
@@ -33,10 +34,10 @@ data class PlayerRecord(
 
     companion object {
         /** What an unnamed host is called (iOS `unnamedHostName`). */
-        const val UNNAMED_HOST_NAME = "Host"
+        val UNNAMED_HOST_NAME: String get() = tr("Host")
 
         /** What an unnamed farmhand is called. */
-        const val UNNAMED_PLAYER_NAME = "Player"
+        val UNNAMED_PLAYER_NAME: String get() = tr("Player")
 
         /**
          * The host's record id on farm [farmId]: `host-` + the farm id. Derived, never random, so it never needs

@@ -1,0 +1,70 @@
+# literal<TAB>reason. A reason starting "id:" is accepted by the source test only, not by a sweep.
+Animals	id: guide table name
+Pets	id: guide table name
+AnimalBuildings	id: guide table name
+UNSOURCED	id: marker in stored item ids
+Milk Pail	iOS leaves it English: AnimalsFeature/AnimalsText.swift:56 (a tool name)
+Shears	iOS leaves it English: AnimalsFeature/AnimalsText.swift:57 (a tool name)
+RosterEntry(id=${}, kind=${}, typeId=${}, name=${}, count=${})	id: toString for debugging
+Buildings	id: guide table name
+ToolUpgrades	id: guide table name
+Renovations	id: guide table name
+Robin	iOS leaves it English: BuildingsFeature/BuildingsText.swift:19 (a villager name)
+Season	id: section key, never drawn
+Too late to plant	id: section key, never drawn
+Giant crops	id: section key, never drawn
+Regrowing	id: section key, never drawn
+FruitTrees	id: guide table name
+Ginger Island	iOS leaves it English: CropsFeature/HarvestCalculatorModel.swift:227 (a place name)
+${} Seeds	iOS leaves it English: CropsFeature/HarvestCalculatorModel.swift:193 (a seed item name)
+Standard	id: FarmType stored name, translated where drawn
+Riverland	id: FarmType stored name, translated where drawn
+Forest	id: FarmType stored name, translated where drawn
+Hilltop	id: FarmType stored name, translated where drawn
+Wilderness	id: FarmType stored name, translated where drawn
+Four Corners	id: FarmType stored name, translated where drawn
+Beach	id: FarmType stored name, translated where drawn
+Meadowlands	id: FarmType stored name, translated where drawn
+Ocean	id: old-app enum value matched in code
+River	id: old-app enum value matched in code
+Lake	id: old-app enum value matched in code
+Other	id: old-app enum value matched in code
+Angler	id: old-app enum value matched in code
+Crimsonfish	id: old-app enum value matched in code
+Glacierfish	id: old-app enum value matched in code
+Legend	id: old-app enum value matched in code
+Mutant Carp	id: old-app enum value matched in code
+Love	id: old-app enum value matched in code
+Like	id: old-app enum value matched in code
+Neutral	id: old-app enum value matched in code
+Dislike	id: old-app enum value matched in code
+Hate	id: old-app enum value matched in code
+Fall	id: old-app Season value and art name
+Winter	id: old-app Season value and art name
+Spring	id: old-app Season value and art name
+Summer	id: old-app Season value and art name
+${} is not a valid LegendaryFishingLocation	id: exception message
+${} is not a valid Season	id: exception message
+Foraging	id: bundle room name matched in code
+Co-op roster write refused: ${}	id: exception message
+CoopRoster	id: logger name
+CoopRoster: more than ${} roster rows; the rest are not read	id: log message
+expected a string at ${}	id: exception message
+${} ${}, year ${}	id: FarmDate.toString for debugging
+Unnamed	id: the stored default farm name, matched in code
+MachineRecipes	id: guide table name
+Vegetable	id: item category
+Fruit	id: item category
+Flower	id: item category
+Machines	id: guide table name
+Overdue	id: to-do group key
+Today	id: to-do group key
+Upcoming	id: to-do group key
+No date	id: to-do group key
+Completed	id: to-do group key
+Crop: ${}	iOS leaves it English: CropsFeature/CropDetailViewController.swift:248 (report subject, not drawn)
+Gold	id: art asset name
+${} sapling	iOS leaves it English: CropsFeature/FruitTreeDetail.swift:62 (a sapling item name)
+Community Center	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swift:119
+Joja	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swift:119
+g	iOS leaves it as it is: CropsFeature/HarvestCalculatorModel.swift:298 (the gold unit after a number)

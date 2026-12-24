@@ -6,6 +6,8 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.guidedata.CropRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -34,31 +36,31 @@ import kotlinx.coroutines.flow.stateIn
 /** My plantings' words (iOS `PlantingsViewModel`, `PlantingsViewModel.swift` at `034ccf35`). English until S9 (D9). */
 object PlantingsText {
     /** The bar's title (iOS `screenName`). */
-    const val SCREEN_TITLE = "My plantings"
-    const val PLACEHOLDER = "Search plantings"
+    val SCREEN_TITLE: String get() = tr("My plantings")
+    val PLACEHOLDER: String get() = tr("Search plantings")
 
     /** The in-game sort's name on this list (iOS `nextHarvestSortTitle`); stored as `inGame`. */
-    const val NEXT_HARVEST_SORT_TITLE = "Next harvest"
+    val NEXT_HARVEST_SORT_TITLE: String get() = tr("Next harvest")
 
     /** The farm has no planting at all (iOS `noneYet`). */
-    const val NONE_YET = "No plantings yet. Add one from a crop's harvest calculator."
+    val NONE_YET: String get() = tr("No plantings yet. Add one from a crop's harvest calculator.")
 
     /** A row's long-press menu item and custom action (iOS `PlantingRow.removeActionName`). */
-    const val REMOVE_ACTION = "Remove planting"
+    val REMOVE_ACTION: String get() = tr("Remove planting")
 
-    const val READY_TODAY = "Ready today"
-    const val READY_TO_HARVEST = "Ready to harvest"
-    const val SEASON_OVER = "Season over"
-    const val HARVESTED = "Harvested"
+    val READY_TODAY: String get() = tr("Ready today")
+    val READY_TO_HARVEST: String get() = tr("Ready to harvest")
+    val SEASON_OVER: String get() = tr("Season over")
+    val HARVESTED: String get() = tr("Harvested")
 
     /** "1 day" / "3 days" (iOS `dayCount`: the catalog's plural variation). */
-    fun dayCount(days: Int): String = if (days == 1) "1 day" else "$days days"
+    fun dayCount(days: Int): String = trn(days, "%lld day", "%lld days")
 
     /** "Ready in 3 days". */
-    fun readyIn(days: Int): String = "Ready in ${dayCount(days)}"
+    fun readyIn(days: Int): String = tr("Ready in %@", dayCount(days))
 
     /** "Next regrow: Spring 14, year 1 (in 2 days)". */
-    fun nextRegrow(next: FarmDate, days: Int): String = "Next regrow: ${CropsText.date(next)} (in ${dayCount(days)})"
+    fun nextRegrow(next: FarmDate, days: Int): String = tr("Next regrow: %@ (in %@)", CropsText.date(next), dayCount(days))
 
     /** "Cauliflower ×10"; the name alone when no quantity was stored. */
     fun title(cropName: String, quantity: Int?): String = cropName + (quantity?.let { " ×$it" } ?: "")
