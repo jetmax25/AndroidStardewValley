@@ -92,6 +92,9 @@ class DetailColumns internal constructor(
     /** The content column's own tracker, where the app has ads; `ShellServices` sets it. */
     internal var contentTracker: DetailDwellTracker? = null
 
+    /** Closes the chat and drops its conversation, while it is open (ASV-682); the chat sets it. */
+    internal var dismissChat: (() -> Unit)? = null
+
     /** What takes the content column's page off next is not the player leaving it (ASV-682: a link in the chat). */
     fun forgetContent() {
         contentTracker?.forget()

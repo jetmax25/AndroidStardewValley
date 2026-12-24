@@ -1,15 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.assistant
 
 import android.app.Application
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.test.performTouchInput
 import android.content.Context
 import android.os.Looper
+import android.view.View
+import android.view.inspector.WindowInspector
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -18,16 +16,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -39,6 +40,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -74,6 +78,8 @@ import com.pickledgames.stardewvalleyguide.review.ReviewPrompter
 import com.pickledgames.stardewvalleyguide.review.ReviewSuppression
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.testing.WideWindows
+import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarDaySheetMetric
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.checklists.fishing.FishingRoutes
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -91,8 +97,10 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellServices
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.openDeepLink
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberDetailColumns
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
+import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
 import java.time.Duration
 import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
@@ -225,6 +233,39 @@ class AskBubbleTest {
                 sdk.interstitials.isNotEmpty()
             }
         }
+    }
+
+    private fun handleTop(): Float =
+        compose.onNodeWithTag(CalendarDaySheetMetric.HANDLE_TAG).fetchSemanticsNode().positionOnScreen.y
+
+    /** The window the sheet is drawn in. */
+    private fun sheetWindow(): View = compose.runOnUiThread { WindowInspector.getGlobalWindowViews().last() }
+
+    private fun dispatchInsets(view: View, type: Int, top: Int = 0, right: Int = 0, bottom: Int = 0) {
+        compose.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat.Builder().setInsets(type, Insets.of(0, top, right, bottom)).setVisible(type, true).build(),
+            )
+        }
+        compose.waitForIdle()
+    }
+
+    private fun lowestRow(within: SemanticsMatcher = hasScrollToNodeAction()): Float = compose
+        .onAllNodes(hasClickAction() and hasAnyAncestor(within))
+        .fetchSemanticsNodes().maxOf { it.boundsInRoot.bottom }
+
+    /** The list scrolled to its very end, once its rows are read: where its last row ends, in px. */
+    private fun scrollToEnd(list: SemanticsMatcher = hasScrollToNodeAction()): Float {
+        val scroller = compose.onAllNodes(list).onFirst()
+        compose.waitUntil(TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            scroller.performTouchInput { swipeUp(durationMillis = 100) }
+            compose.waitForIdle()
+            val range = scroller.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
+            range.value() > 0f && range.value() >= range.maxValue()
+        }
+        return lowestRow(list)
     }
 
     private fun bubble() = compose.onNodeWithTag(AskBubbleMetric.TAG)
@@ -416,7 +457,9 @@ class AskBubbleTest {
         follow("Catfish", AppDestination("checklist", 1, mapOf("Fish" to "Catfish")))
         assertEquals(0, sheets())
         val page = route()!!
-        assertEquals(FishingRoutes.fish(ShellTab.Checklists, "(O)143"), page)
+        assertEquals(ShellRoutes.item(ShellTab.Checklists, "(O)143"), page)
+        // The item page the fish's list row opens, with its way on to the fishing page.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Fishing details").fetchSemanticsNodes().isNotEmpty() }
         back()
         assertEquals(FishingRoutes.hub, route())
         back()
@@ -467,6 +510,110 @@ class AskBubbleTest {
     }
 
     @Test
+    @Config(qualifiers = WideWindows.TABLET)
+    fun aFishLinkOnAWideWindow_opensItsPageBesideTheList() {
+        showShell()
+        follow("Catfish", AppDestination("checklist", 1, mapOf("Fish" to "Catfish")))
+        assertEquals(FishingRoutes.hub, route())
+        assertEquals(
+            ShellRoutes.item(ShellTab.Checklists, "(O)143"),
+            compose.runOnIdle { columns.currentRoute(ShellTab.Checklists) },
+        )
+    }
+
+    @Test
+    @Config(qualifiers = WideWindows.TABLET)
+    fun aProPageInTheDetailColumnHidesIt() {
+        showShell()
+        follow("Abigail", AppDestination("villager", 0, mapOf("Villager" to "Abigail")))
+        compose.runOnUiThread { columns.controller(ShellTab.Villagers).navigate(ProRoutes.pro(ShellTab.Villagers)) }
+        compose.waitForIdle()
+        assertEquals(0, bubbles())
+    }
+
+    @Test
+    fun aDeepLinkClosesTheChat_andDropsItsConversation() {
+        showShell(ShellTab.Farm)
+        openChat()
+        ask("q")
+        compose.runOnUiThread { nav.openDeepLink(WidgetDeepLink.Host.PERFECTION, columns) }
+        compose.waitForIdle()
+        assertEquals(0, sheets())
+        assertEquals(ChecklistsHubRoute.Perfection.route, route())
+        openChat()
+        assertEquals("a fresh chat", 0, compose.onAllNodesWithText("ok").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun besideACutoutOrASideBar_itKeepsItsGapFromTheSafeArea() {
+        showShell()
+        val width = compose.onRoot().getBoundsInRoot().right
+        dispatchInsets(compose.activity.window.decorView, WindowInsetsCompat.Type.displayCutout(), right = 100)
+        val density = compose.activity.resources.displayMetrics.density
+        assertEquals(100 / density + 16f, (width - bubble().getBoundsInRoot().right).value, 0.5f)
+    }
+
+    @Test
+    fun aListScrolledToItsEndDoesNotShiftUnderTheProPage() {
+        showShell(ShellTab.Villagers)
+        push(ShellRoutes.gifts(ShellTab.Villagers))
+        val before = scrollToEnd()
+        push(ProRoutes.pro(ShellTab.Villagers))
+        assertEquals(0, bubbles())
+        back()
+        assertEquals(before, lowestRow(), 0.5f)
+    }
+
+    @Test
+    @Config(qualifiers = WideWindows.TABLET)
+    fun besideAnOpenDetail_onlyTheColumnUnderItLeavesRoom() {
+        showShell(ShellTab.Villagers)
+        push(ShellRoutes.gifts(ShellTab.Villagers))
+        push(ShellRoutes.villager(ShellTab.Villagers, "Abigail"))
+        compose.onNodeWithTag(DetailColumnMetric.CLOSE_TAG).assertExists()
+        val density = compose.activity.resources.displayMetrics.density
+        val bottom = compose.onRoot().getBoundsInRoot().bottom.value
+        val list = hasScrollToNodeAction() and hasAnyAncestor(hasTestTag(DetailColumnMetric.CONTENT_TAG))
+        val detail = hasScrollToNodeAction() and hasAnyAncestor(hasTestTag(DetailColumnMetric.TAG))
+        val listEnd = scrollToEnd(list)
+        assertTrue("the list keeps no room: $listEnd of $bottom", listEnd / density > bottom - 40f)
+        val detailEnd = scrollToEnd(detail)
+        val top = bubble().getBoundsInRoot().top.value
+        assertTrue("the detail ends over the bubble: ${detailEnd / density} at $top", detailEnd / density <= top)
+    }
+
+    @Test
+    fun theNewestReplyIsScrolledTo() {
+        showShell()
+        engine.reply = { AssistantReplyPayload("answer to $it\nline\nline\nline\nline\nline\nline") }
+        openChat()
+        repeat(4) { ask("question $it") }
+        compose.onNodeWithText("answer to question 3", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theSheetGrowsForTheKeyboard() {
+        showShell()
+        openChat()
+        val half = handleTop()
+        val sheet = sheetWindow()
+        dispatchInsets(sheet, WindowInsetsCompat.Type.ime(), bottom = 600)
+        assertTrue("from $half to ${handleTop()}", handleTop() < half / 2)
+    }
+
+    @Test
+    fun atFullHeightTheHandleIsBelowTheStatusBar() {
+        showShell()
+        openChat()
+        dispatchInsets(sheetWindow(), WindowInsetsCompat.Type.statusBars(), top = 120)
+        compose.onNodeWithTag(CalendarDaySheetMetric.HANDLE_TAG)
+            .performSemanticsAction(SemanticsActions.Expand)
+        compose.waitForIdle()
+        assertTrue("the handle at ${handleTop()} px", handleTop() >= 120f)
+        compose.onNodeWithTag(AssistantTags.SEND).assertIsDisplayed()
+    }
+
+    @Test
     fun theKeyboardTakesIt() {
         showShell()
         assertEquals(1, bubbles())
@@ -494,31 +641,17 @@ class AskBubbleTest {
     // Ads (BACKLOG 18.1.2)
 
     @Test
-    fun aCropPageALinkOpened_showsOneInterstitialWhenLeft_andNoSecondInsideTheGap() {
+    fun backFromACropLink_showsNoAd_thoughBackFromTheCropPageDoes() {
         showShell(services = ::adServices)
         follow("Melon", AppDestination("farm", 0, mapOf("Crop" to "Melon")))
+        assertEquals(ShellRoutes.item(ShellTab.Farm, "(O)254"), route())
         assertEquals("opening the chat and a link shows none", 0, shows())
         readThenLeave()
+        assertEquals("an item page is not timed", 0, shows())
+        // The control: the crop's own page is timed, as before.
+        push(CropsRoutes.crop(ShellTab.Farm, "(O)254"))
+        readThenLeave()
         assertEquals(1, shows())
-        sdk.interstitials.first { it.shows > 0 }.let { ad ->
-            compose.runOnUiThread {
-                ad.appear()
-                ad.close()
-            }
-        }
-        follow("Melon", AppDestination("farm", 0, mapOf("Crop" to "Melon")))
-        readThenLeave()
-        assertEquals("inside 180 s", 1, shows())
-    }
-
-    @Test
-    fun aProPlayerSeesNone() {
-        showShell(services = ::adServices)
-        compose.runOnUiThread { pro.value = true }
-        compose.waitForIdle()
-        follow("Melon", AppDestination("farm", 0, mapOf("Crop" to "Melon")))
-        readThenLeave()
-        assertEquals(0, shows())
     }
 
     @Test

@@ -34,7 +34,7 @@ internal fun bundledRoutes(): List<EntityRoute> {
 
 /**
  * A port of iOS `AssistantRouteTests` at `034ccf35`: what each destination maps to and what its link puts on screen.
- * The screens themselves are driven in [ShellLinkNavigationTest].
+ * The screens themselves are driven in [AskBubbleTest].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -80,6 +80,8 @@ class ShellLinksTest {
     @Test
     fun everyNamedRouteNamesARealEntry_andHasADetail() {
         val named = bundledRoutes().filter { it.kind != "guide" }
+        val fish = runBlocking { guide.fish().rows }
+        val crops = runBlocking { guide.crops().rows }
         for (route in named) {
             val link = shellLinkOf(route.destination)
             val tab = when (route.kind) {
@@ -90,7 +92,14 @@ class ShellLinksTest {
             val target = target(link)
             assertEquals(route.slug, tab, target.tab)
             assertNotNull(route.slug, target.list)
-            assertNotNull("${route.slug} stopped at the list", target.detail)
+            val page = when (link) {
+                is ShellLink.Villager -> ShellRoutes.villager(tab, link.name)
+                // A fish and a crop open their item page, as their list rows do.
+                is ShellLink.Fish -> ShellRoutes.item(tab, fish.first { it.name == link.name }.itemId)
+                is ShellLink.Crop -> ShellRoutes.item(tab, crops.first { it.name == link.name }.itemId)
+                else -> error(route.slug)
+            }
+            assertEquals(route.slug, page, target.detail)
         }
         assertEquals(148, named.size)
     }

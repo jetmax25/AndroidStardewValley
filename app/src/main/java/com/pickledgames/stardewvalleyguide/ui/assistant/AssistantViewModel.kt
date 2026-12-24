@@ -57,7 +57,7 @@ class AssistantViewModel(private val saved: SavedStateHandle) : ViewModel() {
 
     fun edit(text: String) {
         draft = text
-        saved[DRAFT] = text
+        saved[DRAFT] = text.take(DRAFT_CHARS)
     }
 
     /** Sends the trimmed draft, unless it is blank or an answer is on its way. */
@@ -125,6 +125,14 @@ class AssistantViewModel(private val saved: SavedStateHandle) : ViewModel() {
             kept = kept.drop(1)
             json = adapter.toJson(kept)
         }
+        // One message larger than the cap on its own: its text is cut.
+        while (json.length > SAVED_CHARS && kept.single().text.isNotEmpty()) {
+            val only = kept.single()
+            // A character takes up to six in JSON: a sixth of the excess never cuts too much.
+            val cut = ((json.length - SAVED_CHARS) / 6).coerceAtLeast(1)
+            kept = listOf(only.copy(text = only.text.dropLast(cut)))
+            json = adapter.toJson(kept)
+        }
         saved[LANGUAGE] = L10n.language
         saved[MESSAGES] = json
     }
@@ -138,6 +146,7 @@ class AssistantViewModel(private val saved: SavedStateHandle) : ViewModel() {
         private const val LANGUAGE = "assistant.language"
         const val CITATIONS = 3
         internal const val SAVED_CHARS = 60_000
+        internal const val DRAFT_CHARS = 10_000
 
         private val adapter by lazy {
             Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build().adapter<List<AssistantMessage>>(

@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.assistant
 import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -49,7 +50,12 @@ fun assistantEngine(bundle: KnowledgeBundle, environment: ShellEnvironment): Ass
 /** The chat as the shell presents it, while it is open. [onClose] also precedes [onOpenLink]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AssistantChat(onClose: () -> Unit, onOpenLink: (AssistantLink) -> Unit) {
+fun AssistantChat(
+    onClose: () -> Unit,
+    onOpenLink: (AssistantLink) -> Unit,
+    /** Hands the shell the way to close the chat from outside (a deep link); null when the chat leaves. */
+    onDismisser: ((() -> Unit)?) -> Unit = {},
+) {
     val context = LocalContext.current
     val provided = LocalAssistantEngine.current
     val environment = LocalShellEnvironment.current
@@ -62,6 +68,10 @@ fun AssistantChat(onClose: () -> Unit, onOpenLink: (AssistantLink) -> Unit) {
     val close = {
         model.close()
         onClose()
+    }
+    DisposableEffect(model) {
+        onDismisser(close)
+        onDispose { onDismisser(null) }
     }
     AssistantSheet(
         model,

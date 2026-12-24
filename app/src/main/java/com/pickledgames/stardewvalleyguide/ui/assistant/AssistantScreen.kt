@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.assistant.AssistantEngine
 import com.pickledgames.stardewvalleyguide.assistant.AssistantLink
@@ -102,15 +104,18 @@ fun AssistantSheet(
     ) {
         val keyboard = WindowInsets.isImeVisible
         LaunchedEffect(keyboard) { if (keyboard) sheetState.expand() }
+        val statusBars = WindowInsets.statusBars
         Box(Modifier.fillMaxSize()) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.layout { measurable, constraints ->
                     // Null before the sheet has its anchors.
                     val offset = runCatching { sheetState.requireOffset() }.getOrNull()?.toInt() ?: 0
-                    val height = (constraints.maxHeight - offset).coerceIn(0, constraints.maxHeight)
+                    // At full height the sheet runs under the status bar: the handle stays below it.
+                    val top = (statusBars.getTop(this) - offset).coerceAtLeast(0)
+                    val height = (constraints.maxHeight - offset - top).coerceIn(0, constraints.maxHeight)
                     val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, top) }
                 },
             ) {
                 CalendarDaySheetHandle(sheetState, scope) {
@@ -304,7 +309,10 @@ private fun Composer(model: AssistantViewModel, onSend: () -> Unit) {
                         .background(colors.fillButton, RoundedCornerShape(StardewRadius.plate))
                         .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xxs),
                 ) {
-                    if (model.draft.isEmpty()) Text(AssistantStrings.PLACEHOLDER, style = style)
+                    // One line, as iOS's field (`AssistantChatView.swift`: the field is one line).
+                    if (model.draft.isEmpty()) {
+                        Text(AssistantStrings.PLACEHOLDER, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     field()
                 }
             },

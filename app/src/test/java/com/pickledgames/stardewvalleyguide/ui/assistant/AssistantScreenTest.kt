@@ -1,6 +1,11 @@
 package com.pickledgames.stardewvalleyguide.ui.assistant
 
 import android.app.Application
+import android.content.Context
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,27 +13,34 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.assistant.AppDestination
 import com.pickledgames.stardewvalleyguide.assistant.AssistantCitation
 import com.pickledgames.stardewvalleyguide.assistant.AssistantEngine
 import com.pickledgames.stardewvalleyguide.assistant.AssistantLink
 import com.pickledgames.stardewvalleyguide.assistant.AssistantReplyPayload
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.l10n.L10nReset
 import com.pickledgames.stardewvalleyguide.l10n.L10nTestAssets
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -36,7 +48,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /** An engine that records its questions and answers with [reply]. */
@@ -251,6 +265,20 @@ class AssistantScreenTest {
     }
 
     @Test
+    fun aHugeDraft_andOneHugeReply_stayUnderTheCap() {
+        engine.reply = { AssistantReplyPayload("\"".repeat(100_000)) }
+        show()
+        model.edit("q")
+        model.send(engine)
+        compose.waitForIdle()
+        model.edit("d".repeat(100_000))
+        assertTrue(saved.get<String>("assistant.messages")!!.length <= AssistantViewModel.SAVED_CHARS)
+        assertEquals(AssistantViewModel.DRAFT_CHARS, saved.get<String>("assistant.draft")!!.length)
+        val restored = AssistantViewModel(restoredHandle())
+        assertTrue("the newest message survives, cut", restored.messages.single().text.isNotEmpty())
+    }
+
+    @Test
     fun closing_dropsTheConversation_theDraft_andTheAnswerOnItsWay() {
         val answer = CompletableDeferred<AssistantReplyPayload>()
         engine.reply = { answer.await() }
@@ -277,5 +305,49 @@ class AssistantScreenTest {
         assertTrue("Send ($send) inside $root", send.right <= root.right && send.bottom <= root.bottom)
         assertTrue("the field keeps room to type: $field of $root", field.width >= root.width / 3)
         compose.onNodeWithText("Senden").assertIsDisplayed()
+    }
+}
+
+/** ASV-682: the chat over a process restore, where the view model is gone and only the saved bundle is left. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h900dp")
+class AssistantRestoreTest {
+    @get:Rule(order = 0) val reset = L10nReset()
+    @get:Rule(order = 1) val compose = createEmptyComposeRule()
+    @get:Rule(order = RoomTestDb.ORDER) val room = RoomTestDb()
+
+    @Test
+    fun theConversationAndTheDraftComeBackToANewViewModel() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("assistant-restore-test", Context.MODE_PRIVATE)
+        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
+        val environment = shellTestEnvironment(GuideDataTestFiles.guideData(), store)
+        val engine = FakeAssistantEngine()
+        fun ActivityController<ComponentActivity>.showChat() = get().setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                CompositionLocalProvider(LocalAssistantEngine provides engine) {
+                    WithShellEnvironment(environment) { AssistantChat(onClose = {}, onOpenLink = {}) }
+                }
+            }
+        }
+
+        val first = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        first.showChat()
+        compose.onNodeWithTag(AssistantTags.FIELD).performTextInput("kept question")
+        compose.onNodeWithTag(AssistantTags.SEND).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(AssistantTags.FIELD).performTextInput("half typed")
+        compose.waitForIdle()
+        val bundle = Bundle()
+        first.saveInstanceState(bundle).pause().stop().destroy()
+
+        // A second activity with its own view model store: only the bundle carries anything over.
+        val second = Robolectric.buildActivity(ComponentActivity::class.java).setup(bundle)
+        second.showChat()
+        compose.waitForIdle()
+        compose.onNodeWithText("kept question").assertExists()
+        compose.onNodeWithText("half typed").assertExists()
+        compose.onNodeWithText("ok").assertExists()
+        second.pause().stop().destroy()
     }
 }

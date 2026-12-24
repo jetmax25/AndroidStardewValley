@@ -62,7 +62,7 @@ suspend fun shellTargetOf(link: ShellLink, guideData: GuideData): ShellTarget = 
     ShellLink.Villagers -> villagers(null)
     is ShellLink.Villager -> villagers(guideData.villagers().rows.firstOrNull { it.name == link.name }?.name)
     ShellLink.Fishing -> fishing(null)
-    is ShellLink.Fish -> fishing(guideData.fish().rows.firstOrNull { it.name == link.name }?.id)
+    is ShellLink.Fish -> fishing(guideData.fish().rows.firstOrNull { it.name == link.name }?.itemId)
     ShellLink.Crops -> crops(null)
     is ShellLink.Crop -> crops(guideData.crops().rows.firstOrNull { it.name == link.name }?.itemId)
     ShellLink.CommunityCenter -> ShellTarget(ShellTab.Checklists, ChecklistsHubRoute.CommunityCenter.route)
@@ -73,7 +73,7 @@ suspend fun shellTargetOf(link: ShellLink, guideData: GuideData): ShellTarget = 
 }
 
 private suspend fun item(id: String, guideData: GuideData): ShellTarget {
-    guideData.fish().rows.firstOrNull { it.itemId == id }?.let { return fishing(it.id) }
+    guideData.fish().rows.firstOrNull { it.itemId == id }?.let { return fishing(it.itemId) }
     guideData.crops().rows.firstOrNull { it.itemId == id }?.let { return crops(it.itemId) }
     val known = guideData.itemGraph().item(id) != null
     if (!known) Log.d("ShellLinks", "no item $id, opening Explore")
@@ -86,16 +86,18 @@ private fun villagers(name: String?) = ShellTarget(
     name?.let { ShellRoutes.villager(ShellTab.Villagers, it) },
 )
 
-private fun fishing(id: String?) = ShellTarget(
+// A fish or a crop opens its item page, as its list row does (iOS `makeFishItemScreen`, `makeCropItemScreen`): that page
+// has the "Fishing details" and "Crops details" rows.
+private fun fishing(itemId: String?) = ShellTarget(
     ShellTab.Checklists,
     FishingRoutes.hub,
-    id?.let { FishingRoutes.fish(ShellTab.Checklists, it) },
+    itemId?.let { ShellRoutes.item(ShellTab.Checklists, it) },
 )
 
 private fun crops(itemId: String?) = ShellTarget(
     ShellTab.Farm,
     CropsRoutes.crops(ShellTab.Farm),
-    itemId?.let { CropsRoutes.crop(ShellTab.Farm, it) },
+    itemId?.let { ShellRoutes.item(ShellTab.Farm, it) },
 )
 
 /**

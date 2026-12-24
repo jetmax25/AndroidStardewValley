@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -309,15 +310,17 @@ fun StardewShell(
     val columnState = rememberSaveableStateHolder()
     // ASV-682: the Ask bubble, the one door to the chat, is hidden only on the Pro page.
     val onPro = isProRoute(entry?.destination?.route) || isProRoute(detailEntry?.destination?.route)
-    val keyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    // Derived, so that the shell recomposes when the keyboard comes or goes, not on every frame of its animation.
+    val ime = WindowInsets.ime
+    val imeDensity = LocalDensity.current
+    val keyboardShown by remember(ime, imeDensity) { derivedStateOf { ime.getBottom(imeDensity) > 0 } }
     var chatOpen by rememberSaveable { mutableStateOf(false) }
     // Outlives the sheet: a link closes it and then navigates.
     val linkScope = rememberCoroutineScope()
-    val bubbleClearance = if (onPro) {
-        0.dp
-    } else {
-        BubbleClearance.of(LocalDensity.current.fontScale, AskBubbleMetric.MAXIMUM_FONT_SCALE)
-    }
+    // Kept while the Pro page hides the bubble, or a list scrolled to its end would shift. Beside an open detail the
+    // bubble floats over the detail column alone.
+    val bubbleClearance = BubbleClearance.of(LocalDensity.current.fontScale, AskBubbleMetric.MAXIMUM_FONT_SCALE)
+    val contentClearance = if (detailOpen && sideBySide) 0.dp else bubbleClearance
     // The tab whose hub search Ctrl+F asked for, until that hub has focused it.
     var searchRequest by remember { mutableStateOf<ShellTab?>(null) }
     var bannerHeight by remember { mutableIntStateOf(0) }
@@ -401,7 +404,7 @@ fun StardewShell(
         ) {
             // The bubble stands over the screens, so it is above the banner and the strip and never over the sidebar.
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                CompositionLocalProvider(LocalBubbleClearance provides bubbleClearance) {
+                CompositionLocalProvider(LocalBubbleClearance provides contentClearance) {
                     DetailArea(
                         open = detailOpen,
                         sideBySide = sideBySide,
@@ -462,7 +465,11 @@ fun StardewShell(
                             }
                         },
                         column = {
-                            key(selected) { DetailColumnHost(detailColumns, selected, graphs[selected.ordinal], columnState) }
+                            CompositionLocalProvider(LocalBubbleClearance provides bubbleClearance) {
+                                key(selected) {
+                                    DetailColumnHost(detailColumns, selected, graphs[selected.ordinal], columnState)
+                                }
+                            }
                         },
                     )
                 }
@@ -471,6 +478,10 @@ fun StardewShell(
                         onClick = { chatOpen = true },
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
+                            // From the safe area: a landscape phone's side bar or cutout.
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.End),
+                            )
                             .padding(end = AskBubbleMetric.trailing, bottom = AskBubbleMetric.bottom),
                     )
                 }
@@ -486,6 +497,7 @@ fun StardewShell(
         val environment = LocalShellEnvironment.current
         AssistantChat(
             onClose = { chatOpen = false },
+            onDismisser = { detailColumns.dismissChat = it },
             onOpenLink = { link ->
                 linkScope.launch {
                     val target = shellTargetOf(shellLinkOf(link.destination), environment.guideData)
