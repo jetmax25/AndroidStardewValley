@@ -37,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.pro.ProPurchases
+import com.pickledgames.stardewvalleyguide.ui.shell.shellSidebarWidthDp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -203,10 +204,14 @@ class AdHost(
         }
     }
 
-    /** The width clear of the side insets (a landscape navigation bar, a cutout), as iOS sizes to its safe width. */
+    /**
+     * The width of the shell's content area: clear of the side insets (a landscape navigation bar, a cutout), as iOS
+     * sizes to its safe width, and of the split shell's sidebar (ASV-670), under which the banner never goes.
+     */
     private fun bannerWidthDp(): Int {
         val metrics = activity.resources.displayMetrics
-        return activity.resources.configuration.screenWidthDp - (sideInsetsPx(activity) / metrics.density).roundToInt()
+        return activity.resources.configuration.screenWidthDp - (sideInsetsPx(activity) / metrics.density).roundToInt() -
+            activity.shellSidebarWidthDp()
     }
 
     /** Collapses and destroys the banner; safe with none, and safe twice. */
