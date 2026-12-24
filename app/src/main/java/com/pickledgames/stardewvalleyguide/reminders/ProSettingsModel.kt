@@ -153,9 +153,10 @@ object ReminderRefreshes {
     private var cached: Triple<Context, FarmStore, ReminderRefresher>? = null
     private val latest = LatestOnly(scope)
 
-    fun run(context: Context, store: FarmStore) {
+    /** The job of the refresh asked for, for a test to wait on. */
+    fun run(context: Context, store: FarmStore): Job {
         val refresher = refresher(context.applicationContext, store)
-        latest.run {
+        return latest.run {
             try {
                 refresher.refresh()
             } catch (e: CancellationException) {

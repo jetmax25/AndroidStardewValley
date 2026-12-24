@@ -127,9 +127,9 @@ class AdStartup(private val scope: CoroutineScope = CoroutineScope(SupervisorJob
  */
 class AdHost(
     private val activity: ComponentActivity,
-    private val sdk: AdSdk,
+    val sdk: AdSdk,
     private val purchases: ProPurchases,
-    private val isPro: StateFlow<Boolean>,
+    val isPro: StateFlow<Boolean>,
     private val startup: AdStartup = AdStartup.process,
     private val debug: Boolean = BuildConfig.DEBUG,
     private val sideInsetsPx: (ComponentActivity) -> Int = ::sideInsets,
