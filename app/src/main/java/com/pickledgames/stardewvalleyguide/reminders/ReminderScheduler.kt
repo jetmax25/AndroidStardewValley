@@ -210,6 +210,7 @@ class ReminderScheduler(
         private val LOCK = Any()
 
         /** Gives the channel its name in the language now; none is created where none exists. */
+        @Synchronized
         fun renameChannel(context: Context) {
             val notifications = context.getSystemService(NotificationManager::class.java)
             if (notifications.getNotificationChannel(CHANNEL_ID) != null) createChannel(context)

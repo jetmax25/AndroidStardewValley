@@ -120,7 +120,8 @@ internal object SourceScan {
 
     class Literal(val text: String, val line: Int)
 
-    class Found(val keys: List<Key>, val literals: List<Literal>, val stored: List<Int>)
+    /** [singulars]: the `one` words of `trn` and `trnc`, which are drawn but are no catalog key. */
+    class Found(val keys: List<Key>, val literals: List<Literal>, val stored: List<Int>, val singulars: List<String>)
 
     private val OPEN = setOf("(", "[", "{")
     private val CLOSE = setOf(")", "]", "}")
@@ -157,6 +158,7 @@ internal object SourceScan {
     fun scan(source: String): Found {
         val tokens = tokens(source)
         val keys = mutableListOf<Key>()
+        val singulars = mutableListOf<String>()
         val exempt = BooleanArray(tokens.size)
 
         for (i in tokens.indices) {
@@ -188,6 +190,9 @@ internal object SourceScan {
             for (index in keyArguments + listOfNotNull(tableArgument)) {
                 val range = arguments.getOrNull(index) ?: continue
                 for (j in range) if (tokens[j].isString) exempt[j] = true
+            }
+            for (index in keyArguments - wanted) {
+                arguments.getOrNull(index)?.let { range -> singulars += literalsOf(tokens, range).map { it.text } }
             }
             arguments.getOrNull(wanted)?.let { range ->
                 for (literal in literalsOf(tokens, range)) keys += Key(name, table?.text, literal.text, literal.line)
@@ -229,7 +234,7 @@ internal object SourceScan {
         val literals = tokens.indices
             .filter { tokens[it].isString && !exempt[it] && readsAsText(tokens[it].text) }
             .map { Literal(tokens[it].text, tokens[it].line) }
-        return Found(keys, literals, stored(tokens))
+        return Found(keys, literals, stored(tokens), singulars)
     }
 
     private fun literalsOf(tokens: List<Token>, range: IntRange): List<Token> {
@@ -420,23 +425,46 @@ class L10nSourceTest {
         assertEquals(emptyList<String>(), translatedAllowEntries(sources()))
     }
 
-    private fun translatedAllowEntries(sources: Map<String, String>): List<String> {
+    /**
+     * [files] are allow file names with their entries. A file is checked against the group its name starts with; a
+     * sweep-only file of no group (no `migrated/` partner) is checked against every group's words.
+     */
+    private fun translatedAllowEntries(
+        sources: Map<String, String>,
+        files: Map<String, List<L10nAllow.Entry>> = allowFiles(),
+    ): List<String> {
         val migrated = File("src/test/resources/i18n/migrated")
+        val groups = migrated.listFiles().orEmpty().map { it.nameWithoutExtension }
         val translated = HashMap<String, Set<String>>()
         fun wordsOf(group: String) = translated.getOrPut(group) {
             val paths = File(migrated, "$group.txt").readLines().map { it.trim() }
                 .filter { it.isNotEmpty() && !it.startsWith("#") }
             sources.filterKeys { file -> paths.any { file == it || file.startsWith("$it/") } }.values
-                .flatMap { source -> SourceScan.scan(source).keys.map { it.key } }.toSet()
+                .flatMap { source -> SourceScan.scan(source).let { found -> found.keys.map { it.key } + found.singulars } }
+                .toSet()
         }
-        return File("src/test/resources/i18n/allow").listFiles().orEmpty().map { it.nameWithoutExtension }.sorted()
-            .filter { it !in NARROW }
-            .flatMap { name ->
-                val group = name.substringBefore('-')
-                assertTrue("$name.txt: no group $group", File(migrated, "$group.txt").isFile)
-                L10nAllow.of(name).filter { !it.isSourceOnly && it.literal in wordsOf(group) }
-                    .map { "$name.txt: \"${it.literal}\" is translated in $group's packages" }
-            }
+        return files.toSortedMap().filterKeys { it !in NARROW }.flatMap { (name, entries) ->
+            val group = name.substringBefore('-')
+            val owners = if (group in groups) listOf(group) else groups
+            val words = owners.flatMapTo(HashSet()) { wordsOf(it) }
+            entries.filter { !it.isSourceOnly && it.literal in words }
+                .map { "$name.txt: \"${it.literal}\" is translated screen text" }
+        }
+    }
+
+    private fun allowFiles(): Map<String, List<L10nAllow.Entry>> =
+        File("src/test/resources/i18n/allow").listFiles().orEmpty().map { it.nameWithoutExtension }
+            .associateWith { L10nAllow.of(it) }
+
+    /** A file of no group is still held to every group's words, a plural's `one` form among them. */
+    @Test
+    fun aSweepOnlyFileWithNoGroupIsHeldToEveryGroupsWords() {
+        val sources = mapOf("farm/F.kt" to """fun f(n: Int) = trn(n, "One thing", "%lld things")""")
+        fun entry(literal: String) = L10nAllow.Entry(literal, "a reason")
+
+        val found = translatedAllowEntries(sources, mapOf("nogroup" to listOf(entry("One thing"), entry("g"))))
+
+        assertEquals(listOf("nogroup.txt: \"One thing\" is translated screen text"), found)
     }
 
     private companion object {

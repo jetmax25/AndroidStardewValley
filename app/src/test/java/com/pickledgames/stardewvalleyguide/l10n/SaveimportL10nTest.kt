@@ -297,9 +297,9 @@ class SaveimportL10nTest {
         val germanNotes = mutableListOf<String>()
         val rosters = mutableListOf<List<String>>()
 
-        suspend fun import(language: String, items: List<SaveImportItem>): List<Any?> {
+        /** [off]: with the museum and Ana switched off, as a player would on the preview. */
+        suspend fun import(language: String, items: List<SaveImportItem>, off: Boolean): List<Any?> {
             if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
-            /** With the museum and Ana switched off, as a player would on the preview. */
             suspend fun read(): SaveImportModel {
                 val model = SaveImportModel(
                     saveImportDependencies(store, guideData) {},
@@ -309,8 +309,10 @@ class SaveimportL10nTest {
                 assertEquals(SaveImportPhase.Preview, model.state.value.phase)
                 dates[language] = model.state.value.preview!!.facts[2]
                 notTracked[language] = model.state.value.preview!!.notTracked
-                model.setCategory(ImportCategory.MUSEUM, false)
-                model.setPlayer(CoopSaveFixture.ANA_ID, false)
+                if (off) {
+                    model.setCategory(ImportCategory.MUSEUM, false)
+                    model.setPlayer(CoopSaveFixture.ANA_ID, false)
+                }
                 return model
             }
             store.selectFarm(store.createFarm("Target", FarmType.Standard))
@@ -325,30 +327,31 @@ class SaveimportL10nTest {
             val before = store.farms().first().map { it.id }.toSet()
             read().createNewFarm()!!.join()
             val created = store.farms().first().map { it.id }.single { it !in before }
-            assertTrue(
-                "the museum was switched off",
-                room.db.getTrackerProgressDao().allRows(target).none { it.domain == TrackerDomains.MUSEUM },
-            )
+            val museum = room.db.getTrackerProgressDao().allRows(target).filter { it.domain == TrackerDomains.MUSEUM }
+            assertEquals("the museum's rows: $museum", off, museum.isEmpty())
             rosters += CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
                 .players(target).first().map { it.name }
             return listOf(applied, stored(created))
         }
 
         runBlocking {
-            withTimeout(60_000) {
+            withTimeout(120_000) {
                 store.ensureFirstFarm()
-                for (save in listOf(pc16(), coop16())) {
-                    notTracked.clear()
-                    val english = import("en", save)
-                    val german = import("de", save)
-                    assertTrue("nothing was stored", english.toString().contains("saveImport"))
-                    assertEquals(english, german)
-                    assertTrue(dates.toString(), dates.getValue("de").startsWith("Datum: "))
-                    assertEquals(notTracked.getValue("en").size, notTracked.getValue("de").size)
-                    germanNotes += notTracked.getValue("de")
+                for (off in listOf(false, true)) {
+                    for (save in listOf(pc16(), coop16())) {
+                        notTracked.clear()
+                        val english = import("en", save, off)
+                        val german = import("de", save, off)
+                        assertTrue("nothing was stored", english.toString().contains("saveImport"))
+                        assertEquals(english, german)
+                        assertTrue(dates.toString(), dates.getValue("de").startsWith("Datum: "))
+                        assertEquals(notTracked.getValue("en").size, notTracked.getValue("de").size)
+                        germanNotes += notTracked.getValue("de")
+                    }
+                    // The co-op save, last: Ben once, and Ana unless switched off. The other save has no farmhand to add.
+                    val farmhands = if (off) listOf("Ben") else listOf("Ben", "Ana")
+                    assertEquals(rosters.toString(), (listOf("") + farmhands).sorted(), rosters.last().sorted())
                 }
-                // The co-op save: Ben once, Ana left out. The other save has no farmhand to add.
-                assertEquals(rosters.toString(), listOf("", "Ben"), rosters.last())
                 assertTrue(germanNotes.toString(), "Geheime Notiz #900" in germanNotes)
             }
         }

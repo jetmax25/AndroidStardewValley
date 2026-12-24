@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -186,17 +187,18 @@ class L10nTest {
     fun theSecondOfTwoLanguageChangesDuringALoadWins() {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val germanRead = CountDownLatch(1)
+        var germanLoad: Thread? = null
         fun source(word: String, hold: Boolean) = object : L10n.Source {
             override fun read(path: String): String? {
                 if (hold) {
+                    germanLoad = Thread.currentThread()
                     started.countDown()
                     release.await(10, TimeUnit.SECONDS)
                 }
                 return if (path.startsWith("i18n/ios/")) """{"strings": {"Done": "$word"}}""" else null
             }
 
-            override fun overlays(): List<String> = emptyList<String>().also { if (hold) germanRead.countDown() }
+            override fun overlays(): List<String> = emptyList()
         }
         try {
             L10n.install("de", source("Fertig", hold = true))
@@ -206,7 +208,9 @@ class L10nTest {
         } finally {
             release.countDown()
         }
-        assertTrue(germanRead.await(10, TimeUnit.SECONDS))
+        val load = checkNotNull(germanLoad)
+        load.join(10_000)
+        assertFalse("German's load has ended", load.isAlive)
 
         assertEquals("fr", L10n.language)
         assertEquals("Terminé", tr("Done"))

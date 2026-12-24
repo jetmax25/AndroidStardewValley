@@ -173,32 +173,22 @@ class FarmL10nTest {
     )
 
     /**
-     * "Pelican", "Riverside", "Sam", "Bessie" and the to-do and note texts are the test's own. [more] names the
-     * sweep-only allow files of words that are translated screen text elsewhere.
+     * "Pelican", "Riverside", "Sam", "Bessie" and the to-do and note texts are the test's own.
      */
-    private fun sweepWith(vararg more: String) = L10nSweep(
-        compose, "farm", "component", *more,
+    private fun farmSweep() = L10nSweep(
+        compose, "farm", "component",
         seeded = listOf("Pelican", "Riverside", "Sam", "Bessie", "Water the crops", "Buy seeds", "zzz", "S", "P", "R") +
             // The note's real "Edited" date.
             NotesListModel.edited(Instant.now(), ZoneId.systemDefault(), Locale.getDefault()),
     )
 
-    private val sweep by lazy { sweepWith() }
+    private val sweep by lazy { farmSweep() }
 
-    /** For the screens that draw a season as iOS does, in English. */
-    private val englishSeasons by lazy { sweepWith("farm-seasons") }
-
-    /** For the Farms list and editor, whose type line and type names are English as iOS's. */
-    private val englishTypeLines by lazy { sweepWith("farm-typelines", "farm-typenames") }
-
-    /** For Farm Settings: a season and the farm type names in English. */
-    private val settingsSweep by lazy { sweepWith("farm-seasons", "farm-typenames") }
-
-    /** For the machine screens, which name the Keg. */
-    private val machines by lazy { sweepWith("farm-keg") }
-
-    /** For the harvest calculator: a season in English and the machine named Keg. */
-    private val calculatorSweep by lazy { sweepWith("farm-seasons", "farm-keg") }
+    // Sweep-only allow files, named by the screens that draw their words and no others.
+    private val seasons = listOf("farm-seasons")
+    private val typeLines = listOf("farm-typelines")
+    private val typeNames = listOf("farm-typenames")
+    private val keg = listOf("farm-keg")
 
     @After
     fun close() {
@@ -268,17 +258,17 @@ class FarmL10nTest {
     fun farmsListSheetAndEditor() {
         val id = farm()
         timed { store.createFarm("Riverside", FarmType.FourCorners) }
-        englishTypeLines.screen(open = { waitForText("Riverside") }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
-        englishTypeLines.screen(open = {
+        sweep.screen(also = typeLines, open = { waitForText("Riverside") }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
+        sweep.screen(also = typeLines, open = {
             waitForText("Riverside")
             compose.onAllNodes(hasContentDescription("Riverside", substring = true) and hasClickAction())
                 .onFirst().performClick()
             waitForTag(FarmsMetric.SHEET_TAG)
         }) { Page { FarmsScreen(deps, ShellTab.Farm) } }
-        englishTypeLines.screen(open = { waitForTag(FarmEditorMetric.TYPE_TAG) }) {
+        sweep.screen(also = typeNames, open = { waitForTag(FarmEditorMetric.TYPE_TAG) }) {
             Page { FarmEditorScreen(deps, ShellTab.Farm, null) }
         }
-        englishTypeLines.screen(open = {
+        sweep.screen(also = typeNames, open = {
             waitForTag(FarmEditorMetric.TYPE_TAG)
             tap(hasTestTag(FarmEditorMetric.TYPE_TAG))
             waitForText("Beach")
@@ -298,23 +288,23 @@ class FarmL10nTest {
             waitForTag(FarmSettingsMetric.coopPlayerTag(2))
             waitForTag(FarmSettingsMetric.COOP_WARNING_TAG)
         }
-        settingsSweep.screen(open = ready, content = screen)
+        sweep.screen(also = seasons + typeNames, open = ready, content = screen)
         for (tag in listOf(FarmSettingsMetric.SEASON_TAG, FarmSettingsMetric.FARM_TYPE_TAG, FarmSettingsMetric.ROUTE_TAG)) {
-            settingsSweep.screen(open = { ready(); click(hasTestTag(tag)) }, content = screen)
+            sweep.screen(also = seasons + typeNames, open = { ready(); click(hasTestTag(tag)) }, content = screen)
         }
         // The add prompt, then a farmhand's menu (Rename, Remove Sam: drawn, never tapped) and the rename prompt.
-        settingsSweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
+        sweep.screen(also = seasons + typeNames, open = { ready(); click(hasTestTag(FarmSettingsMetric.COOP_ADD_TAG)) }, content = screen)
         val row = hasTestTag(FarmSettingsMetric.coopPlayerTag(1))
-        settingsSweep.screen(open = { ready(); click(row) }, content = screen)
-        settingsSweep.screen(open = {
+        sweep.screen(also = seasons + typeNames, open = { ready(); click(row) }, content = screen)
+        sweep.screen(also = seasons + typeNames, open = {
             ready()
             click(row)
             tap(hasText(tr("Rename")))
         }, content = screen)
-        settingsSweep.screen(open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
+        sweep.screen(also = seasons + typeNames, open = { ready(); click(hasTestTag(FarmSettingsMetric.coopPlayerTag(0))) }, content = screen)
         // The roster's refusal alert, with each of its words.
         for (error in CoopRoster.WriteError.entries) {
-            settingsSweep.screen(open = { waitForTag(FarmSettingsMetric.PROMPT_TAG) }) {
+            sweep.screen(also = seasons + typeNames, open = { waitForTag(FarmSettingsMetric.PROMPT_TAG) }) {
                 Page {
                     FarmSettingsContent(
                         state = FarmSettingsState(id, "Pelican", FarmContext(), emptyList()),
@@ -333,7 +323,7 @@ class FarmL10nTest {
     fun cropsListPagesCalculatorAndPlantings() {
         val id = farm()
         val empty = @Composable { Page { PlantingsScreen(deps, ShellTab.Farm) } }
-        englishSeasons.screen(open = { waitForText(tr("My plantings")) }, content = empty)
+        sweep.screen(open = { waitForText(tr("My plantings")) }, content = empty)
         val plantings = PlantingsStore(store)
         timed {
             plantings.add(id, planting("A", "(O)190", day = 1, quantity = 12))
@@ -342,23 +332,23 @@ class FarmL10nTest {
         }
         val list = @Composable { Page { CropsScreen(deps, ShellTab.Farm) } }
         val listed = { waitForTag(CropsListMetric.ROW_TAG) }
-        englishSeasons.screen(open = listed, content = list)
-        englishSeasons.screen(open = { listed(); sortAndFilter() }, content = list)
+        sweep.screen(also = seasons, open = listed, content = list)
+        sweep.screen(also = seasons, open = { listed(); sortAndFilter() }, content = list)
         // Sorted by Gold/Day, each row draws and says its figure.
-        englishSeasons.screen(open = {
+        sweep.screen(also = seasons, open = {
             listed()
             sortAndFilter()
             tap(hasContentDescription(CropsText.GOLD_PER_DAY_TITLE) and hasClickAction())
         }, content = list)
         val tree = timed { guideData.fruitTrees().rows.first().id }
-        englishSeasons.screen(open = { waitForText(tr("Harvest calculator")) }) {
+        sweep.screen(also = seasons, open = { waitForText(tr("Harvest calculator")) }) {
             Page { CropPageScreen(deps, ShellTab.Farm, "(O)188") }
         }
-        englishSeasons.screen(open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
-        englishSeasons.screen(open = { listed(); search() }, content = list)
-        englishSeasons.screen(open = { waitForText("12") }, content = empty)
-        englishSeasons.screen(open = { waitForText("12"); search() }, content = empty)
-        englishSeasons.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
+        sweep.screen(also = seasons, open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
+        sweep.screen(also = seasons, open = { listed(); search() }, content = list)
+        sweep.screen(also = seasons, open = { waitForText("12") }, content = empty)
+        sweep.screen(open = { waitForText("12"); search() }, content = empty)
+        sweep.screen(also = seasons, open = { waitForText("12"); sortAndFilter() }, content = empty)
         compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
     }
 
@@ -368,16 +358,16 @@ class FarmL10nTest {
         val id = farm()
         val calculator = @Composable { Page { HarvestCalculatorScreen(deps, ShellTab.Farm, "(O)188") } }
         val calculated = { waitForTag(HarvestCalculatorMetric.BEST_USE_ROW_TAG) }
-        calculatorSweep.screen(open = calculated, content = calculator)
+        sweep.screen(also = seasons + keg, open = calculated, content = calculator)
         for (tag in listOf(
             HarvestCalculatorMetric.SEASON_TAG,
             HarvestCalculatorMetric.FERTILIZER_TAG,
             HarvestCalculatorMetric.WHERE_TAG,
         )) {
-            calculatorSweep.screen(open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
+            sweep.screen(also = seasons + keg, open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
         }
         // "Added …", after the add button.
-        calculatorSweep.screen(open = {
+        sweep.screen(also = seasons + keg, open = {
             calculated()
             click(hasTestTag(HarvestCalculatorMetric.ADD_TAG))
             waitForTag(HarvestCalculatorMetric.CONFIRMATION_TAG)
@@ -399,24 +389,24 @@ class FarmL10nTest {
     @Test
     fun machinesListPageAndChainCalculator() {
         farm()
-        machines.screen { Page { MachinesRootScreen(deps, ShellTab.Farm) } }
+        sweep.screen { Page { MachinesRootScreen(deps, ShellTab.Farm) } }
         val list = @Composable { Page { MachineListScreen(deps, ShellTab.Farm) } }
         val listed = { waitForTag(MachineListMetric.rowTag("(BC)12")) }
-        machines.screen(open = listed, content = list)
-        machines.screen(open = { listed(); sortAndFilter() }, content = list)
-        machines.screen(open = { listed(); search() }, content = list)
-        machines.screen(open = { waitForTag("artisan.machine.owned") }) {
+        sweep.screen(also = keg, open = listed, content = list)
+        sweep.screen(also = keg, open = { listed(); sortAndFilter() }, content = list)
+        sweep.screen(open = { listed(); search() }, content = list)
+        sweep.screen(also = keg, open = { waitForTag("artisan.machine.owned") }) {
             Page { MachinePageScreen(deps, ShellTab.Farm, "(BC)12") }
         }
-        machines.screen(open = { waitForTag(ChainCalculatorMetric.EMPTY_TAG) }) {
+        sweep.screen(open = { waitForTag(ChainCalculatorMetric.EMPTY_TAG) }) {
             Page { ChainCalculatorScreen(deps, null) }
         }
-        machines.screen(open = {
+        sweep.screen(open = {
             waitForTag(ChainCalculatorMetric.EMPTY_TAG)
             type("zzz")
             waitForTag(ChainCalculatorMetric.NO_RESULTS_TAG)
         }) { Page { ChainCalculatorScreen(deps, null) } }
-        machines.screen(open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
+        sweep.screen(also = keg, open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
             Page { ChainCalculatorScreen(deps, "(O)454") }
         }
     }
@@ -457,7 +447,7 @@ class FarmL10nTest {
     fun buildingsUpgradePagesAndPlanner() {
         val id = farm()
         val planner = @Composable { Page { UpgradePlannerScreen(deps, ShellTab.Farm) } }
-        englishSeasons.screen(open = { waitForText(UpgradePlannerModel.EMPTY_TEXT) }, content = planner)
+        sweep.screen(open = { waitForText(UpgradePlannerModel.EMPTY_TEXT) }, content = planner)
         timed {
             val catalog = com.pickledgames.stardewvalleyguide.buildings.BuildingsCatalog.load(guideData)
             val progress = BuildingsProgress(store, id, catalog.tables.buildings, catalog.tables.toolUpgrades) { ProgressScope.HOST }
@@ -465,14 +455,14 @@ class FarmL10nTest {
             progress.setPlanned(UpgradeRef(UpgradeKind.BUILDING, "bigCoop"), true)
             progress.setPlanned(UpgradeRef(UpgradeKind.TOOL_UPGRADE, "pickaxe.gold"), true)
         }
-        englishSeasons.screen(open = { waitForText(tr("Upgrade planner")) }) { Page { BuildingsListScreen(deps, ShellTab.Farm) } }
-        englishSeasons.screen(open = { waitForText(tr("Upgrade planner")); search() }) {
+        sweep.screen(open = { waitForText(tr("Upgrade planner")) }) { Page { BuildingsListScreen(deps, ShellTab.Farm) } }
+        sweep.screen(open = { waitForText(tr("Upgrade planner")); search() }) {
             Page { BuildingsListScreen(deps, ShellTab.Farm) }
         }
         for (row in listOf("building:coop", "building:bigCoop", "toolUpgrade:pickaxe.gold", "renovation:addAttic")) {
-            englishSeasons.screen(open = { waitForText(tr("In upgrade plan")) }) { Page { UpgradePageScreen(deps, ShellTab.Farm, row) } }
+            sweep.screen(open = { waitForText(tr("In upgrade plan")) }) { Page { UpgradePageScreen(deps, ShellTab.Farm, row) } }
         }
-        englishSeasons.screen(open = { waitForText(tr("Shopping list")) }, content = planner)
+        sweep.screen(also = seasons, open = { waitForText(tr("Shopping list")) }, content = planner)
     }
 
     // Notes

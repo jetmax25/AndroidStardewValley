@@ -17,14 +17,14 @@ Regrowing	id: section key, never drawn
 FruitTrees	id: guide table name
 Ginger Island	iOS leaves it English: CropsFeature/HarvestCalculatorModel.swift:227 (a place name)
 ${} Seeds	iOS leaves it English: CropsFeature/HarvestCalculatorModel.swift:193 (a seed item name)
-Standard	id: FarmType stored name, translated where drawn
-Riverland	id: FarmType stored name, translated where drawn
-Forest	id: FarmType stored name, translated where drawn
-Hilltop	id: FarmType stored name, translated where drawn
-Wilderness	id: FarmType stored name, translated where drawn
-Four Corners	id: FarmType stored name, translated where drawn
-Beach	id: FarmType stored name, translated where drawn
-Meadowlands	id: FarmType stored name, translated where drawn
+Standard	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Riverland	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Forest	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Hilltop	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Wilderness	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Four Corners	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Beach	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
+Meadowlands	id: FarmType stored name; the screens draw the English name, as iOS (Farm.swift:28-38)
 Ocean	id: old-app enum value matched in code
 River	id: old-app enum value matched in code
 Lake	id: old-app enum value matched in code

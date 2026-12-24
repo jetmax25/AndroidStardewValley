@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide
 
+import kotlin.concurrent.thread
+import androidx.annotation.VisibleForTesting
 import android.app.Application
 import android.content.res.Configuration
 import com.facebook.drawee.backends.pipeline.Fresco
@@ -37,7 +39,7 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         // First: widgets, reminders and receivers draw text in a process with no activity (ASV-660).
         L10n.install(this)
         // A process started by a language change keeps the channel's old name until something posts.
-        ReminderScheduler.renameChannel(this)
+        renameReminderChannel()
         component.inject(this)
         registerDailyDomains()
         AndroidThreeTen.init(this)
@@ -50,10 +52,19 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         val before = L10n.language
         L10n.install(this)
         // Also here, not only in the manifest's receiver: whichever runs first redraws the widgets (ASV-668).
-        if (L10n.language != before) {
-            ReminderScheduler.renameChannel(this)
-            WidgetRefresher.languageChanged(this)
-        }
+        if (L10n.language != before) WidgetRefresher.languageChanged(this)
+        // Every time: the locale receiver may have installed the language first, which hides the change from here.
+        renameReminderChannel()
+    }
+
+    /** The last channel rename started; a test waits for it. */
+    @VisibleForTesting
+    internal var channelRename: Thread? = null
+        private set
+
+    /** Off the main thread: the name waits for the catalog, which must not hold up a start (ASV-660). */
+    private fun renameReminderChannel() {
+        channelRename = thread(name = "channel-rename") { ReminderScheduler.renameChannel(this) }
     }
 
     /**

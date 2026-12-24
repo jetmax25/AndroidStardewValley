@@ -4,4 +4,3 @@ Equipment	item category, guide data iOS shows as written (GiftsFeature/GiftsMode
 Traveling Cart	shop name, guide data as written (ShopsFeature/ShopsRows.swift)
 Calendar	item name, guide data as written
 Slingshot	guide data name of a shop's stock, English as iOS (ShopsFeature/ShopsViewModels.swift:158)
-Mines floor 40 reached	guide data stock condition, as written (ShopsFeature/ShopsRows.swift)

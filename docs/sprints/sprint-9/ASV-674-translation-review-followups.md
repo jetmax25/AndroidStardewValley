@@ -23,7 +23,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 8. `goals/GoalData.kt`'s use of `pickNote` is checked.
 9. Save-import sweeps assert the phase reached; the write test covers a switched-off category, a switched-off player and an existing co-op player.
 10. Cave Guide and Ginger Island sweeps assert that sheets, menus and pickers opened.
-11. Farm sweeps: the four seasons of Notes in German, and a search waits for its no-match row.
+11. Farm sweeps: the four seasons of Notes in German, a search waits for its no-match row, and each screen names only the sweep-only allow files it needs.
 12. Special orders under way are swept.
 13. A German reaction pill tap, every closed-shop reason and the to-do calendar entry are covered.
 14. A Perfection goal and a Walnut Room goal are swept.
@@ -39,7 +39,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 24. A stacked doc comment and two iOS line citations.
 25. Wrong lines in the Close-outs of ASV-662, 663 and 664.
 
-**Files:** `…/{StardewApp,reminders/ReminderScheduler,ui/farm/FarmEditorScreen,ui/farm/FarmSettingsScreen,crops/CropsText,l10n/L10n,planner/FarmLayoutModel,ui/perfection/PerfectionScreen,shops/ShopStockModel,saveimport/SaveImportModel,saveimport/SaveImportPreview}.kt`; `app/src/main/assets/i18n/android/{farm,pro,saveimport,shell,villagers}.json`; `app/src/main/res/values-*/strings_l10n.xml`; `l10n/{Checklists,Explore,Farm,L10nSource,L10n,Pro,Progress,ResourceTranslation,Saveimport,Shell,Villagers}*Test.kt`; `allow/{checklists,shell,villagers-english}.txt`; new `allow/{farm-typenames,shell-seasons,villagers-dates,villagers-names}.txt`; `tools/sync_ios_strings.py` (message only); the three Close-outs.
+**Files:** `…/{StardewApp,reminders/ReminderScheduler,ui/farm/FarmEditorScreen,ui/farm/FarmSettingsScreen,crops/CropsText,l10n/L10n,planner/FarmLayoutModel,ui/perfection/PerfectionScreen,shops/ShopStockModel,saveimport/SaveImportModel,saveimport/SaveImportPreview}.kt`; `app/src/main/assets/i18n/android/{farm,pro,saveimport,shell,villagers}.json`; `app/src/main/res/values-*/strings_l10n.xml`; `l10n/{Checklists,Explore,Farm,L10nSource,L10n,Pro,Progress,ResourceTranslation,Saveimport,Shell,Villagers}*Test.kt`; `allow/{checklists,shell,villagers-english}.txt`; `l10n/L10nSweep.kt`; `allow/{farm,villagers-names}.txt`; new `allow/{farm-typenames,shell-seasons,villagers-dates,villagers-names}.txt`; `tools/sync_ios_strings.py` (message only); the three Close-outs.
 
 ## Out of scope
 
@@ -59,7 +59,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 - [x] 8: recorded below; no change.
 - [x] 9: `SaveimportL10nTest` sweeps assert the phase tag; `importingInGermanStoresWhatEnglishStores` covers the three cases.
 - [x] 10: `ExploreL10nTest` waits for the second root after a sheet, menu or picker.
-- [x] 11: `FarmL10nTest.theSeasonMenuInNotesIsGerman`; `search()` waits for the no-match row.
+- [x] 11: `FarmL10nTest.theSeasonMenuInNotesIsGerman`; `search()` waits for the no-match row; `L10nSweep.screen(also = …)` names the sweep-only files per screen, and the sweeps stay green without the rest (`farm-typelines` on the editor passes, `farm-keg` on the machines root, `farm-seasons` on the buildings list among them).
 - [x] 12: `ChecklistsL10nTest.quests_anOrderUnderWay`.
 - [x] 13: `VillagersL10nTest.aGermanPillTapKeepsThatReactionsGifts`, `everyReasonAShopIsClosed`, `aToDoInTheCalendar`.
 - [x] 14: `ProL10nTest.goalPlannerPerfectionAndWalnutRoom`.
@@ -73,16 +73,20 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 - [x] 22: `ProL10nTest.aLayoutIsCountedAgainOnlyForAnotherLanguage`.
 - [x] 23: `ResourceTranslationTest` fails when a language folder holds `app_name`.
 - [x] 24, 25: comments and documents only.
+- [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
+| Item 6 replaces what ASV-664's ticket says about farm types: its new screens no longer draw the names through `tr`. | See the next row. |
 | Farm type names are English on the list, the editor and Farm Settings (item 6). The `Hilltop` overlay entry and its test are removed. | iOS draws `GDFarmType.displayName` on all three: "game names: they stay English". One farm type has one name. |
 | The Save Import preview keeps translating farm type names. | iOS does the same (`SaveImportPreview.swift:214-226`). |
 | Item 8 does not hold: nothing stores or compares the pick note, and it is redrawn after a language change. | It is read only through `groupText`, for display; to-do and goal ids are bundle and slot names; the models are cleared by `ShellActivity` on a language change. |
-| The channel is renamed from `StardewApp` (start-up and configuration change), not from the receiver. | It runs for a killed and a running app alike, and `widgets/` belongs to ASV-693. |
+| The channel is renamed from `StardewApp` (start-up and every configuration change), off the main thread, not from the receiver. | It runs for a killed and a running app alike, and `widgets/` belongs to ASV-693. The receiver may install the language first, so the rename does not depend on seeing a change. The name waits for the catalog, which must not hold up a start (ASV-660). |
 | The hours line's key is `Open %1$@`. | It reads the same in English and is distinct from iOS's verb key `Open %@`. |
+| With only `Items.json` unreadable the page is not "fully loaded": the category tables fail too, so the failure row is right. The separate item-graph flag stays and adds no second row. | Seen in a test: the page draws its title and the failure row only. The `catch` only keeps the screen's own read from crashing it. |
+| A sweep-only allow file of no `migrated/` group is held to every group's words, a `trn` `one` form included. | Such a file (a sweep of its own) must not excuse a translated word either. |
 | Season, weekday and a few guide-data words are excused by sweep-only files. | They are translated elsewhere in the same group, so the group's own file must not excuse them. |
 
 ## Close-out
@@ -91,7 +95,7 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 
 | Command | Result |
 |---|---|
-| `verifyRoborazziDebug` over `l10n`, `farm`, `planner`, `shops`, `saveimport`, `perfection`, `reminders`, `crops`, `widgets`, `search`, `ui.{farm,planner,shops,saveimport,perfection,design}`, with `assembleDebug lintDebug` | BUILD SUCCESSFUL, 1724 tests, 0 failed, no golden change |
+| `verifyRoborazziDebug assembleDebug lintDebug` | BUILD SUCCESSFUL, no golden change; the last run, over every package after the review fixes, had 5484 tests, 0 failed |
 | `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check` | all exit 0 |
 
 **Each new or changed test seen failing** (behaviour broken, then restored)
@@ -120,6 +124,13 @@ The non-blocking findings of the reviews of ASV-660 to 668. Each claim was confi
 | Either "Level %@" untranslated | `levelLinesAreGerman` |
 | `install` ignores a change during a load | `theSecondOfTwoLanguageChangesDuringALoadWins` |
 | The old type skip and the old message | `aRouteParameterDoesNotExcuseTheNextDefault`, `aConflictNamesTrcAndTrnc` |
+| Farm sweeps ignore the per-screen allow files | six `FarmL10nTest` sweeps |
+| The channel rename back inside the language-changed `if` | `aLanguageChangeRenamesTheReminderChannelThatExists` (receiver-first step) |
+| The rename back on the main thread | `aStartDoesNotWaitForTheCatalogToRenameTheChannel` |
+| A finished load installs its own language | `theSecondOfTwoLanguageChangesDuringALoadWins` |
+| The layout row's "protects" sentence untranslated | `aLayoutIsCountedAgainOnlyForAnotherLanguage`, `migratedPathsHaveNoUnwrappedText` |
+| The allow test drops the `one` words | `aSweepOnlyFileWithNoGroupIsHeldToEveryGroupsWords` |
+| A museum donation stored translated | `importingInGermanStoresWhatEnglishStores` |
 | The hours line back on `Open %@` | `theHoursLineIsNotTheVerb` |
 | The item graph read throws through | the failed-load case of `ProgressL10nTest` |
 | Recount in the same language | `aLayoutIsCountedAgainOnlyForAnotherLanguage` |

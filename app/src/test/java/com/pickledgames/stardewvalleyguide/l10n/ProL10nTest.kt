@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import org.junit.Assert.assertNotEquals
+import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import kotlinx.coroutines.flow.flowOf
@@ -554,6 +556,7 @@ class ProL10nTest {
             }
         }
         finishCounting()
+        val english = model.state.value.rows.first().title
 
         model.retranslate()
         assertFalse("the same language: no recount", model.state.value.isCounting)
@@ -561,8 +564,10 @@ class ProL10nTest {
         model.retranslate()
         assertTrue("another language: a recount", model.state.value.isCounting)
         finishCounting()
-        assertTrue(model.state.value.rows.first().title, "Vogelscheuche" in model.state.value.rows.first().title ||
-            "Scarecrow" in model.state.value.rows.first().title)
+        // The tool's game name stays English; the sentence around it is German.
+        val german = model.state.value.rows.first().title
+        assertNotEquals(english, german)
+        assertFalse(german, "protects" in german)
         assertTrue(model.state.value.rows.first().subtitle, "Spalte" in model.state.value.rows.first().subtitle)
     }
 
@@ -701,7 +706,10 @@ class ProL10nTest {
     fun aLanguageChangeRenamesTheReminderChannelThatExists() {
         val app = ApplicationProvider.getApplicationContext<StardewApp>()
         val notifications = app.getSystemService(NotificationManager::class.java)
-        fun name() = notifications.getNotificationChannel(ReminderScheduler.CHANNEL_ID)?.name?.toString()
+        fun name(): String? {
+            app.channelRename?.join(10_000)
+            return notifications.getNotificationChannel(ReminderScheduler.CHANNEL_ID)?.name?.toString()
+        }
         L10n.install(app)
         record()
 
@@ -716,6 +724,13 @@ class ProL10nTest {
         RuntimeEnvironment.setQualifiers("+de")
         app.onConfigurationChanged(app.resources.configuration)
         assertEquals("Erinnerungen", name())
+
+        // The locale receiver installs the language before the application hears of the change.
+        RuntimeEnvironment.setQualifiers("+fr")
+        L10n.install(app)
+        app.onConfigurationChanged(app.resources.configuration)
+        assertEquals(tr("Reminders"), name())
+        assertNotEquals("Erinnerungen", name())
     }
 
     /** A process started after the change (the killed app) renames it as it starts. */
@@ -730,8 +745,39 @@ class ProL10nTest {
 
         RuntimeEnvironment.setQualifiers("+de")
         app.onCreate()
+        app.channelRename?.join(10_000)
 
         assertEquals("Erinnerungen", name())
+    }
+
+    /** The name waits for the catalog, so a start must not wait for the name. */
+    @Test
+    @Config(application = PurchasesManagerTest.NoAdsSdkApp::class)
+    fun aStartDoesNotWaitForTheCatalogToRenameTheChannel() {
+        val app = ApplicationProvider.getApplicationContext<StardewApp>()
+        ReminderScheduler.createChannel(app)
+        app.channelRename?.join(10_000)
+        val release = CountDownLatch(1)
+        val read = AtomicBoolean()
+        val held = object : L10n.Source {
+            override fun read(path: String): String? {
+                release.await(10, TimeUnit.SECONDS)
+                read.set(true)
+                return null
+            }
+
+            override fun overlays(): List<String> = emptyList()
+        }
+        RuntimeEnvironment.setQualifiers("+de")
+        // Already German and still loading, so the start's own install keeps it.
+        L10n.install("de", held)
+        try {
+            app.onCreate()
+            assertFalse("the start waited for the catalog", read.get())
+        } finally {
+            release.countDown()
+            app.channelRename?.join(10_000)
+        }
     }
 
     /** The manifest sends the system's language broadcast to the widgets' receiver. */
