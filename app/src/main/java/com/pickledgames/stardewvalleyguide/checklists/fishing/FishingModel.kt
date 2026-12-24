@@ -10,6 +10,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.QualityStats
 import com.pickledgames.stardewvalleyguide.guidedata.StatRow
 import com.pickledgames.stardewvalleyguide.guidedata.TimeRange
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -360,20 +362,20 @@ class FishingModel(
         val PILL_SECTIONS: List<String> = listOf(SEASON_SECTION_KEY, ListDisplayOptionsMenu.COMPLETED_SECTION_KEY)
 
         // Words drawn. English until the languages ticket (S9, D9).
-        const val PLACEHOLDER = "Search fish"
-        const val SEASON_TITLE = "Season"
-        const val TIME_OF_DAY_TITLE = "Time of day"
-        const val LOCATION_TITLE = "Location"
-        const val WEATHER_TITLE = "Weather"
-        const val ALL_SEASONS_TITLE = "All seasons"
-        const val ALL_PILL_TITLE = "All"
-        const val LOCATIONS_TITLE = "Locations"
-        const val DESCRIPTION_TITLE = "Description"
+        val PLACEHOLDER: String get() = tr("Search fish")
+        val SEASON_TITLE: String get() = tr("Season")
+        val TIME_OF_DAY_TITLE: String get() = tr("Time of day")
+        val LOCATION_TITLE: String get() = tr("Location")
+        val WEATHER_TITLE: String get() = tr("Weather")
+        val ALL_SEASONS_TITLE: String get() = tr("All seasons")
+        val ALL_PILL_TITLE: String get() = trc("FishingFeature", "All")
+        val LOCATIONS_TITLE: String get() = tr("Locations")
+        val DESCRIPTION_TITLE: String get() = tr("Description")
         const val NO_LOCATION = "—"
-        const val FISHING_LEVEL_TITLE = "Fishing Level"
-        const val BEHAVIOR_TITLE = "Behavior"
-        const val DIFFICULTY_TITLE = "Difficulty"
-        const val XP_TITLE = "XP"
+        val FISHING_LEVEL_TITLE: String get() = tr("Fishing Level")
+        val BEHAVIOR_TITLE: String get() = tr("Behavior")
+        val DIFFICULTY_TITLE: String get() = tr("Difficulty")
+        val XP_TITLE: String get() = tr("XP")
 
         /** "Spring": iOS `rawValue.capitalized`, through the one season title ([Season.displayName]). */
         fun seasonTitle(season: Season): String = season.displayName
@@ -425,18 +427,18 @@ class FishingModel(
             val pictures = if (fish.isLegendary) {
                 val asset = fish.name.replace(' ', '_')
                 listOf(
-                    FishPicture("Map_$asset", "Map showing where to catch ${fish.name}"),
-                    FishPicture("${asset}_Location", "Where to stand to catch ${fish.name}"),
+                    FishPicture("Map_$asset", tr("Map showing where to catch %@", fish.name)),
+                    FishPicture("${asset}_Location", tr("Where to stand to catch %@", fish.name)),
                 )
             } else {
                 emptyList()
             }
-            val spoken = fish.times.joinToString(", ") { "${hourText(it.start)} to ${hourText(it.end)}" }
+            val spoken = fish.times.joinToString(", ") { trc("FishingFeature", "%@ to %@", hourText(it.start), hourText(it.end)) }
             return FishDetail(
                 fish = fish,
                 line = fish.seasonsDisplay,
                 timeLines = fish.times.map { "${hourText(it.start)} - ${hourText(it.end)}" },
-                timeAccessibilityLabel = "Time: $spoken",
+                timeAccessibilityLabel = trc("FishingFeature", "Time: %@", spoken),
                 weathers = buildList {
                     if (fish.bitesInSun) add(FishWeatherFilter.SUNNY.title to FishWeatherFilter.SUNNY.icon!!)
                     if (fish.bitesInRain) add(FishWeatherFilter.RAINY.title to FishWeatherFilter.RAINY.icon!!)

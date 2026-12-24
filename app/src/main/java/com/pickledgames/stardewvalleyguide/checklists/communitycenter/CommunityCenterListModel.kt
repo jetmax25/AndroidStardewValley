@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.checklists.communitycenter
 
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -212,12 +214,12 @@ class CommunityCenterListModel {
         val PILL_SECTIONS: List<String> = listOf(SEASON_SECTION_KEY, ListDisplayOptionsMenu.COMPLETED_SECTION_KEY)
 
         // Words drawn. English until the languages ticket (S9, D9).
-        const val SEASON_SECTION_TITLE: String = "Season"
-        const val ALL_SEASONS_TITLE: String = "All seasons"
-        const val ALL_SEASONS_PILL_TITLE: String = "All"
+        val SEASON_SECTION_TITLE: String get() = tr("Season")
+        val ALL_SEASONS_TITLE: String get() = tr("All seasons")
+        val ALL_SEASONS_PILL_TITLE: String get() = trc("CommunityCenterFeature", "All")
 
         /** The search field's placeholder on the list and the bundle screen. iOS `StardewListHeader.swift:270`. */
-        const val SEARCH_PLACEHOLDER: String = "Search bundle items"
+        val SEARCH_PLACEHOLDER: String get() = tr("Search bundle items")
 
         private fun seasonOf(options: ListDisplayOptions): Season? =
             options.extras[SEASON_EXTRA]?.let { raw -> Season.entries.firstOrNull { it.raw == raw } }

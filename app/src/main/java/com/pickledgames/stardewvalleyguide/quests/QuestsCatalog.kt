@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -277,23 +278,23 @@ class QuestsCatalog(
 
     companion object {
         /** The badge on an order under way (iOS `activeBadge`). */
-        const val ACTIVE_BADGE = "Active"
+        val ACTIVE_BADGE: String get() = tr("Active")
 
         // The catalog's own words (iOS `QuestsRows.swift` `String(localized:)` keys); S9 moves them to resources (D9).
 
         /** "From Robin". */
-        fun from(giver: String): String = "From $giver"
+        fun from(giver: String): String = tr("From %@", giver)
 
         /** "Recipe: Keg". */
-        fun recipe(name: String): String = "Recipe: $name"
+        fun recipe(name: String): String = tr("Recipe: %@", name)
 
         /** "50 Qi Gems" (iOS interpolates `String(gems)`: no plural variation). */
-        fun qiGems(gems: Int): String = "$gems Qi Gems"
+        fun qiGems(gems: Int): String = tr("%@ Qi Gems", gems)
 
         /** "+250 friendship with Wizard"; "+N friendship with everyone you have met" when nobody is named. */
         fun friendship(friendship: QuestRewards.Friendship): String =
-            friendship.villagerId?.let { "+${friendship.points} friendship with $it" }
-                ?: "+${friendship.points} friendship with everyone you have met"
+            friendship.villagerId?.let { tr("+%@ friendship with %@", friendship.points, it) }
+                ?: tr("+%@ friendship with everyone you have met", friendship.points)
 
         /**
          * The iOS `GDFarmType` raw value `Quests.json`'s `farmType` uses for [type] (`Enums.swift:15-19`; "forrest"
