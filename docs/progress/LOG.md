@@ -72,4 +72,4 @@
   - **Process note 1 (A16 breach):** #399 and #402 were merged on the orchestrator's own check of the fix after `REQUEST CHANGES`, against DECISIONS A16 and PROCESS step 5. Independent reviews run afterwards approved both with nothing blocking. Every fix after `REQUEST CHANGES` gets a fresh reviewer, tests-only and docs-only included.
   - **Process note 2 (A4 exception):** ASV-620 used the emulator (`Medium_Phone_API_35`, read-only, local backup transport) for its backup and restore check, outside an exit demo (DECISIONS A23).
   - **Decisions:** Pro is only granted, never revoked (ASV-601); exact reminder alarms below API 31 only (ASV-622); a narrow Glance exemption in `NoRippleSourceTest` (ASV-625).
-  - **Follow-ups:** `docs/sprints/BACKLOG.md` section 18 (27 rows); the new sprint-9 ticket ASV-693 takes 24 of them.
+  - **Follow-ups:** `docs/sprints/BACKLOG.md` section 18 (26 rows); the new sprint-9 ticket ASV-693 takes 23 of them.
