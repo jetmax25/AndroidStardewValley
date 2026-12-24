@@ -32,9 +32,10 @@ class ShellServices(
     activity: ComponentActivity,
     store: FarmStore,
     checkSound: CheckSoundPlayer = CheckSoundPlayer.create(activity),
+    launches: LaunchCounter = LaunchCounter.process,
 ) {
     /** This launch's number, from 1 on a fresh install ([LaunchCounter]). */
-    val session: Int = LaunchCounter.process.session(
+    val session: Int = launches.session(
         activity.applicationContext.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE),
     )
 

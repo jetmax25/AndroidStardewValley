@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.farm
 
-import kotlin.coroutines.EmptyCoroutineContext
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -15,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.saveimport.FarmImportDiff
 import com.pickledgames.stardewvalleyguide.saveimport.FarmhandImport
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportApplier
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -119,7 +119,7 @@ class CoopPlayersTest {
 
         val held = CountDownLatch(1)
         val release = CountDownLatch(1)
-        room.io.dispatch(EmptyCoroutineContext, Runnable { held.countDown(); release.await() })
+        room.io.dispatch(EmptyCoroutineContext, Runnable { held.countDown(); release.await(10, TimeUnit.SECONDS) })
         try {
             assertTrue("Room's thread was not held", held.await(5, TimeUnit.SECONDS))
             coop.addPlayer(farm, PlayerRecord(id = id, name = "Dana"))

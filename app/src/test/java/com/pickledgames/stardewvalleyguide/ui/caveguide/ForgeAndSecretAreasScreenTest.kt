@@ -93,7 +93,7 @@ import org.robolectric.annotation.Config
  * `testTheRenderedForgeScreenDrawsThePillsAndAPillNarrowsTheList` and `:550`
  * `testTheRenderedSecretAreasScreenListsEveryAreaAndChecksOne`, the two rows' half of `:396`
  * `testEveryDrawnChipKindIsAButtonThatActs`, and the write half of `CaveGuideWiringTests.swift:98`
- * ([theVolcanoAndSecretAreaBoxesWriteTheStore]; its ad-hook counts are S8's). The loading state (LANES rule 6), the
+ * ([theVolcanoAndSecretAreaBoxesWriteTheStore]; its ad-hook counts are not counted here). The loading state (LANES rule 6), the
  * saved search, sheet, scroll and pill, whitespace-only searches, the farm switch, the openers cleared when a screen
  * leaves (A22), the saved choices taken on resume, the empty states and "no Report button" are Android's.
  */
@@ -631,7 +631,7 @@ class ForgeAndSecretAreasScreenTest {
     }
 
     /**
-     * The write half of iOS `CaveGuideWiringTests.swift:98` (its ad-hook counts are S8's): a Forge pill and search write
+     * The write half of iOS `CaveGuideWiringTests.swift:98` (its ad-hook counts are not counted here): a Forge pill and search write
      * nothing to the tracker; the Volcano floor 10 box stores `volcano-10` and the Forge line reads "Forge reached"; the
      * Sewers box stores `sewers`.
      */
