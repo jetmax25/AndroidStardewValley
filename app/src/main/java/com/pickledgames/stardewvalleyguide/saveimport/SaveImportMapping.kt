@@ -252,7 +252,10 @@ object SaveImportMappingBuilder {
         val shipped = linkedMapOf<String, String>()
         for (row in PerfectionTables(guideData).shippingCollection()) shipped[row.id] = row.name
         val notes = linkedMapOf<String, String>()
-        for (note in guideData.secretNoteRows()) if (note.number < JOURNAL_SCRAP_INDEX) notes[note.id] = note.title
+        // English, built from the number: this farm is cached across languages, and the preview translates the name.
+        for (note in guideData.secretNoteRows()) {
+            if (note.number < JOURNAL_SCRAP_INDEX) notes[note.id] = secretNoteEntry(note.number)
+        }
         val goals = linkedMapOf<String, String>()
         for (goal in MonstersTables(guideData).eradicationGoals()) goals[goal.id] = goal.name
         val mastery = linkedMapOf<String, String>()

@@ -1,0 +1,74 @@
+{
+ "Choose Files": {
+  "es": "Elegir archivos",
+  "pt-BR": "Escolher arquivos",
+  "de": "Dateien wählen",
+  "fr": "Choisir des fichiers",
+  "zh-Hans": "选择文件",
+  "ja": "ファイルを選択",
+  "state": "needs_review"
+ },
+ "Farm not found": {
+  "es": "Granja no encontrada",
+  "pt-BR": "Fazenda não encontrada",
+  "de": "Farm nicht gefunden",
+  "fr": "Ferme introuvable",
+  "zh-Hans": "找不到农场",
+  "ja": "牧場が見つかりません",
+  "state": "needs_review"
+ },
+ "The farm to import into no longer exists. Go back, choose a farm and try again.": {
+  "es": "La granja a la que ibas a importar ya no existe. Vuelve atrás, elige una granja e inténtalo de nuevo.",
+  "pt-BR": "A fazenda de destino não existe mais. Volte, escolha uma fazenda e tente de novo.",
+  "de": "Die Farm, in die importiert werden sollte, gibt es nicht mehr. Geh zurück, wähle eine Farm und versuch es erneut.",
+  "fr": "La ferme à remplir n’existe plus. Reviens en arrière, choisis une ferme et réessaie.",
+  "zh-Hans": "要导入的农场已不存在。请返回，选择一个农场后重试。",
+  "ja": "インポート先の牧場はもうありません。戻って牧場を選び、もう一度お試しください。",
+  "state": "needs_review"
+ },
+ "Save too large": {
+  "es": "Partida demasiado grande",
+  "pt-BR": "Save grande demais",
+  "de": "Spielstand zu groß",
+  "fr": "Sauvegarde trop volumineuse",
+  "zh-Hans": "存档过大",
+  "ja": "セーブが大きすぎます",
+  "state": "needs_review"
+ },
+ "This save is too large for the app to read.": {
+  "es": "Esta partida es demasiado grande para que la app pueda leerla.",
+  "pt-BR": "Este save é grande demais para o app ler.",
+  "de": "Dieser Spielstand ist zu groß, als dass die App ihn lesen könnte.",
+  "fr": "Cette sauvegarde est trop volumineuse pour que l’app puisse la lire.",
+  "zh-Hans": "此存档过大，应用无法读取。",
+  "ja": "このセーブは大きすぎて、アプリで読み込めません。",
+  "state": "needs_review"
+ },
+ "Each save is a folder named like Farmer_123456789. Copy it to your iPhone (for example with AirDrop or iCloud Drive), then choose that folder here.": {
+  "es": "Cada partida es una carpeta con un nombre como Farmer_123456789. Cópiala a este dispositivo (por ejemplo, con un cable USB o un servicio en la nube) y luego elige esa carpeta aquí.",
+  "pt-BR": "Cada save é uma pasta com nome como Farmer_123456789. Copie-a para este aparelho (por exemplo, por cabo USB ou um serviço na nuvem) e escolha essa pasta aqui.",
+  "de": "Jeder Spielstand ist ein Ordner mit einem Namen wie Farmer_123456789. Kopiere ihn auf dieses Gerät (z. B. per USB-Kabel oder Cloud-Speicher) und wähle den Ordner dann hier aus.",
+  "fr": "Chaque sauvegarde est un dossier nommé comme Farmer_123456789. Copie-le sur cet appareil (par exemple avec un câble USB ou un service cloud), puis choisis ce dossier ici.",
+  "zh-Hans": "每个存档都是一个名称类似 Farmer_123456789 的文件夹。将其拷贝到此设备（例如通过 USB 数据线或云盘），然后在此处选择该文件夹。",
+  "ja": "セーブはそれぞれ Farmer_123456789 のような名前のフォルダです。USBケーブルやクラウドストレージなどでこの端末にコピーしてから、ここでそのフォルダを選んでください。",
+  "state": "needs_review"
+ },
+ "iPhone and iPad": {
+  "es": "iOS y iPadOS",
+  "pt-BR": "iOS e iPadOS",
+  "de": "iOS und iPadOS",
+  "fr": "iOS et iPadOS",
+  "zh-Hans": "iOS 和 iPadOS",
+  "ja": "iOSとiPadOS",
+  "state": "needs_review"
+ },
+ "Files → On My iPhone → Stardew Valley": {
+  "es": "Archivos → En mi dispositivo → Stardew Valley",
+  "pt-BR": "Arquivos → No meu aparelho → Stardew Valley",
+  "de": "Dateien → Auf meinem Gerät → Stardew Valley",
+  "fr": "Fichiers → Sur mon appareil → Stardew Valley",
+  "zh-Hans": "文件 → 我的设备 → Stardew Valley",
+  "ja": "ファイル → このデバイス内 → Stardew Valley",
+  "state": "needs_review"
+ }
+}
