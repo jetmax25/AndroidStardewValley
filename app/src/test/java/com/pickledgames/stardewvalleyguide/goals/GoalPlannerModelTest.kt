@@ -51,7 +51,11 @@ class GoalPlannerModelTest {
     private val requirements = HashMap<GoalKind, List<GoalRequirement>>()
     private val milestones = HashMap<GoalKind, List<GoalMilestone>>()
     private val calls = ArrayList<String>()
+    // Both are read on the planner's threads and written on the test's (and the reverse).
+    @Volatile
     private var loads = 0
+
+    @Volatile
     private var hold: CompletableDeferred<Unit>? = null
     private var broken = false
     private val built = ArrayList<Boolean>()
@@ -83,8 +87,10 @@ class GoalPlannerModelTest {
 
     private val source = object : GoalDataSource {
         override suspend fun requirements(kind: GoalKind): List<GoalRequirement> {
+            // The gate is read before the count: a test that sees the count may then clear [hold].
+            val gate = hold
             loads++
-            hold?.await()
+            gate?.await()
             check(!broken) { "no tables" }
             return this@GoalPlannerModelTest.requirements[kind].orEmpty()
         }

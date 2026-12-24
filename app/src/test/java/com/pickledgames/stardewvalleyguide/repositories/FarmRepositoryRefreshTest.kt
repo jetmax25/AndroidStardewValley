@@ -489,10 +489,11 @@ class FarmRepositoryRefreshTest {
     @Test
     fun aRefreshThatAppendsAnOldScreensNewFarmFirst_leavesItListedOnce() {
         farmDao.insertFarm(Farm("First", FarmType.Standard))
+        // Read before the insert: a refresh that applies before the hold below begins still counts.
+        var before = 0
         val dao = delegatingDao(afterInsert = { id ->
             // The row is in, not yet tracked: hold the insert until a refresh has applied and appended it (the cache
             // is read only after an apply finished, while no other main task can run).
-            val before = mainRuns.get()
             val end = System.currentTimeMillis() + 5_000
             while (System.currentTimeMillis() < end && !(mainRuns.get() > before && cached(id))) Thread.sleep(10)
         })
@@ -500,6 +501,7 @@ class FarmRepositoryRefreshTest {
         val repo = repoUnderTest!!
         repo.cachedFarms()
         settle()
+        before = mainRuns.get()
 
         val added = repo.addFarm(Farm("Late", FarmType.Standard)).subscribeOn(Schedulers.io()).blockingGet()
 
@@ -529,9 +531,10 @@ class FarmRepositoryRefreshTest {
         farmDao.insertFarm(Farm("A", FarmType.Standard))
         val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
         farmDao.insertFarm(Farm("C", FarmType.Standard))
+        // Read before the delete: a refresh that applies before the hold below begins still counts.
+        var before = 0
         val dao = delegatingDao(afterDelete = { id ->
             // The row is gone, the cache not yet updated: hold the delete until a refresh has removed the farm.
-            val before = mainRuns.get()
             val end = System.currentTimeMillis() + 5_000
             while (System.currentTimeMillis() < end && !(mainRuns.get() > before && removedFirst(id))) Thread.sleep(10)
         })
@@ -539,6 +542,7 @@ class FarmRepositoryRefreshTest {
         val repo = repoUnderTest!!
         val farms = repo.cachedFarms()
         settle()
+        before = mainRuns.get()
 
         repo.deleteFarm(farms[1], 1).subscribeOn(Schedulers.io()).blockingAwait()
 

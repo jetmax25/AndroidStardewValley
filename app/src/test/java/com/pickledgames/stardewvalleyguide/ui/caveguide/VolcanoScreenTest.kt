@@ -523,7 +523,8 @@ class VolcanoScreenTest {
     }
 
     /**
-     * The write half of iOS `CaveGuideWiringTests.swift:98` (its ad-hook counts are S8's: no check-off hook yet): the
+     * The write half of iOS `CaveGuideWiringTests.swift:98` (its ad-hook counts, the store's
+     * check-off reports since ASV-603, are not counted here): the
      * floor box is a check-off that writes `volcano-<n>`, and a second click clears it; a search writes nothing to the
      * tracker; and the click does not go back (iOS reloads in place).
      */

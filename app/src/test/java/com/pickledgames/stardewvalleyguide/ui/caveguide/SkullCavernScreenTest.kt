@@ -470,8 +470,8 @@ class SkullCavernScreenTest {
     }
 
     /**
-     * The write half of iOS `testTheSkullCavernKitAndLuckAreEditsNotCheckOffs` (its ad-hook counts are S8's): a stepper
-     * writes the kit's text and leaves today's luck; the picker writes the luck's flag and leaves the kit; back to
+     * The write half of iOS `testTheSkullCavernKitAndLuckAreEditsNotCheckOffs` (that no edit reports a check-off is
+     * `SkullCavernProgressTest.noKitOrLuckWriteReportsACheckOff`): a stepper writes the kit's text and leaves today's luck; the picker writes the luck's flag and leaves the kit; back to
      * ordinary luck the card reads "Floor 14" again. The luck's write is several rows, so each step waits for its end
      * state, never a frame between.
      */
@@ -671,12 +671,13 @@ class SkullCavernScreenTest {
             assertTrue("$label starts above the screen: $top", top >= 0f)
             assertTrue("$label ends below the screen: $bottom vs $screenHeight", bottom <= screenHeight)
         }
-        // No room below the picker: the list opens above it.
-        val listTop = labels.minOf {
-            compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode().positionOnScreen.y
+        // No room below the picker: the list opens above it, its lowest option ending at or above the button's top.
+        val listBottom = labels.maxOf {
+            val option = compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode()
+            option.positionOnScreen.y + option.size.height
         }
         val buttonTop = luckButton().fetchSemanticsNode().positionOnScreen.y
-        assertTrue("the list did not open above the picker: $listTop vs $buttonTop", listTop < buttonTop)
+        assertTrue("the list did not open above the picker: $listBottom vs $buttonTop", listBottom <= buttonTop)
     }
 
     // Restore

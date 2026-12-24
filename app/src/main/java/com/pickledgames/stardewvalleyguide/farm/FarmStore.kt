@@ -48,9 +48,11 @@ internal interface ImportHooks {
  * Progress calls take the viewing [playerId] ([ProgressScope.HOST] by default). A shared domain ([ProgressScope])
  * always reads and writes the host's row, as on iOS. Writes run on [io].
  *
- * [writes] reports check-offs and imports (ASV-603). The three completion writers ([setCompleted], [toggleCompleted],
- * [toggleCompletedIf]) take `checkOff` (false for an edit, which reports nothing) and `completedMilestone` (the
- * caller's, from [CommunityCenterSlots.completesBundle]; reported only on a check-on that changed the flag).
+ * [writes] reports check-offs and imports (ASV-603). The completion writers that report ([setCompleted],
+ * [toggleCompleted], [toggleCompletedIf]) take `checkOff` (false for an edit, which reports nothing) and
+ * `completedMilestone` (the caller's, from [CommunityCenterSlots.completesBundle]; reported only on a check-on that
+ * changed the flag). [setCompletedNow], the blocking edit inside [inTransaction], and the import's writers never
+ * report a check-off.
  */
 class FarmStore(
         private val farmDao: FarmDao,
