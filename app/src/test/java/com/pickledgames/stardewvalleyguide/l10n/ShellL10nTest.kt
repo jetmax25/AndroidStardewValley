@@ -301,9 +301,15 @@ class ShellL10nTest {
         assertEquals("tab/Villagers/gifts", route())
     }
 
+    /** What search matches and routes on: nothing of it follows the language. */
+    private fun index(language: String): List<List<Any?>> = runBlocking {
+        if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
+        SearchProviders.all(guide).flatMap { it.searchEntities() }.map { listOf(it.id, it.title, it.subtitle, it.keywords) }
+    }
+
     @Test
     fun anEnglishQueryFindsItsRowsInGerman_andOpensOne() {
-        L10nTestAssets.use("de")
+        assertEquals(index("en"), index("de"))
         val route = shell(ShellTab.Explore)
         compose.onNode(hasSetTextAction()).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("heart event abigail")
