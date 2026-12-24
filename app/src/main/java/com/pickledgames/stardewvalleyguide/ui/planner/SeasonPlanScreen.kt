@@ -174,7 +174,7 @@ internal class SeasonPlanActions(
 
 /** The plan with its sheet and its question. */
 @Composable
-private fun SeasonPlanBody(state: SeasonPlanState, fertilizers: List<GrowthModifierRow>, actions: SeasonPlanActions) {
+internal fun SeasonPlanBody(state: SeasonPlanState, fertilizers: List<GrowthModifierRow>, actions: SeasonPlanActions) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf<Int?>(null) }
     SeasonPlanContent(state, actions, onAddPlanting = { editorOpen = true }, onAskRemove = { removing = it })

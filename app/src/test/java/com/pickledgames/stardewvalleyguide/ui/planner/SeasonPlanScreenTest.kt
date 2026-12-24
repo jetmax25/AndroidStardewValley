@@ -40,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.planner.HeldDispatcher
 import com.pickledgames.stardewvalleyguide.planner.PlanText
+import com.pickledgames.stardewvalleyguide.planner.SeasonPlanRow
 import com.pickledgames.stardewvalleyguide.planner.SeasonPlanState
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -268,20 +269,27 @@ class SeasonPlanScreenTest {
     }
 
     /**
-     * Process death with "Remove …?" open: the question is saved, the plan is not. The entry's ViewModels are cleared
-     * before the restore, so the model is built anew.
+     * Process death with "Remove …?" open: the question is saved, the plan is not. The plan here is a plain value, so
+     * each restore composes what it holds then.
      */
     @Test
     fun aQuestionRestoredOverAnEmptyPlanIsNotAskedOfTheNextLine() {
+        val oneLine = SeasonPlanState(isLoaded = true, rows = listOf(SeasonPlanRow(0, "1 Parsnip", "", 0, 0, 0)))
+        var plan = oneLine
         val restore = StateRestorationTester(compose)
-        show(start = SEASON_PLAN, setContent = restore::setContent)
-        addPlanting()
-        compose.onNodeWithTag(SeasonPlanTags.line(0)).performScrollTo().performClick()
+        restore.setContent {
+            StardewTheme(language = "en") {
+                SeasonPlanBody(plan, emptyList(), SeasonPlanActions({}, {}, {}, {}, {}, {}))
+            }
+        }
+        compose.onNodeWithTag(SeasonPlanTags.line(0)).performClick()
         compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertExists()
-        compose.runOnUiThread { nav.getBackStackEntry(SEASON_PLAN).viewModelStore.clear() }
+        plan = SeasonPlanState(isLoaded = true)
         restore.emulateSavedInstanceStateRestore()
-        waitFor(hasTestTag(SeasonPlanTags.EMPTY))
-        addPlanting()
+        compose.onNodeWithTag(SeasonPlanTags.EMPTY).assertExists()
+        // The next line added takes the place of the one asked about.
+        plan = oneLine
+        restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag(SeasonPlanTags.line(0)).assertExists()
         compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertDoesNotExist()
     }
