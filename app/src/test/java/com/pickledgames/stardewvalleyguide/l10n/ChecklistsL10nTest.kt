@@ -52,7 +52,7 @@ import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.quests.QuestsStrings
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
-import com.pickledgames.stardewvalleyguide.saveimport.SaveImportMappingBuilder
+import com.pickledgames.stardewvalleyguide.search.providers.secretNoteSearchRows
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesListModel
 import com.pickledgames.stardewvalleyguide.secretnotes.secretNoteRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -448,10 +448,11 @@ class ChecklistsL10nTest {
     }
 
     @Test
-    fun inGerman_theSaveImportIsHandedEnglishNoteTitles() {
+    fun inGerman_theNoteTitleSearchMatchesStaysEnglish() {
         L10nTestAssets.use("de")
-        val farm = runBlocking { SaveImportMappingBuilder.buildEmptyFarm(guideData) }
-        assertEquals("Secret Note #1", farm.secretNotes.known["note-1"])
+        val (note, search) = runBlocking { guideData.secretNoteRows().first() to guideData.secretNoteSearchRows().first() }
+        assertEquals("Secret Note #1", note.title)
+        assertEquals(search.title, note.title)
     }
 
     /** "Quests" is the same word in German, so Spanish shows a title translated twice. */

@@ -23,8 +23,8 @@ data class SecretNoteRow(
     val villagerIds: List<String>,
 ) {
     /**
-     * "Secret Note #3" in English, the same as [SecretNoteSearchRow.title]: the save import keeps this value in its
-     * process-wide farms (`saveimport/SaveImportMapping.kt:255`), so it never follows the app's language.
+     * "Secret Note #3" in English, the same as [SecretNoteSearchRow.title]: the name search matches. It never follows
+     * the app's language; a screen draws [drawnTitle].
      */
     val title: String get() = SecretNoteSearchRow(id, number, hint).title
 
