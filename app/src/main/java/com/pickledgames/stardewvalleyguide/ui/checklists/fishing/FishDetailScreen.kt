@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.fishing
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishDetail
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishPicture
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishStatRow
@@ -117,10 +117,10 @@ fun FishDetailScreen(deps: ChecklistsDependencies, tab: ShellTab, id: String, mo
         if (farmId == null) value = emptySet() else model.caught(farmId).collect { value = it }
     }
     val detail = caught?.let { model.detail(id, it) }
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val goBack = rememberPageBack()
     val scope = rememberCoroutineScope()
     // Once per visit, only while resumed: during the exit fade the popped page still takes taps (ASV-216 review).
-    val toggleThenGoBack = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
+    val toggleThenGoBack = rememberToggleThenGoBack(scope, goBack)
 
     val name = detail?.fish?.name ?: loaded.rows.first { it.id == id || it.itemId == id }.name
     // iOS `ReportableScreen`: "Fish: Albacore", read when tapped (ASV-352).

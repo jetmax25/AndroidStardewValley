@@ -267,15 +267,32 @@ class GoalPlannerScreenTest {
     }
 
     @Test
-    fun aBoxTickedElsewhereLeavesWhenTheScreenIsShownAgain() {
+    fun aBoxTickedElsewhereLeavesWhileTheScreenStaysShown() {
         addGoal()
         show()
         waitFor(hasTestTag(GoalPlannerTags.REMOVE))
         scrollTo(row(PARSNIP))
+        // ASV-671: as a detail page beside the plan writes it, with no resume.
         runBlocking { store.setCompleted(farmId, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true) }
+        compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
+    }
+
+    /** Stopped, the screen follows no write; shown again, it reads what was written meanwhile. */
+    @Test
+    fun aBoxTickedWhileTheScreenIsStoppedLeavesWhenItIsShownAgain() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        scrollTo(row(PARSNIP))
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
         compose.waitForIdle()
-        assertTrue(exists(row(PARSNIP)))
-        pauseAndResume()
+        runBlocking { store.setCompleted(farmId, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true) }
+        repeat(20) {
+            compose.waitForIdle()
+            Thread.sleep(10)
+        }
+        assertTrue("a stopped screen reads nothing", exists(row(PARSNIP)))
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
         compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
     }
 

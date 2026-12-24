@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.museum
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumDetail
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumEntry
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
@@ -80,8 +80,8 @@ fun MuseumDetailScreen(
     modifier: Modifier = Modifier,
     onDone: (() -> Unit)? = null,
 ) {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val goBack: () -> Unit = onDone ?: { dispatcher?.onBackPressed() }
+    val back = rememberPageBack()
+    val goBack: () -> Unit = onDone ?: back
     val model = remember(deps.farmStore, deps.guideData) { MuseumModel(deps.farmStore, deps.guideData) }
     val farm by produceState<DetailFarm?>(null, deps.farmStore) {
         deps.farmStore.currentFarm().collect { value = DetailFarm(it) }

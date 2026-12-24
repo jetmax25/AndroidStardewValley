@@ -10,6 +10,8 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
+import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
+import com.pickledgames.stardewvalleyguide.ui.shell.DetailColumns
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
@@ -24,10 +26,16 @@ enum class DetailKind { VillagerPage, VillagerSchedule, CropPage }
  *
  * [report] runs once the screen popped onto has resumed; another navigation or a stopped activity before that drops
  * it. Belongs to one composition of [navController]'s shell: [attach] and [detach] it there.
+ *
+ * A detail column's tracker (ASV-671) has [under], the content column's top screen. Its controller's empty start screen
+ * coming on top means the player left every page of the column at once (Close, Back, another detail from the list): the
+ * page that was on top is reported as a pop onto [under] would be, and not onto the Pro page (iOS `leave(_:onto:)` and
+ * `leaveDetail`, `AppShellCoordinator.swift:2971-2979`).
  */
 class DetailDwellTracker(
     private val navController: NavController,
     private val now: () -> Long = SystemClock::elapsedRealtime,
+    private val under: (() -> NavBackStackEntry?)? = null,
     private val report: (DetailKind, Long) -> Unit,
 ) : NavController.OnDestinationChangedListener {
 
@@ -49,7 +57,28 @@ class DetailDwellTracker(
         if (last?.entry?.id == top.id) return
         last?.stop()
         visit = kindOf(top.destination)?.let { Visit(top, it) }
-        if (last != null) left(last, top)
+        if (last == null) return
+        if (under != null && destination.route == DetailColumns.EMPTY) leftColumn(last) else left(last, top)
+    }
+
+    private fun leftColumn(last: Visit) {
+        dropPending()
+        val millis = last.millis() ?: return
+        val onto = under?.invoke()?.destination ?: return
+        val pro = ShellTab.entries.any { onto.route == ProRoutes.pro(it) }
+        if (last.trackingScreensBelow == 0 && !isTracking(onto) && !pro) report(last.kind, millis)
+    }
+
+    /** Drops the visit under way: what closes it next is not the player leaving (a link, a farm or player switch). */
+    fun forget() {
+        dropPending()
+        visit?.stop()
+        visit = null
+    }
+
+    /** The page on top has appeared again (its section was chosen): its clock starts anew. */
+    fun restart() {
+        visit?.restart()
     }
 
     /**
@@ -109,6 +138,10 @@ class DetailDwellTracker(
 
         /** How long since the screen last resumed, asked as it is left; null if it never resumed. */
         fun millis(): Long? = shownAt?.let { now() - it }
+
+        fun restart() {
+            if (shownAt != null) shownAt = now()
+        }
 
         fun stop() = entry.lifecycle.removeObserver(observer)
     }

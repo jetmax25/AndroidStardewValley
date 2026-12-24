@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.animals
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,6 +41,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.animals.AnimalEditorModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalsText
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
@@ -105,8 +105,7 @@ fun AnimalEditorScreen(deps: FarmDependencies, tab: ShellTab, entryId: String?, 
     }
     val model = visit
     val scope = rememberCoroutineScope()
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val saveOnce = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
+    val saveOnce = rememberToggleThenGoBack(scope, rememberPageBack())
     AnimalEditorForm(
         title = model?.title ?: if (entryId == null) AnimalsText.ADD_ANIMAL else AnimalsText.EDIT_ANIMAL,
         farmName = rememberShellFarmName(),

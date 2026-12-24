@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.saveimport
 
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -15,6 +14,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.saveimport.KnownCoopPlayers
@@ -52,8 +52,7 @@ fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependencies
         val farm = deps(tab)
         // Cancel and Done pop the screen (iOS `popViewController`) through the activity's Back, once per visit (ASV-543):
         // a second tap during the exit fade does not pop past the Farm hub.
-        val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        val goBack: () -> Unit = remember(dispatcher) { { dispatcher?.onBackPressed() } }
+        val goBack = rememberPageBack()
         val model = rememberSaveImportModel(farm.farmStore, farm.guideData, onFinished = rememberGoBackOnce(goBack))
         SaveImportScreen(model, farmName = rememberShellFarmName())
     }

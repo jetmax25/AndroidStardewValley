@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.cooking
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -24,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.cooking.DishDetail
 import com.pickledgames.stardewvalleyguide.checklists.cooking.DishIngredient
@@ -73,7 +73,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
  * NavHost's exit transition) is dropped, both because the entry is no longer resumed and by a remembered one-shot
  * flag. Its title and
  * TalkBack state ("Cooked, checked") follow the store, so reopening the page shows the new state (iOS `retitleToggle`
- * in `viewWillAppear`). [onBack] defaults to the activity's back dispatcher, which pops the shell's tab stack.
+ * in `viewWillAppear`). [onBack] defaults to [rememberPageBack].
  *
  * With no farm yet the screen shows its bar and nothing under it, as the list does: there is nowhere to store a dish.
  */
@@ -82,7 +82,7 @@ fun CookingDetailScreen(
     itemId: String,
     deps: ChecklistsDependencies,
     modifier: Modifier = Modifier,
-    onBack: () -> Unit = rememberBack(),
+    onBack: () -> Unit = rememberPageBack(),
 ) {
     val player = rememberChecklistPlayer()
     val model = remember(deps.farmStore, deps.guideData, deps.listDisplayOptions, player) {
@@ -134,13 +134,6 @@ fun CookingDetailScreen(
         },
         modifier = modifier,
     )
-}
-
-/** Back as the system Back does: the activity's [androidx.activity.OnBackPressedDispatcher] (the shell's NavHost). */
-@Composable
-private fun rememberBack(): () -> Unit {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    return remember(dispatcher) { { dispatcher?.onBackPressed() } }
 }
 
 /** The route's item id resolved: [dishId] null when no dish is that item; [name] the bar title. */

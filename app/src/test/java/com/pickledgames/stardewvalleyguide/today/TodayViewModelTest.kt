@@ -28,7 +28,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -185,6 +187,9 @@ class TodayViewModelTest {
             load: suspend (FarmDate) -> TodayDay = loadDay(GuideTodayDataSource(guide)),
             guideData: GuideData = guide,
             forageCheckOff: suspend (StoredFarm, String) -> TodayCheckOff? = { _, _ -> null },
+            changes: Flow<Unit> = emptyFlow(),
+            toggleTodo: suspend (String) -> Unit = { opened += "todo:$it" },
+            isTodoDone: suspend (String) -> Boolean = { false },
     ) = TodayDependencies(
             farm = farm,
             guideData = guideData,
@@ -192,7 +197,9 @@ class TodayViewModelTest {
             loadDay = { date, _ -> load(date) },
             sliderPreferences = preferences,
             forageCheckOff = forageCheckOff,
-            toggleTodo = { opened += "todo:$it" },
+            changes = changes,
+            toggleTodo = toggleTodo,
+            isTodoDone = isTodoDone,
             toggleGoalItem = { kind, id -> opened += "goal:$kind:$id" },
             openVillager = { opened += "villager:$it" },
             openCrops = { opened += "crops" },
@@ -222,6 +229,102 @@ class TodayViewModelTest {
     private fun settle(model: TodayViewModel) = runBlocking { model.waitForLoad() }
 
     private val TodayViewModel.now: TodayUiState get() = state.value
+
+    // ASV-671: writes made while Today stays shown
+
+    @Test
+    fun aChangeKeepsTheCardsShownWhileTheDayIsReadAgain() {
+        val changes = MutableSharedFlow<Unit>()
+        val loader = GatedDayLoader()
+        val farm = FakeFarm(date(Season.SPRING, 4))
+        val model = TodayViewModel(dependencies(farm.flow, load = loader.load, changes = changes))
+        loader.finish(0, inputs(listOf(todo("first"))))
+        settle(model)
+        val following = CoroutineScope(Dispatchers.Main).launch { model.followChanges() }
+        runBlocking { changes.emit(Unit) }
+        assertEquals(2, loader.pending.size)
+        assertEquals("kept while loading", listOf("first"), model.now.snapshot?.todos?.map { it.id })
+        loader.finish(1, inputs(listOf(todo("second"))))
+        settle(model)
+        assertEquals(listOf("second"), model.now.snapshot?.todos?.map { it.id })
+        following.cancel()
+    }
+
+    /** The row shows unchecked and the item was ticked elsewhere since: the tap asks for ticked, so writes nothing. */
+    @Test
+    fun aTapOnAForageBoxSetsWhatItAskedForAndNeverFlipsBlind() {
+        var stored = false
+        var writes = 0
+        val (model, _) = make(date(Season.SPRING, 4), forageCheckOff = { _, _ ->
+            TodayCheckOff(stored) {
+                writes++
+                stored = !stored
+            }
+        })
+        settle(model)
+        val id = model.now.forage.first().id
+        assertEquals(false, model.now.forage.first().isDone)
+        stored = true
+        model.toggleForage(id)
+        settle(model)
+        assertEquals(0, writes)
+        assertEquals("and the box now shows it", true, model.now.forage.first().isDone)
+        model.toggleForage(id)
+        settle(model)
+        assertEquals(1, writes)
+        assertEquals(false, stored)
+    }
+
+    /** Two taps before the first has written: the second reads after it, so one write. */
+    @Test
+    fun twoQuickTapsOnAForageBoxWriteOnce() {
+        var stored = false
+        var writes = 0
+        var gate: CompletableDeferred<Unit>? = null
+        val (model, _) = make(date(Season.SPRING, 4), forageCheckOff = { _, _ ->
+            val read = stored
+            gate?.await()
+            TodayCheckOff(read) {
+                writes++
+                stored = !read
+            }
+        })
+        settle(model)
+        val id = model.now.forage.first().id
+        val release = CompletableDeferred<Unit>().also { gate = it }
+        model.toggleForage(id)
+        model.toggleForage(id)
+        release.complete(Unit)
+        settle(model)
+        assertEquals(1, writes)
+        assertEquals(true, stored)
+    }
+
+    @Test
+    fun twoQuickTapsOnAToDosBoxWriteOnce() {
+        var done = false
+        var writes = 0
+        val release = CompletableDeferred<Unit>()
+        val model = TodayViewModel(dependencies(
+                FakeFarm(date(Season.SPRING, 4)).flow,
+                toggleTodo = {
+                    writes++
+                    done = !done
+                },
+                isTodoDone = {
+                    val read = done
+                    release.await()
+                    read
+                },
+        ))
+        settle(model)
+        model.toggleTodo("water")
+        model.toggleTodo("water")
+        release.complete(Unit)
+        settle(model)
+        assertEquals(1, writes)
+        assertEquals(true, done)
+    }
 
     // Acceptance (TodayViewModelTests)
 

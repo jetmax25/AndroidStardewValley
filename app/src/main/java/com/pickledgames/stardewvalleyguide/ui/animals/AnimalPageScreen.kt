@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.animals
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +26,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.animals.AnimalDetailModel
 import com.pickledgames.stardewvalleyguide.animals.AnimalDetailState
 import com.pickledgames.stardewvalleyguide.animals.AnimalProductRow
@@ -158,8 +158,7 @@ fun AnimalEntryPageScreen(deps: FarmDependencies, tab: ShellTab, entryId: String
         model == null -> AnimalsRootInPlace(deps, tab, modifier)
         else -> {
             LeaveWhenRemoved(shown, model)
-            val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-            val removeOnce = rememberToggleThenGoBack(scope) { dispatcher?.onBackPressed() }
+            val removeOnce = rememberToggleThenGoBack(scope, rememberPageBack())
             AnimalPageFrame(
                 model = model,
                 graph = loaded.graph,
@@ -188,11 +187,11 @@ internal fun animalBuildingRoute(tab: ShellTab, ref: UpgradeRef): String = Build
  */
 @Composable
 private fun LeaveWhenRemoved(visit: AnimalEntryVisit, model: AnimalDetailModel) {
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val goBack = rememberPageBack()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(visit, lifecycle, dispatcher) {
+    LaunchedEffect(visit, lifecycle, goBack) {
         model.state.first { it.isRemoved }
-        lifecycle.withResumed { dispatcher?.onBackPressed() }
+        lifecycle.withResumed { goBack() }
     }
 }
 

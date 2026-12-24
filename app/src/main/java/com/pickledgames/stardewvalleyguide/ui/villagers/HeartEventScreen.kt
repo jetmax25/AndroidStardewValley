@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.l10n.tr
@@ -97,8 +97,8 @@ fun HeartEventScreen(
     val stateFlow: Flow<HeartEventsState?> = remember(model) { model?.state ?: flowOf(null) }
     val state by stateFlow.collectAsState(null)
     val scope = rememberCoroutineScope()
-    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val done: () -> Unit = onDone ?: { back?.onBackPressed() }
+    val back = rememberPageBack()
+    val done: () -> Unit = onDone ?: back
     // A12: once per visit and only while resumed, so a second tap in the exit fade neither undoes the write nor goes
     // back past the opener (iOS: Mark Seen, then `popViewController`).
     val toggleThenGoBack = rememberToggleThenGoBack(scope, done)

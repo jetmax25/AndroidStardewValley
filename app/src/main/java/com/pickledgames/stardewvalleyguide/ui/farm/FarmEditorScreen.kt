@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import com.pickledgames.stardewvalleyguide.ui.design.rememberPageBack
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmsListRow
 import com.pickledgames.stardewvalleyguide.farm.displayName
@@ -78,8 +78,7 @@ fun FarmEditorScreen(deps: FarmDependencies, tab: ShellTab, farmId: Long?, modif
     val model = rememberFarmsModel(deps, tab)
     val rows by model.rows.collectAsState()
     val scope = rememberCoroutineScope()
-    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val back: () -> Unit = { dispatcher?.onBackPressed() }
+    val back = rememberPageBack()
     val submitThenGoBack = rememberToggleThenGoBack(scope, back)
     // Submit's flag is the screen's one flag: Cancel goes back through it with nothing to write.
     val cancel = rememberGoBackOnce { submitThenGoBack {} }
