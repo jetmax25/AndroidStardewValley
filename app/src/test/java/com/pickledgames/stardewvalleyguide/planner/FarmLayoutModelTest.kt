@@ -248,6 +248,7 @@ class FarmLayoutModelTest {
         held.runAll()
         assertTrue(model.now.isLoaded)
         assertEquals("not counted on this thread", 0, model.now.rows.size)
+        assertTrue("the screen is told the totals are not in yet", model.now.isCounting)
         model.tap(0, 0)
         model.tap(1, 0)
         assertEquals(900, model.now.placements.size)
@@ -256,5 +257,6 @@ class FarmLayoutModelTest {
         compute.runAll()
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(900, model.now.rows.size)
+        assertFalse(model.now.isCounting)
     }
 }

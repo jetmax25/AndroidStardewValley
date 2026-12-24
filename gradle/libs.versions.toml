@@ -14,6 +14,8 @@ glance = "1.2.0"
 # Play in-app review (ASV-607).
 playReview = "2.0.2"
 robolectric = "4.16"
+# UMP consent (ASV-605); the version play-services-ads already brings.
+ump = "4.0.0"
 # The android-all-instrumented jar Robolectric runs SDK 35 tests on (every test
 # uses @Config(sdk = [35])). Gradle fetches it so tests run offline (ASV-109).
 # Must match what this Robolectric version expects: its DefaultSdkProvider
@@ -38,6 +40,7 @@ navigation-compose = { group = "androidx.navigation", name = "navigation-compose
 roborazzi = { group = "io.github.takahirom.roborazzi", name = "roborazzi", version.ref = "roborazzi" }
 roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose", version.ref = "roborazzi" }
 roborazzi-junit-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
+user-messaging-platform = { group = "com.google.android.ump", name = "user-messaging-platform", version.ref = "ump" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 robolectric-android-all-sdk35 = { group = "org.robolectric", name = "android-all-instrumented", version.ref = "robolectricAndroidAll35" }
 play-review-ktx = { group = "com.google.android.play", name = "review-ktx", version.ref = "playReview" }

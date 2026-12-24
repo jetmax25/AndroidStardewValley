@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -10,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavHostController
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdHost
 import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
@@ -33,6 +35,8 @@ class ShellServices(
     store: FarmStore,
     checkSound: CheckSoundPlayer = CheckSoundPlayer.create(activity),
     launches: LaunchCounter = LaunchCounter.process,
+    /** The activity's ads; null where the application has none. */
+    val ads: AdHost? = AdHost.create(activity),
 ) {
     /** This launch's number, from 1 on a fresh install ([LaunchCounter]). */
     val session: Int = launches.session(
@@ -53,6 +57,9 @@ class ShellServices(
     /** Draws [content], the shell that [navController] drives. A service that draws or reads the route wraps it here. */
     @Composable
     fun Provide(navController: NavHostController, content: @Composable () -> Unit) {
-        content()
+        CompositionLocalProvider(LocalShellBanner provides banner, content = content)
     }
+
+    /** ASV-605: the ad banner the shell draws above its tab strip; [AdHost] has already started what leads to it. */
+    private val banner: (@Composable () -> Unit)? = ads?.let { host -> { host.Banner() } }
 }

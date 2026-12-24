@@ -213,6 +213,9 @@ private fun GoalPlan(
                 StardewCenteredRow(GoalStrings.LOADING, Modifier.stardewRowInset().testTag(GoalPlannerTags.LOADING))
             }
 
+            // A failed first load: only the Goal menu, as iOS.
+            !state.hasLoaded -> Unit
+
             plan == null -> {
                 item(key = "goal.notPlanned") {
                     StardewCenteredRow(GoalStrings.NOT_PLANNED_YET, Modifier.stardewRowInset())

@@ -75,7 +75,7 @@ data class ShellHubRow(
  * `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` at `034ccf35`
  * (`makeRootTabBarController`, lines 178–279). Each tab's rows open their features' routes
  * ([ShellTab.hubRowRoute]: Villagers ASV-167, Checklists ASV-200, Farm ASV-400, Explore ASV-500), each Coming soon
- * until its screen lands; Goal Planner opens its screen (ASV-612), Crop Planner's route is Coming soon until ASV-616,
+ * until its screen lands; the Goal Planner (ASV-612) and the Crop Planner (ASV-616) open their screens,
  * and Pro opens the Pro page (ASV-602).
  */
 object ShellHubs {
