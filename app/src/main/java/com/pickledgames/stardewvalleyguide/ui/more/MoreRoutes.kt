@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.pickledgames.stardewvalleyguide.ads.UmpPrivacyOptions
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
@@ -32,7 +33,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 /*
  * More's route (ASV-500; iOS the Explore hub's "More" row, `makeMoreScreen`, `AppShellCoordinator.swift:1200-1215`).
  * Registered on every tab's graph by `exploreDestinations`; ASV-518 draws the More screen there. ASV-519 adds the
- * privacy options hook, which S8's UMP presenter fills (iOS `AppLaunchCoordinator.swift:238`, `UMPPrivacyOptions()`).
+ * privacy options hook, which [UmpPrivacyOptions] fills (ASV-605; iOS `AppLaunchCoordinator.swift:238`, `UMPPrivacyOptions()`).
  */
 
 /** More's route, built with the tab it is pushed on. */
@@ -49,8 +50,8 @@ object MoreRoutes {
  * and font settings ([AppSettings], the file the shell's theme follows, so a font picked here redraws the shell at
  * once), the installed packs' attributions, the shell's feedback composer (this screen's own over its context when the
  * host has none, so the Contact rows still mail or show "Email Not Available"), the wiki and licence opened outside the
- * app, the Pro settings row (which pushes `proSettings` on the same tab, registered here too), and [privacyOptions]' presenter, none until S8 (so no device lists Privacy; iOS
- * `MoreFeature.swift:46-47, 94`).
+ * app, the Pro settings row (which pushes `proSettings` on the same tab, registered here too), and [privacyOptions]'
+ * presenter, UMP's, which lists Privacy only where UMP requires it (iOS `MoreFeature.swift:46-47, 94`).
  *
  * The bar draws at once; the list waits for the attributions. A tab switch disposes this composition (the shell's
  * `saveState`/`restoreState`), so the attributions and the model are read and built again on every return; the
@@ -60,8 +61,7 @@ object MoreRoutes {
 fun NavGraphBuilder.moreDestinations(
     tab: ShellTab,
     deps: ExploreDependenciesProvider,
-    // S8 passes UMP's presenter here; until then no presenter (ticket Decisions).
-    privacyOptions: (Context) -> PrivacyOptionsPresenting? = { null },
+    privacyOptions: (Context) -> PrivacyOptionsPresenting? = UmpPrivacyOptions::create,
 ) {
     composable(MoreRoutes.more(tab)) {
         val dependencies = deps(tab)

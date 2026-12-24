@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -101,6 +102,12 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesPro
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagerDestinations
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagersTabDestinations
+
+/**
+ * What sits between the screens and the tab strip: the ad banner (ASV-605, `ads/AdHost.kt`), which `ShellServices`
+ * provides. The screens end at its top. Null (a shell drawn without services) draws nothing.
+ */
+val LocalShellBanner = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** The words the shell says itself. English only until the languages ticket (S9, decision D9). */
 object ShellStrings {
@@ -272,6 +279,7 @@ fun StardewShell(
                 }
             }
         }
+        LocalShellBanner.current?.invoke()
         StardewWoodTabStrip(
             tabs = ShellTab.entries.map { StardewTab(it.title, it.key) },
             selectedIndex = selected.ordinal,
