@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -250,10 +252,10 @@ class ListDisplayOptionsMenu private constructor(
     data class InGameSort(val title: String, val pillTitle: String? = null, val followsAlphabetical: Boolean = false) {
         companion object {
             /** "In-game order", "In-game" on a pill, first. iOS `InGameSort.standard`. */
-            val STANDARD = InGameSort(title = "In-game order", pillTitle = "In-game")
+            val STANDARD: InGameSort get() = InGameSort(title = tr("In-game order"), pillTitle = tr("In-game"))
 
             /** Heart Events' in-game order: "Hearts", after A–Z (iOS SVG-173). */
-            val HEARTS = InGameSort(title = "Hearts", followsAlphabetical = true)
+            val HEARTS: InGameSort get() = InGameSort(title = tr("Hearts"), followsAlphabetical = true)
         }
     }
 
@@ -301,18 +303,18 @@ class ListDisplayOptionsMenu private constructor(
         /** The completed section's stable key. iOS `completedSectionTitle`. */
         const val COMPLETED_SECTION_KEY: String = "Completed"
 
-        // Words the menu draws. English until the languages ticket (S9, D9), as `StardewComponentStrings`.
-        const val SORT_TITLE: String = "Sort"
-        const val ALPHABETICAL_TITLE: String = "A–Z"
-        const val COMPLETED_TITLE: String = "Completed"
-        const val SHOW_COMPLETED_TITLE: String = "Show completed"
-        const val HIDE_COMPLETED_TITLE: String = "Hide completed"
-        const val MISSING_PILL_TITLE: String = "Missing"
-        const val ALL_PILL_TITLE: String = "All"
-        const val ORDER_TITLE: String = "Order"
-        const val LOW_TO_HIGH_TITLE: String = "Low to high"
-        const val HIGH_TO_LOW_TITLE: String = "High to low"
-        const val HIGH_LOW_TOGGLE_TITLE: String = "High / Low"
+        // Words the menu draws, translated on each read (ASV-660). The `_SECTION_KEY`s are identity and stay English.
+        val SORT_TITLE: String get() = tr("Sort")
+        val ALPHABETICAL_TITLE: String get() = tr("A–Z")
+        val COMPLETED_TITLE: String get() = trc("CoreUI", "Completed")
+        val SHOW_COMPLETED_TITLE: String get() = tr("Show completed")
+        val HIDE_COMPLETED_TITLE: String get() = tr("Hide completed")
+        val MISSING_PILL_TITLE: String get() = tr("Missing")
+        val ALL_PILL_TITLE: String get() = trc("CoreUI", "All")
+        val ORDER_TITLE: String get() = tr("Order")
+        val LOW_TO_HIGH_TITLE: String get() = tr("Low to high")
+        val HIGH_TO_LOW_TITLE: String get() = tr("High to low")
+        val HIGH_LOW_TOGGLE_TITLE: String get() = tr("High / Low")
 
         /**
          * A menu whose choices are saved in [store] under [listId] (one of the saved list ids). [fallback] is the

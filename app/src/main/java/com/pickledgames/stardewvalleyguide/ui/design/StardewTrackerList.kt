@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * A tracker on `Patterns/List`: iOS `TrackerListView` (`Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/
@@ -189,5 +190,5 @@ object StardewTrackerListMetric {
     fun rowTag(listId: String, rowId: String): String = "tracker.$listId.$rowId"
 
     /** A linked item row's custom action. iOS: "Open \(row.title)" (`TrackerListView.swift:197-198`). */
-    fun openItem(title: String): String = "Open $title"
+    fun openItem(title: String): String = tr("Open %@", title)
 }

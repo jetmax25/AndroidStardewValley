@@ -21,6 +21,7 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * The bar's **Report** button (iOS `installReportIncorrectInfoButton`, SVG-003 / SVG-154): the word "Report" as iOS
@@ -82,10 +83,10 @@ fun stardewReport(feedback: FeedbackComposer?, context: () -> String): (() -> Un
 /** The button's words and tag. iOS: `ReportIncorrectInfo`. */
 object StardewReportButtonMetric {
     /** The visible word (iOS `barButtonTitle`). */
-    const val TITLE: String = "Report"
+    val TITLE: String get() = tr("Report")
 
     /** What TalkBack reads (iOS `accessibilityLabel`): the item page's own button title. */
-    const val LABEL: String = ItemDetailStrings.REPORT_INCORRECT_INFO
+    val LABEL: String get() = ItemDetailStrings.REPORT_INCORRECT_INFO
 
     /** The title's opacity while pressed (UIKit's highlighted bar button). */
     const val PRESSED_ALPHA: Float = 0.6f

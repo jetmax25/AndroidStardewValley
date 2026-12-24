@@ -1,0 +1,29 @@
+{
+ "%@ quality": {
+  "es": "Calidad %@",
+  "pt-BR": "Qualidade %@",
+  "de": "%@-Qualität",
+  "fr": "Qualité %@",
+  "zh-Hans": "%@品质",
+  "ja": "%@品質",
+  "state": "needs_review"
+ },
+ "Decrease": {
+  "es": "Disminuir",
+  "pt-BR": "Diminuir",
+  "de": "Verringern",
+  "fr": "Diminuer",
+  "zh-Hans": "减少",
+  "ja": "減らす",
+  "state": "needs_review"
+ },
+ "Increase": {
+  "es": "Aumentar",
+  "pt-BR": "Aumentar",
+  "de": "Erhöhen",
+  "fr": "Augmenter",
+  "zh-Hans": "增加",
+  "ja": "増やす",
+  "state": "needs_review"
+ }
+}

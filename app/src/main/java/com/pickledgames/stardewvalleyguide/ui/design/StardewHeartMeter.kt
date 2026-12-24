@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * The heart meter's words and art (iOS `FriendshipText.heartsFigure` / `heartsSpoken`,
@@ -26,10 +27,10 @@ object StardewHeartMeter {
     const val HEART_ICON: String = "Friendship_Icon"
 
     /** iOS: `FriendshipText.notSet`. */
-    const val NOT_SET: String = "Not set"
+    val NOT_SET: String get() = tr("Not set")
 
     /** iOS: "Hearts not set". */
-    const val SPOKEN_NOT_SET: String = "Hearts not set"
+    val SPOKEN_NOT_SET: String get() = tr("Hearts not set")
 
     /** [hearts] kept to 0…[cap]; null stays null ("not set", which is not 0). */
     fun clamp(hearts: Int?, cap: Int): Int? = hearts?.coerceIn(0, cap)
@@ -38,7 +39,7 @@ object StardewHeartMeter {
     fun figure(hearts: Int?, cap: Int): String = clamp(hearts, cap)?.let { "$it/$cap" } ?: NOT_SET
 
     /** What TalkBack reads: "6 of 10 hearts", or "Hearts not set". */
-    fun spoken(hearts: Int?, cap: Int): String = clamp(hearts, cap)?.let { "$it of $cap hearts" } ?: SPOKEN_NOT_SET
+    fun spoken(hearts: Int?, cap: Int): String = clamp(hearts, cap)?.let { tr("%@ of %@ hearts", it, cap) } ?: SPOKEN_NOT_SET
 
     /** The meter as a row tag (the Friendship row's first tag, iOS `FriendshipRowView.tags`). */
     fun stat(hearts: Int?, cap: Int): StardewRowStat = StardewRowStat(HEART_ICON, figure(hearts, cap), spoken(hearts, cap))

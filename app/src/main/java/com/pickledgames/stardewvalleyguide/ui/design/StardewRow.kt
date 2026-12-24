@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * What a row's trailing end says about its action, and how TalkBack hears the row (iOS GUIDELINES
@@ -269,7 +270,7 @@ fun StardewRow(
     val colors = StardewTheme.colors
     val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
     val arrowSide = scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)
-    val spokenParts = listOfNotNull(hearts?.let { "$it hearts" }) + tags.map { it.spokenLabel ?: it.text }
+    val spokenParts = listOfNotNull(hearts?.let { tr("%lld hearts", it) }) + tags.map { it.spokenLabel ?: it.text }
     val spokenLabel = (listOfNotNull(title, subtitle) + spokenParts + listOfNotNull(detail)).joinToString(", ")
     val accessibilitySize = (hearts != null || tags.isNotEmpty()) && isAccessibilityTextSize()
     val controlUnderTitle = control != null && isAccessibilityTextSize()

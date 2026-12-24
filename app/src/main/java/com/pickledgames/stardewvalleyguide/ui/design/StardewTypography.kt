@@ -8,6 +8,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -103,6 +104,9 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
     val drawsPixelFace: Boolean
         get() = fontStyle == FontStyle.Pixel && pixelFaceDraws(language)
 
+    /** Picks the glyph forms of [language] (BACKLOG 3.8: Japanese on a Chinese device draws Japanese forms). */
+    private val localeList: LocaleList get() = LocaleList(language)
+
     /** The face [role] draws: Upheaval or Pixellari in the pixel style, else the system font. */
     fun family(role: StardewTextRole): FontFamily = when {
         !drawsPixelFace -> FontFamily.Default
@@ -142,6 +146,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             fontWeight = FontWeight.Normal,
             fontSize = fontSize,
             shadow = shadow,
+            localeList = localeList,
         )
     }
 
@@ -161,6 +166,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             fontFamily = if (drawsPixelFace) StardewFonts.pixellari else FontFamily.Default,
             fontWeight = if (drawsPixelFace) FontWeight.Normal else style.systemWeight,
             fontSize = fontSize,
+            localeList = localeList,
         )
     }
 

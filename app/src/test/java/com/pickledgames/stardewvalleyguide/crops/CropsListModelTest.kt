@@ -518,8 +518,8 @@ class CropsListModelTest {
 
     companion object {
         private const val ORDER = ListDisplayOptionsMenu.Section.ORDER_SECTION_KEY
-        private const val LOW_TO_HIGH = ListDisplayOptionsMenu.LOW_TO_HIGH_TITLE
-        private const val HIGH_TO_LOW = ListDisplayOptionsMenu.HIGH_TO_LOW_TITLE
+        private val LOW_TO_HIGH = ListDisplayOptionsMenu.LOW_TO_HIGH_TITLE
+        private val HIGH_TO_LOW = ListDisplayOptionsMenu.HIGH_TO_LOW_TITLE
 
         fun crop(
             name: String,

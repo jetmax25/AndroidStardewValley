@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * A block of facts (iOS `QuestsFactCard`, `QuestsViews.swift:16-35`; the same card is copied in
@@ -53,15 +54,15 @@ fun StardewFactCard(lines: List<String>, modifier: Modifier = Modifier, spokenLa
     }
 }
 
-/** The stepper card's test tags and TalkBack action names. English until the languages ticket (S9, D9). */
+/** The stepper card's test tags and TalkBack action names. */
 object StardewStepperCard {
     /** Test tags of the touch buttons (TalkBack hears the card, not the buttons). */
     const val MINUS_TAG: String = "stepper_card_minus"
     const val PLUS_TAG: String = "stepper_card_plus"
 
     /** TalkBack's custom actions (the system stepper's "Increment" / "Decrement" on iOS). */
-    const val INCREASE: String = "Increase"
-    const val DECREASE: String = "Decrease"
+    val INCREASE: String get() = tr("Increase")
+    val DECREASE: String get() = tr("Decrease")
 
     /**
      * Where the card sits on TalkBack's slider, for `setProgress`: the card knows only whether it

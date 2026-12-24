@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlin.math.ceil
 
 /**
@@ -370,7 +371,7 @@ private fun StardewTileContent(form: StardewTileForm) {
                         horizontalArrangement = Arrangement.spacedBy(StardewTileMetric.gap),
                     ) {
                         StardewArtImage(form.sprite, Modifier.size(sprite))
-                        Text("x${form.count}", style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+                        Text(tr("x%lld", form.count), style = StardewTheme.textStyle(StardewTextRole.RowTitle))
                     }
                     TileText(form.name, form.nameRole, Modifier.fillMaxWidth())
                 }

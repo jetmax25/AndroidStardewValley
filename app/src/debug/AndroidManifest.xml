@@ -5,7 +5,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application>
+    <application android:localeConfig="@xml/locales_config">
         <!--
             The design-system catalog. No launcher entry; open it with
             adb shell am start -n com.pickledgames.stardewvalleyguide.debug/com.pickledgames.stardewvalleyguide.ui.design.catalog.DesignSystemCatalogActivity
