@@ -10,7 +10,7 @@ import com.pickledgames.stardewvalleyguide.more.PrivacyOptionsPresenting
 /**
  * UMP's privacy options for More's Privacy row (iOS `UMPPrivacyOptions`, `Ads/PrivacyOptions.swift`, `034ccf35`).
  * One is made per visit to the screen: while its form is up, another [present] does nothing, so a double tap shows
- * one form (BACKLOG 15.17). A form lost on rotation is not shown again; the row stays.
+ * one form (BACKLOG 15.17). UMP 4.0.0 keeps the form over a rotation itself, so nothing here presents it again.
  */
 class UmpPrivacyOptions(private val sdk: AdSdk) : PrivacyOptionsPresenting {
 

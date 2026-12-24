@@ -56,9 +56,9 @@ class FakeAdSdk : AdSdk {
         initializeGate?.await()
     }
 
-    override fun banner(activity: Activity, unitId: String): AdBanner {
+    override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner {
         calls += BANNER
-        return FakeBanner(View(activity), unitId).also { banners += it }
+        return FakeBanner(View(activity), unitId, widthDp).also { banners += it }
     }
 
     companion object {
@@ -70,7 +70,7 @@ class FakeAdSdk : AdSdk {
     }
 }
 
-class FakeBanner(override val view: View, val unitId: String) : AdBanner {
+class FakeBanner(override val view: View, val unitId: String, val widthDp: Int) : AdBanner {
     override val heightDp = HEIGHT
     private var onLoaded: (() -> Unit)? = null
     var paused = false

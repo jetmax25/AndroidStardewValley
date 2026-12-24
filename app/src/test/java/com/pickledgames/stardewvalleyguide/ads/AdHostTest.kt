@@ -4,6 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Looper
+import android.view.ViewGroup
+import androidx.compose.ui.test.onChildAt
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,6 +22,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
 import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.BANNER
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk.Companion.FORM
@@ -54,6 +60,8 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.unit.dp
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -105,6 +113,7 @@ class AdHostTest {
         var onRefresh: () -> Unit = {}
         var asked = 0
         var answered = 0
+        var reachable = true
 
         override fun buy(activity: android.app.Activity) = Unit
 
@@ -115,7 +124,7 @@ class AdHostTest {
             gate?.await()
             onRefresh()
             answered++
-            return true
+            return reachable
         }
     }
 
@@ -340,7 +349,154 @@ class AdHostTest {
         assertEquals(listOf(UPDATE), sdk.calls)
     }
 
+    @Test
+    fun aPlayCheckThatFailedIsAskedAgainByTheNextActivity() {
+        store.reachable = false
+        start()
+        assertEquals("the free player's ads do not wait for a better answer", everything, sdk.calls)
+
+        store.reachable = true
+        start()
+        start()
+
+        assertEquals(2, store.asked)
+    }
+
+    @Test
+    fun aPlayCheckThatThrewIsAskedAgain() {
+        store.onRefresh = { error("Play broke") }
+        start()
+        store.onRefresh = {}
+
+        start()
+
+        assertEquals(2, store.asked)
+    }
+
+    @Test
+    fun aSavedProPlayerDoesNotWaitForThePlayCheck() {
+        isPro.value = true
+        store.gate = CompletableDeferred()
+        start()
+
+        // Were the answer still awaited, ads would follow it here.
+        isPro.value = false
+        store.gate!!.complete(Unit)
+        idle()
+
+        assertEquals(emptyList<String>(), sdk.calls)
+    }
+
+    @Test
+    fun nothingFollowsAfterHomeUntilTheActivityIsBack() {
+        sdk.updateGate = CompletableDeferred()
+        sdk.formGate = CompletableDeferred()
+        sdk.initializeGate = CompletableDeferred()
+        val controller = resumed()
+        host(controller.get())
+
+        fun leaveThenFinish(gate: CompletableDeferred<Unit>, seen: List<String>) {
+            controller.pause().stop()
+            gate.complete(Unit)
+            idle()
+            assertEquals("nothing while away", seen, sdk.calls)
+            controller.restart().start().resume()
+            idle()
+        }
+        leaveThenFinish(sdk.updateGate!!, listOf(UPDATE))
+        leaveThenFinish(sdk.formGate!!, listOf(UPDATE, FORM))
+        leaveThenFinish(sdk.initializeGate!!, listOf(UPDATE, FORM, INITIALIZE))
+
+        assertEquals(everything, sdk.calls)
+    }
+
+    @Test
+    fun aReleaseBuildAsksTheLiveUnit() {
+        val activity = resumed().get()
+
+        AdHost(activity, sdk, store, isPro, startup, debug = false)
+        idle()
+
+        assertEquals(activity.getString(R.string.banner_ad_id), sdk.banners.single().unitId)
+        assertNotEquals(AdHost.DEBUG_BANNER_UNIT_ID, sdk.banners.single().unitId)
+        assertTrue(
+            java.io.File("src/main/res/values/strings.xml").readText()
+                .contains("<string name=\"banner_ad_id\">ca-app-pub-5594325776314197/5332464105</string>"),
+        )
+    }
+
+    @Test
+    fun aReleaseBuildIgnoresTheUmpEeaExtra() {
+        val activity = resumed(Intent(app, ComponentActivity::class.java).putExtra("ump_eea", true)).get()
+
+        AdHost(activity, sdk, store, isPro, startup, debug = false)
+        idle()
+
+        assertEquals(listOf(false), sdk.debugEeaAsked)
+    }
+
+    @Test
+    fun adsMayBeRequestedOnceTheSdkHasStarted_andNeverOnceTheyArePro() {
+        sdk.initializeGate = CompletableDeferred()
+        val ad = start()
+        assertFalse(ad.mayRequestAds.value)
+
+        sdk.initializeGate!!.complete(Unit)
+        idle()
+        assertTrue(ad.mayRequestAds.value)
+
+        isPro.value = true
+        idle()
+        assertFalse(ad.mayRequestAds.value)
+    }
+
+    @Test
+    fun adsMayNotBeRequestedWithoutConsent() {
+        sdk.requestable = false
+
+        assertFalse(start().mayRequestAds.value)
+    }
+
+    @Test
+    fun theRealSdksCannotBeBuiltInATest() {
+        assertThrows(IllegalStateException::class.java) { GmsAdSdk(app) }
+    }
+
     // Banner
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-mdpi")
+    fun theBannerIsSizedToTheWidthClearOfTheSideInsets() {
+        AdHost(resumed().get(), sdk, store, isPro, startup, sideInsetsPx = { 91 })
+        idle()
+
+        assertEquals(800, sdk.banners.single().widthDp)
+    }
+
+    @Test
+    @Config(qualifiers = "w891dp-h411dp-land-mdpi")
+    fun theBannerStandsClearOfALandscapeNavigationBar() {
+        val activity = resumed().get()
+        val ad = host(activity)
+        shell(ad, activity)
+        compose.runOnUiThread { sdk.banners.single().arrive() }
+        compose.waitForIdle()
+        val full = bounds(AdHost.BANNER_TAG)
+
+        compose.runOnUiThread {
+            val view = activity.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 48, 0))
+                    .build(),
+            )
+        }
+        compose.waitForIdle()
+
+        val ad48 = compose.onNodeWithTag(AdHost.BANNER_TAG).onChildAt(0).getBoundsInRoot()
+        assertEquals("the ad is centred in what is left", (full.right.value - 48f) / 2, (ad48.left + ad48.right).value / 2, 1f)
+    }
 
     private fun shell(ad: AdHost, activity: ComponentActivity) {
         activity.setContent {
@@ -449,7 +605,9 @@ class AdHostTest {
         val gateway = ScriptedGateway()
         val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
         idle()
-        val entitlement = ProEntitlement(preferences).isPro
+        // Held: SharedPreferences keeps its listener weakly, so the flow alone would stop following.
+        val pro = ProEntitlement(preferences)
+        val entitlement = pro.isPro
 
         val activity = resumed().get()
         val ad = AdHost(activity, sdk, manager, entitlement, AdStartup(scope))
@@ -469,6 +627,7 @@ class AdHostTest {
         sdk.calls.clear()
         host(resumed().get(), pro = entitlement, purchases = manager, memory = AdStartup(scope))
         assertEquals("the next start does no ad work", emptyList<String>(), sdk.calls)
+        assertTrue(pro.isPro.value)
     }
 
     // ShellServices

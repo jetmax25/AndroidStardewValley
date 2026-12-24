@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ads
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
 import android.view.View
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
@@ -36,8 +37,8 @@ interface AdSdk {
     /** `MobileAds.initialize`, until the SDK reports it has started. */
     suspend fun initialize()
 
-    /** An anchored adaptive banner over [activity], not yet loaded. */
-    fun banner(activity: Activity, unitId: String): AdBanner
+    /** An anchored adaptive banner over [activity], [widthDp] wide, not yet loaded. */
+    fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner
 }
 
 /** One banner. Its [view] belongs to the activity it was built over, and dies with it. */
@@ -76,7 +77,7 @@ object NoAdSdk : AdSdk {
 
     override suspend fun initialize() = Unit
 
-    override fun banner(activity: Activity, unitId: String): AdBanner = object : AdBanner {
+    override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner = object : AdBanner {
         override val view = View(activity)
         override val heightDp = 0
         override fun load(onLoaded: () -> Unit) = Unit
@@ -86,10 +87,20 @@ object NoAdSdk : AdSdk {
     }
 }
 
-/** The real SDKs (iOS `AdHostController.umpThenTracking`, `startMobileAds`, `034ccf35`; ATT is iOS only). */
+/**
+ * The real SDKs (iOS `AdHostController.umpThenTracking`, `startMobileAds`, `034ccf35`; ATT is iOS only). It cannot be
+ * built under Robolectric, so a test application that forgets to override `StardewApp.adSdk` fails instead of asking
+ * Google for consent or an ad.
+ */
 class GmsAdSdk(context: Context) : AdSdk {
 
     private val application: Context = context.applicationContext
+
+    init {
+        check(Build.FINGERPRINT != "robolectric") {
+            "A test reached the real consent and ads SDKs: its application must override StardewApp.adSdk()"
+        }
+    }
 
     private val consent: ConsentInformation
         get() = UserMessagingPlatform.getConsentInformation(application)
@@ -135,15 +146,13 @@ class GmsAdSdk(context: Context) : AdSdk {
         MobileAds.initialize(application) { continuation.resume(Unit) }
     }
 
-    override fun banner(activity: Activity, unitId: String): AdBanner = GmsAdBanner(activity, unitId)
+    override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner =
+        GmsAdBanner(activity, unitId, widthDp)
 }
 
-private class GmsAdBanner(activity: Activity, unitId: String) : AdBanner {
+private class GmsAdBanner(activity: Activity, unitId: String, widthDp: Int) : AdBanner {
 
-    private val size: AdSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(
-        activity,
-        activity.resources.configuration.screenWidthDp,
-    )
+    private val size: AdSize = AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity, widthDp)
 
     override val view = AdView(activity).apply {
         setAdSize(size)

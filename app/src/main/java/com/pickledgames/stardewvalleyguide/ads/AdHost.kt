@@ -1,11 +1,17 @@
 package com.pickledgames.stardewvalleyguide.ads
 
+import android.os.Build
 import android.util.Log
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -31,17 +37,21 @@ import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.pro.ProPurchases
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 
 /**
  * What an app process does once before its ads, kept outside the activity so a rotation does not repeat it
@@ -58,28 +68,38 @@ class AdStartup(private val scope: CoroutineScope = CoroutineScope(SupervisorJob
     /**
      * Play, asked for owned purchases once (iOS `AppDelegate.swift:35-36`): it finds a purchase made elsewhere and
      * retries a failed acknowledgement, which Play would otherwise refund. It runs in this object's scope, so leaving
-     * a screen does not cancel it.
+     * a screen does not cancel it. A check Play did not answer (`refresh` false, or a throw) is forgotten, so the next
+     * activity asks again.
      */
-    fun checkPurchases(purchases: ProPurchases): Deferred<Unit> = purchaseCheck ?: scope.async {
-        try {
-            purchases.refresh()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
-            Log.w(TAG, "Could not ask Play", error)
+    fun checkPurchases(purchases: ProPurchases): Deferred<Unit> {
+        purchaseCheck?.let { return it }
+        // Lazy, so it is remembered before it can finish and forget itself.
+        val check = scope.async(start = CoroutineStart.LAZY) {
+            val answered = try {
+                purchases.refresh()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(TAG, "Could not ask Play", error)
+                false
+            }
+            if (!answered) purchaseCheck = null
         }
-        Unit
-    }.also { purchaseCheck = it }
+        purchaseCheck = check
+        check.start()
+        return check
+    }
 
     /**
      * UMP: update the consent information, then show the form if one is required, once per process. An error is
-     * logged and the pass goes on: [AdSdk.canRequestAds] still decides (iOS `umpThenTracking`). [isPro] stops it
-     * before the form.
+     * logged and the pass goes on: [AdSdk.canRequestAds] still decides (iOS `umpThenTracking`). The form waits for the
+     * activity to be resumed, and [isPro] stops the pass before it.
      */
     suspend fun consent(activity: ComponentActivity, sdk: AdSdk, debugEea: Boolean, isPro: () -> Boolean) {
         consentLock.withLock {
             if (consentDone || isPro()) return
             sdk.updateConsentInfo(activity, debugEea)?.let { Log.w(TAG, "Consent info update failed", it) }
+            activity.withResumed {}
             if (isPro()) return
             sdk.showConsentFormIfRequired(activity)?.let { Log.w(TAG, "Consent form failed", it) }
             consentDone = true
@@ -103,9 +123,15 @@ class AdHost(
     private val purchases: ProPurchases,
     private val isPro: StateFlow<Boolean>,
     private val startup: AdStartup = AdStartup.process,
+    private val debug: Boolean = BuildConfig.DEBUG,
+    private val sideInsetsPx: (ComponentActivity) -> Int = ::sideInsets,
 ) {
     private var banner by mutableStateOf<AdBanner?>(null)
     private var loaded by mutableStateOf(false)
+    private val adsAllowed = MutableStateFlow(false)
+
+    /** True once this activity may request ads: the SDK has started for a free player. False again once Pro. */
+    val mayRequestAds: StateFlow<Boolean> = adsAllowed.asStateFlow()
 
     init {
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -121,6 +147,7 @@ class AdHost(
         })
         activity.lifecycleScope.launch {
             isPro.first { it }
+            adsAllowed.value = false
             removeBanner()
         }
         activity.lifecycleScope.launch {
@@ -143,19 +170,30 @@ class AdHost(
         withTimeoutOrNull(PURCHASE_CHECK_TIMEOUT_MS) { check.await() }
         if (isPro.value) return
 
-        val debugEea = BuildConfig.DEBUG && activity.intent.getBooleanExtra(EXTRA_UMP_EEA, false)
+        val debugEea = debug && activity.intent.getBooleanExtra(EXTRA_UMP_EEA, false)
         startup.consent(activity, sdk, debugEea) { isPro.value }
         if (isPro.value || !sdk.canRequestAds()) return
 
-        sdk.initialize()
+        // Nothing starts behind a player who has left: each step waits for the activity to be resumed again.
+        activity.withResumed {}
         if (isPro.value) return
+        sdk.initialize()
+        activity.withResumed {}
+        if (isPro.value) return
+        adsAllowed.value = true
 
-        val unitId = if (BuildConfig.DEBUG) DEBUG_BANNER_UNIT_ID else activity.getString(R.string.banner_ad_id)
-        val new = sdk.banner(activity, unitId)
+        val unitId = if (debug) DEBUG_BANNER_UNIT_ID else activity.getString(R.string.banner_ad_id)
+        val new = sdk.banner(activity, unitId, bannerWidthDp())
         banner = new
         new.load {
             if (isPro.value) removeBanner() else if (banner === new) loaded = true
         }
+    }
+
+    /** The width clear of the side insets (a landscape navigation bar, a cutout), as iOS sizes to its safe width. */
+    private fun bannerWidthDp(): Int {
+        val metrics = activity.resources.displayMetrics
+        return activity.resources.configuration.screenWidthDp - (sideInsetsPx(activity) / metrics.density).roundToInt()
     }
 
     /** Collapses and destroys the banner; safe with none, and safe twice. */
@@ -179,6 +217,7 @@ class AdHost(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .height(current.heightDp.dp)
                     .alpha(alpha.value)
                     .testTag(BANNER_TAG),
@@ -209,6 +248,18 @@ class AdHost(
             return AdHost(activity, app.adSdk(), app.component.purchasesManager(), ProEntitlement.get(app).isPro)
         }
     }
+}
+
+/**
+ * What the left and right insets take of [activity]'s window, in px. From API 30; on 29 the window is not drawn edge
+ * to edge at this target, and `screenWidthDp` already leaves the navigation bar out.
+ */
+private fun sideInsets(activity: ComponentActivity): Int {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
+    val insets = activity.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+        android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout(),
+    )
+    return insets.left + insets.right
 }
 
 private const val TAG = "AdHost"
