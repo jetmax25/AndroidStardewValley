@@ -51,7 +51,7 @@ Packages owned (all files, listed in `i18n/migrated`): `saveimport`, `ui/saveimp
 
 | Command | Result |
 |---|---|
-| `testDebugUnitTest --tests '*.l10n.*' '*.saveimport.*' '*.ui.saveimport.*' '*.ui.farm.*' verifyRoborazziDebug` | 486 tests, BUILD SUCCESSFUL; no golden changed |
+| `testDebugUnitTest --tests '*.l10n.*' '*.saveimport.*' '*.ui.saveimport.*' '*.ui.farm.*' verifyRoborazziDebug` | 506 tests after merging `origin/master` (ASV-662), BUILD SUCCESSFUL; no golden changed |
 | `assembleDebug lintDebug` | BUILD SUCCESSFUL |
 | the five Python checks | all pass |
 
