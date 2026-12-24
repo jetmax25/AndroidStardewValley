@@ -57,7 +57,7 @@ In `…/ui/planner/`, shell only (D11):
 
 Close-out fixes from the reviews (each new test seen failing with its guard broken):
 
-- A "Remove …?" restored over a plan without its line (process death) is dropped, so the next line added is not asked about. `aQuestionRestoredOverAnEmptyPlanIsNotAskedOfTheNextLine`; broken: the drop removed.
+- A "Remove …?" restored over a plan without its line (process death) is dropped, so the next line added is not asked about. `aQuestionRestoredOverAnEmptyPlanIsNotAskedOfTheNextLine`; broken: the drop removed. The same test first restores with the line still there and sees the question again; broken: `remember` in place of `rememberSaveable`.
 - TalkBack reads "Double-tap to ask to remove this planting". `theSeasonPlanDrawsEveryPartAndEachLineIsOneStop`; broken: the old label.
 - The plan's menus name their value in the title only, not also as a state. `eachMenuSaysItsValueOnce`; broken: the state back.
 - `backDuringAHeldCommitStillWritesEverything` asserts six plantings after the writes settle; broken: every draft written twice.

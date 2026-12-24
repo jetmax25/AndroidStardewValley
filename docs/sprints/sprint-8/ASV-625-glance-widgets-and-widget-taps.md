@@ -94,3 +94,4 @@ Close-out fixes from the reviews (each changed or new test seen failing with its
 - The free Birthdays content test now runs with no live entitlement; broken: the live flag gating every kind.
 - `aPurchase_redrawsARunningWidget`: a purchase redraws a running widget; broken: `isPro.value` in place of `isPro.collectAsState()`.
 - `WidgetSizeTest` uses the longest note ("Summer 28, Year 999" at "12:00 AM"): all four rows stay whole up to font scale 1.15, so no size changed. Broken: a 160 dp minimum (the large-font case fails).
+- The two running-session tests wait past empty first frames (`firstFrame`). Glance 1.2.0 `runSession` can read the recomposer as idle before `setContent` when its coroutines run on several threads (the tests collect on `Dispatchers.Default`); `SessionWorker` runs them in order on `Dispatchers.Main`, so a placed widget does not publish the empty root.

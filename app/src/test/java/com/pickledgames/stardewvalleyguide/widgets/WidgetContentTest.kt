@@ -239,7 +239,7 @@ class WidgetContentTest {
         }
         try {
             withTimeout(60.seconds) {
-                assertEquals(listOf("Perfection", "42%"), drawn.receive())
+                assertEquals(listOf("Perfection", "42%"), drawn.firstFrame())
                 store.write(widgetSnapshot(percent = 57))
                 var texts = drawn.receive()
                 while (texts == listOf("Perfection", "42%")) texts = drawn.receive()
@@ -264,7 +264,7 @@ class WidgetContentTest {
         }
         try {
             withTimeout(60.seconds) {
-                assertEquals(locked, drawn.receive())
+                assertEquals(locked, drawn.firstFrame())
                 buyPro()
                 var texts = drawn.receive()
                 while (texts == locked) texts = drawn.receive()
@@ -273,6 +273,17 @@ class WidgetContentTest {
         } finally {
             session.cancel()
         }
+    }
+
+    /**
+     * The first frame that shows anything. Glance's `runSession` starts composing and watching the recomposer in two
+     * coroutines; a collector on a multi-threaded dispatcher, as here, can see the recomposer idle before the content is
+     * set and get the empty root first. A placed widget's session runs on the main thread, in order, so never there.
+     */
+    private suspend fun Channel<List<String>>.firstFrame(): List<String> {
+        var texts = receive()
+        while (texts.isEmpty()) texts = receive()
+        return texts
     }
 
     private fun texts(view: View): List<String> = when (view) {

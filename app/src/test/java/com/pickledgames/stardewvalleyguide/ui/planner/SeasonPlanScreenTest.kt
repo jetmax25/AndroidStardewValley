@@ -284,6 +284,9 @@ class SeasonPlanScreenTest {
         }
         compose.onNodeWithTag(SeasonPlanTags.line(0)).performClick()
         compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertExists()
+        // While its line is there, the question comes back with the restore.
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertExists()
         plan = SeasonPlanState(isLoaded = true)
         restore.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag(SeasonPlanTags.EMPTY).assertExists()
