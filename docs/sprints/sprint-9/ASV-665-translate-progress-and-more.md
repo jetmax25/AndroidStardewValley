@@ -44,11 +44,13 @@ Packages owned (all files, listed in `i18n/migrated`): `skills`, `ui/skills`, `p
 | Overlay keys: the five "… could not be loaded." rows and the Contact footer with "Android version" | iOS has no such rows, and says "iOS version". All `needs_review`. |
 | Equipment summaries and section titles are still built when the catalog loads | The catalog lives in a screen's view model, which ASV-660 clears on a language change. |
 | Identity literals that are also titles (table names, `EquipmentCollection.key`, stat keys) are `id:` allow entries | They feed tags and saved keys and stay English. |
+| "%@ to go" reads the same for one kill left as for many | iOS has one `%@` key for it and no plural. |
+| `Perfection` and `Slingshot` are allowed only by the sweeps that draw those guide names (`progress-names`), and the island badge only by the equipment sweeps (`progress-island`) | As plain entries of `progress.txt` they hid an untranslated screen title, slingshot kind and island word from both checks. |
 | `FeedbackMessage.body`: two line breaks moved into their own literals | The allow file cannot hold a line break; the bytes are the same. |
 
 ## Close-out
 
-**Added:** `l10n/ProgressL10nTest` (11 tests), `i18n/migrated/progress.txt`, `i18n/allow/progress.txt`, `assets/i18n/android/progress.json`.
+**Added:** `l10n/ProgressL10nTest` (16 tests), `i18n/migrated/progress.txt`, `i18n/allow/progress{,-names,-island}.txt`, `assets/i18n/android/progress.json`.
 
 **Runs (local, Robolectric):**
 
@@ -70,9 +72,22 @@ Packages owned (all files, listed in `i18n/migrated`): `skills`, `ui/skills`, `p
 | `monsters` | "Cancel" in Set kills unwrapped | left over `Cancel` |
 | `moreAndItsAlerts` | "Copy Address" unwrapped | left over `Copy Address` |
 | `loadFailedRows` | the Skills failure row unwrapped | timed out waiting for the translated row |
+| `perfection`, `loadFailedRows`, `L10nSourceTest` | the bar title `tr("Perfection")` unwrapped | left over `Perfection`; source: `PerfectionScreen.kt:126` |
+| `perfection`, `L10nSourceTest` | the overall card's `tr("Perfection")` unwrapped | left over `Perfection`; source: `PerfectionScreen.kt:131` |
+| `aSlingshotPage_…`, `L10nSourceTest` | the slingshot kind unwrapped | left over `Slingshot`; source: `EquipmentCatalog.kt:272` |
+| `perfection` | the Shipping list's "Ginger Island" unwrapped | left over `Island` |
+| `skills` (level 10 page) | "Choose %@" unwrapped | the level 10 pass leaves the card's words untranslated |
+| `aComputedAchievement` | the computed note unwrapped | timed out waiting for it |
+| `theAlertForAReportedItem_…` | the Subject line unwrapped | left over `Subject:` |
+| `frenchMoreIsTranslated_…` | "Sound effects" unwrapped | no `Effets sonores` on screen |
+| `japaneseMasteryRow_…` | "%@ of %@ claimed" unwrapped | timed out waiting for `5中0受け取り済み` |
 | `germanKillGoal_…` | the card's spoken label back to English interpolation | timed out waiting for the German label |
 | `aCheckOffInGerman…` | a kill step one larger when the language is not English | rows differ (`intValue` 10 and 11) |
 
 The first `equipmentPages` waited on the entry's name, which the bar draws before the page loads, and passed with "Stats" unwrapped; every detail page now waits for something in its body.
+
+**Positional order:** no German sentence of this group reorders its arguments; the Japanese "%@ of %@ claimed" does and is asserted as drawn.
+
+**After the review:** `testDebugUnitTest` for `l10n` run again; the full validate command is CI's.
 
 **Left open:** overlay rows need review; long German text was not inspected on a device (ASV-673).
