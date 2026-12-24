@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.LuckTier
@@ -55,6 +56,7 @@ import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
@@ -292,13 +294,15 @@ private fun LazyListScope.skullRows(
     item(key = "caveGuide.skull.kit") {
         Column(Modifier.stardewRowInset().padding(bottom = StardewSpace.m)) {
             SkullLuckPicker(model.luckChoices, state.kit.luck, state.luckText, onLuck)
-            state.countRows.forEach { row ->
-                SkullCountRow(
-                    row = row,
-                    onStep = { up -> onStep(row.count, up) },
-                    onOpen = { model.open(row) },
-                    modifier = Modifier.testTag(SkullCavernTags.count(row.count)),
-                )
+            StardewColumnsGrid(inset = 0.dp) {
+                state.countRows.forEach { row ->
+                    SkullCountRow(
+                        row = row,
+                        onStep = { up -> onStep(row.count, up) },
+                        onOpen = { model.open(row) },
+                        modifier = Modifier.testTag(SkullCavernTags.count(row.count)),
+                    )
+                }
             }
         }
     }
@@ -311,15 +315,17 @@ private fun LazyListScope.skullRows(
     item(key = "caveGuide.skull.qi") {
         Column(Modifier.stardewRowInset().padding(bottom = StardewSpace.m)) {
             state.qiEmptyState?.let { empty -> StardewListEmptyState(empty, onClick = { onEmptyState(empty) }) }
-            state.qiRows.forEach { row ->
-                // iOS passes `detail:` (the badge), which is drawn and spoken; the row opens nothing.
-                StardewRow(
-                    title = row.title,
-                    subtitle = row.subtitle,
-                    accessory = StardewRowAccessory.None,
-                    detail = row.badge,
-                    modifier = Modifier.testTag(SkullCavernTags.qi(row.id)),
-                )
+            StardewColumnsGrid(inset = 0.dp) {
+                state.qiRows.forEach { row ->
+                    // iOS passes `detail:` (the badge), which is drawn and spoken; the row opens nothing.
+                    StardewRow(
+                        title = row.title,
+                        subtitle = row.subtitle,
+                        accessory = StardewRowAccessory.None,
+                        detail = row.badge,
+                        modifier = Modifier.testTag(SkullCavernTags.qi(row.id)),
+                    )
+                }
             }
         }
     }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,6 +50,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
@@ -221,7 +221,7 @@ private fun LazyListScope.shoppingSection(
             stickyHeader(key = "cc.shopping.plank.$key") { StardewPlank(StardewPlankForm.Plain(section.title)) }
         }
     }
-    items(section.lines, key = { "cc.shopping.line.$key.${it.id}" }) { line ->
+    stardewColumnItems(section.lines, "cc.shopping.$key", key = { "cc.shopping.line.$key.${it.id}" }) { line, _ ->
         val itemId = line.itemId
         StardewRow(
             title = model.title(line),

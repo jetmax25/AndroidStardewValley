@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellProgressKey
@@ -163,7 +163,7 @@ internal fun FriendshipList(
                 onEmptyState = onEmptyState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                items(state?.rows.orEmpty(), key = { FriendshipMetric.rowTag(it.id) }) { row ->
+                stardewColumnItems(state?.rows.orEmpty(), "friendship", key = { FriendshipMetric.rowTag(it.id) }) { row, _ ->
                     FriendshipRowItem(row, onToggle = { onToggle(row.id) }, onOpen = { onOpen(row) })
                 }
             }

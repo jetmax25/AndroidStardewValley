@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -82,6 +81,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -232,7 +232,7 @@ private fun PrepChecklist(
                 item(key = "caveGuide.prep.purpose.${section.id}") { StardewCenteredRow(purpose, Modifier.stardewRowInset()) }
             }
             // A category can list an item another does; the section id keeps each row's key its own.
-            items(section.rows, key = { "caveGuide.prep.${section.id}.${it.id}" }) { row ->
+            stardewColumnItems(section.rows, "prep.${section.id}", key = { "caveGuide.prep.${section.id}.${it.id}" }) { row, _ ->
                 PrepRow(
                     row = row,
                     sprite = row.itemId?.let { ItemSprite.of(tables.items, it, row.title) },

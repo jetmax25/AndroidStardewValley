@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +42,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
@@ -221,7 +221,7 @@ private fun WalnutTracker(
         }
         state.sections.forEach { section ->
             item(key = "island.plank.${section.id}") { StardewPlank(StardewPlankForm.Plain(section.title)) }
-            items(section.rows, key = { "island.row.${it.id}" }) { row ->
+            stardewColumnItems(section.rows, "island.${section.id}", key = { "island.row.${it.id}" }) { row, _ ->
                 WalnutRowView(
                     row,
                     toggle = { scope.launchEdit { model.toggle(row.id) } },

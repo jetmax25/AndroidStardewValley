@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.notes
 
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRemovableRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -99,7 +99,7 @@ internal fun NotesList(
                 StardewCenteredRow(NotesText.NOTES_NONE_YET, Modifier.testTag(NotesTags.NONE_YET).stardewRowInset())
             }
         }
-        items(state.rows, key = { "notes.note.row.${it.id}" }) { row ->
+        stardewColumnItems(state.rows, "notes", key = { "notes.note.row.${it.id}" }) { row, _ ->
             StardewRemovableRow(
                 actionName = NotesText.DELETE,
                 onRemove = { onDelete(row.id) },

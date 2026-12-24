@@ -69,6 +69,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import com.pickledgames.stardewvalleyguide.testing.WideWindows
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -666,6 +669,27 @@ class VolcanoScreenTest {
         assertTrue(exists(VolcanoTags.floor(10)))
         assertFalse("the list jumped back to the shop", exists(VolcanoTags.shop("bomb")))
     }
+
+    /**
+     * ASV-672: in columns the floors share lines, so the plank's lazy item is not its one-column index; the scroll still
+     * brings the plank to the top of the list.
+     */
+    @Test
+    @Config(qualifiers = WideWindows.TABLET)
+    fun showDwarfShopScrollsToTheShopInColumns() {
+        host(modifier = Modifier.height(300.dp))
+        waitForLoaded()
+        scrollTo(VolcanoTags.floor(5))
+        assertEquals("floors in columns", left(VolcanoTags.floor(1)) != left(VolcanoTags.floor(5)), true)
+        runAction(VolcanoTags.floor(5), "Show Dwarf shop")
+        waitFor("the target was not consumed") { models.single().state.value.scrollTarget == null }
+        compose.waitForIdle()
+        val plank = compose.onNodeWithContentDescription(VolcanoModel.DWARF_SHOP_TITLE).getUnclippedBoundsInRoot()
+        val list = compose.onNodeWithTag(VolcanoTags.LIST).getUnclippedBoundsInRoot()
+        assertTrue("the plank is ${plank.top - list.top} from the top", plank.top - list.top in 0.dp..2.dp)
+    }
+
+    private fun left(tag: String) = compose.onNodeWithTag(tag).getUnclippedBoundsInRoot().left
 
     /** The index the scroll goes to is the plank's: the header, the banner and Forge item, "Floors" and the rows. */
     @Test

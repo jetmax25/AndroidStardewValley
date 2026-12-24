@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -294,6 +295,23 @@ class ScheduleScreenTest {
         assertEquals(listOf(ANY_OTHER_DAY), cards())
     }
 
+    /** ASV-672: on a wide window a card and its "or (game picks)" line are one cell, beside the card before it. */
+    @Test
+    @Config(qualifiers = "w874dp-h2000dp-xhdpi")
+    fun onAWideWindowTheAlternativeStandsBesideTheFirstCard() {
+        farm(FarmContext(season = Season.SUMMER, day = 3))
+        show("Abigail", "Abigail — Schedule, Test Farm", WEDNESDAYS)
+        openSheet()
+        sheetPills(ScheduleScreenModel.RAIN_TITLE).onFirst().performClick()
+        waitForCards { it == listOf(RAIN_1, RAIN_2) }
+        val first = compose.onNodeWithTag(CARD_PREFIX + RAIN_1).getUnclippedBoundsInRoot()
+        val second = compose.onNodeWithTag(CARD_PREFIX + RAIN_2).getUnclippedBoundsInRoot()
+        val line = compose.onNodeWithTag(ScheduleMetric.ALTERNATIVE_TAG).getUnclippedBoundsInRoot()
+        assertTrue("the second card is beside the first", second.left >= first.right)
+        assertEquals("the line heads the second cell", first.top, line.top)
+        assertTrue(line.left == second.left && line.bottom <= second.top)
+    }
+
     // The ticket's cases
 
     /** The filters open on the farm's season and weekday: Fall 3 is a Wednesday, so Fall and Wed are on. */
@@ -474,10 +492,23 @@ class ScheduleScreenTest {
         waitForHeading("Abigail — Schedule, Test Farm")
         waitForCards { it.isNotEmpty() }
         assertTrue(cards().toString(), UNDER_SIX_HEARTS !in cards())
+        // A chosen season is kept across the re-read.
+        val spring = cards()
+        pill("Summer").performClick()
+        waitForCards { it != spring }
+        val summer = cards()
         runBlocking {
             friendship.setHearts(3, "Sebastian")
             friendship.setHearts(3, "Abigail")
         }
+        repeat(30) {
+            compose.waitForIdle()
+            Thread.sleep(10)
+        }
+        pill("Summer").assertIsSelected()
+        assertEquals(summer, cards())
+        // Back on the farm's season, the new hearts pick their variant.
+        pill("Spring").performClick()
         waitForCards { UNDER_SIX_HEARTS in it }
         assertEquals(listOf(UNDER_SIX_HEARTS), cards())
     }

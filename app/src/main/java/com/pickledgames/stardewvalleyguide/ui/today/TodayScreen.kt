@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -31,6 +32,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 
@@ -141,9 +143,13 @@ fun TodayContent(
                     .testTag(TodayTags.SCREEN),
             ) {
                 TodayHeader(state, onNextDay)
-                TodayBirthdays(state, onOpenVillager, onOpenItem, sprite)
-                TodayInSeason(state, onOpenCrops, onOpenFishing, onToggleForageExpanded, onToggleForage, onOpenItem, sprite)
-                sections()
+                // On a wide window the cards stand in two columns, a line at a time in their order (iOS SVG-461).
+                // Each is padded inside its column, so no inset is taken off the width.
+                StardewColumnsGrid(inset = 0.dp, maximum = TodayMetric.COLUMNS) {
+                    TodayBirthdays(state, onOpenVillager, onOpenItem, sprite)
+                    TodayInSeason(state, onOpenCrops, onOpenFishing, onToggleForageExpanded, onToggleForage, onOpenItem, sprite)
+                    sections()
+                }
             }
         }
     }
@@ -171,6 +177,9 @@ private fun TodayHeader(state: TodayUiState, onNextDay: () -> Unit) {
 internal object TodayMetric {
     /** As a row's glass sits in its list. iOS: `TodayMetric.rowInset`. */
     val rowInset = StardewSpace.s
+
+    /** Today's cards stand in at most two columns. iOS: `TodayMetric.columns`. */
+    const val COLUMNS = 2
 }
 
 /** Test tags, as iOS's accessibility identifiers. */

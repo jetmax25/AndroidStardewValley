@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -420,7 +419,7 @@ fun StardewListScreen(
 ) {
     val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
     LaunchedEffect(state) { state.restoreWhenRowsArrive() }
-    LazyColumn(modifier = modifier, state = state.list, contentPadding = contentPadding) {
+    StardewColumnsLazyColumn(state, modifier = modifier, contentPadding = contentPadding) {
         item(key = "stardew.list.header") {
             StardewListHeader(
                 placeholder = placeholder,
@@ -459,15 +458,32 @@ fun StardewListScreen(
  * [restoreWhenRowsArrive] still treats as loading).
  */
 @Stable
-internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
+internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int = index) {
     val list = LazyListState(index, offset)
 
+    /** The list's columns (ASV-672): all one-column items until a [StardewColumnsLazyColumn] counts them. */
+    val columns = StardewColumnsState()
+
     /** The restored position still to settle: null on a new list, and once settled or given up. */
-    var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset) else null)
+    var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset, unit) else null)
         private set
 
+    /**
+     * A saved place: the lazy item and the offset in it, and [unit], the item's place in the one-column list, which
+     * holds when the window has a different number of columns on the way back.
+     */
     @Immutable
-    data class Position(val index: Int, val offset: Int)
+    data class Position(val index: Int, val offset: Int, val unit: Int)
+
+    /** Scrolls to [position] in the layout the list has now; an offset holds only in the same lazy item. */
+    private suspend fun scrollTo(position: Position, itemCount: Int = Int.MAX_VALUE) {
+        val index = columns.lazyIndexOf(position.unit)
+        when {
+            itemCount <= index -> list.scrollToItem(itemCount - 1)
+            index == position.index -> list.scrollToItem(index, position.offset)
+            else -> list.scrollToItem(index)
+        }
+    }
 
     /**
      * Settles [pending] once. A first measure with anything past the header has its rows: the `LazyListState` restored
@@ -481,9 +497,10 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
         if (first <= HEADER_ITEMS) {
             val (scrolling, count) = snapshotFlow { list.isScrollInProgress to list.layoutInfo.totalItemsCount }
                 .first { (scrolling, count) -> scrolling || count > first }
-            if (!scrolling) {
-                if (count > target.index) list.scrollToItem(target.index, target.offset) else list.scrollToItem(count - 1)
-            }
+            if (!scrolling) scrollTo(target, count)
+        } else if (!list.isScrollInProgress && columns.lazyIndexOf(target.unit) != target.index) {
+            // Saved with another number of columns: the list restored its item index, which is another row now.
+            scrollTo(target)
         }
         pending = null
     }
@@ -495,7 +512,8 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
     suspend fun restoreOnceReady(ready: () -> Boolean) {
         val target = pending ?: return
         val (scrolling, _) = snapshotFlow { list.isScrollInProgress to ready() }.first { (scrolling, done) -> scrolling || done }
-        if (!scrolling) list.scrollToItem(target.index, target.offset)
+        // No wait for a frame: applying the rows' change recounts the list's items before this resumes.
+        if (!scrolling) scrollTo(target)
         pending = null
     }
 
@@ -506,10 +524,14 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
         val Saver: Saver<StardewListScrollState, *> = listSaver<StardewListScrollState, Int>(
             save = { state ->
                 val held = state.pending
-                if (held != null) listOf(held.index, held.offset)
-                else listOf(state.list.firstVisibleItemIndex, state.list.firstVisibleItemScrollOffset)
+                if (held != null) {
+                    listOf(held.index, held.offset, held.unit)
+                } else {
+                    val index = state.list.firstVisibleItemIndex
+                    listOf(index, state.list.firstVisibleItemScrollOffset, state.columns.unitOf(index))
+                }
             },
-            restore = { StardewListScrollState(it[0], it[1]) },
+            restore = { StardewListScrollState(it[0], it[1], it[2]) },
         )
     }
 }

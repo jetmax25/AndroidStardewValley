@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -88,6 +87,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CoroutineScope
@@ -242,7 +242,7 @@ private fun KillGoalsRows(
         onEmptyState = { model.resolve(it) },
         modifier = modifier,
     ) {
-        items(state.rows, key = { KillGoalsTags.goal(it.id) }) { row ->
+        stardewColumnItems(state.rows, "killGoals", key = { KillGoalsTags.goal(it.id) }) { row, _ ->
             KillGoalCard(
                 row = row,
                 onToggle = { scope.launchEdit { model.toggleClaimed(row.id) } },

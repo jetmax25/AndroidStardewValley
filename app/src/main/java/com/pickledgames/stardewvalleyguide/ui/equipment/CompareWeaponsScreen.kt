@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -38,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 
@@ -155,7 +155,7 @@ private fun CompareWeapons(
                     Modifier.stardewRowInset().padding(bottom = StardewSpace.m),
                 )
             }
-            items(state.candidates, key = { "compare.pick.${it.id}" }) { candidate ->
+            stardewColumnItems(state.candidates, "compare", key = { "compare.pick.${it.id}" }) { candidate, _ ->
                 StardewRow(
                     title = candidate.name,
                     subtitle = candidate.summary,

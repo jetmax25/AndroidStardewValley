@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -402,6 +403,8 @@ class DetailColumnTest {
         back()
         assertEquals(first, column(villagers))
 
+        // The page under it loads again off the main thread.
+        scrollColumnTo(hasContentDescription("Schedule"))
         compose.onNode(schedule).performClick()
         compose.waitForIdle()
         tapTile(tileNames()[1])
@@ -935,6 +938,43 @@ class DetailColumnTest {
         run { toggle.action() }
         runCatching { compose.waitUntil(TIMEOUT) { states(pageRow) != pageAfter } }
         assertNotEquals("the page beside follows", pageAfter, states(pageRow))
+    }
+
+    /** ASV-672: the list beside goes from two columns to one and back, with the row at its top still there. */
+    @Test
+    fun aDetailBesideATwoColumnListKeepsItsTopRow() {
+        farm()
+        showShell()
+        tapRow(ShellTab.Checklists)
+        push(CommunityCenterRoutes.hub)
+        val row = hasTestTag(CommunityCenterListMetric.ROW_TAG) and inContent
+        waitFor(row)
+        val list = hasScrollToIndexAction() and inContent
+        compose.onNode(list).performScrollToIndex(12)
+        compose.waitForIdle()
+        fun listTop() = compose.onNode(list).getBoundsInRoot().top.value
+        fun name(node: SemanticsNode) = node.config[SemanticsProperties.ContentDescription].first()
+        fun top(node: SemanticsNode) = node.positionInRoot.y
+        fun shown() = nodes(row).filter { it.boundsInRoot.height > 0 }
+        val density = context.resources.displayMetrics.density
+        val first = shown().filter { top(it) >= listTop() * density }.minWith(compareBy({ top(it) }, { it.positionInRoot.x }))
+        val name = name(first)
+        val before = top(first)
+        fun beside() = shown().count { kotlin.math.abs(top(it) - top(shown().first { n -> name(n) == name })) < 1f }
+        assertEquals("two columns", 2, beside())
+        fun assertStill(step: String) {
+            compose.waitForIdle()
+            val now = top(shown().first { name(it) == name })
+            assertEquals("$step: $name stays at the top", before, now, 8 * density)
+        }
+
+        compose.onNode(row and hasContentDescription(name)).performClick()
+        waitFor(hasTestTag(BundleScreenMetric.ROW_TAG) and inColumn)
+        assertStill("opened")
+        assertEquals("one column", 1, beside())
+        tapClose()
+        assertStill("closed")
+        assertEquals("two columns again", 2, beside())
     }
 
     // Dwell

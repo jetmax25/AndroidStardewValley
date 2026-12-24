@@ -108,6 +108,12 @@ Open points:
 - For ASV-672 (wide list columns): opening a detail narrows the list live, from 2 columns to 1.
 - Deep links: no Android link names a detail, so iOS's detail-link cases have nothing to port.
 
+### Review round 2 and the last merge
+
+Files outside the Files line, beyond those in the Decisions table: `ui/today/TodayScreen.kt`, and the tests
+`TodayChangesTest`, `TodayViewModelTest`, `TodayRouteTest` and `ScheduleScreenTest`. ASV-672's columns: a detail opening
+beside a two-column list narrows it to one and the top row stays (`aDetailBesideATwoColumnListKeepsItsTopRow`).
+
 ### Review round 1
 
 Stale lists beside a detail: Today, the goal planner and the schedule read once; every other list reads Room flows. All

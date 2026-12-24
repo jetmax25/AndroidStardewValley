@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -39,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -139,7 +139,7 @@ internal fun MachineList(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 if (shown == null) return@StardewListScreen
-                items(shown.rows, key = { "artisan.machines.${it.id}" }) { row ->
+                stardewColumnItems(shown.rows, "artisan.machines", key = { "artisan.machines.${it.id}" }) { row, _ ->
                     StardewRow(
                         title = row.name,
                         subtitle = row.subtitle,

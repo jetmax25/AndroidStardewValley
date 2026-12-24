@@ -94,5 +94,8 @@ class TodayChangesTest {
 
         move(Lifecycle.State.RESUMED)
         assertTrue("shown again", loads > before)
+        before = loads
+        write()
+        assertEquals("and follows writes again", before + 1, loads)
     }
 }

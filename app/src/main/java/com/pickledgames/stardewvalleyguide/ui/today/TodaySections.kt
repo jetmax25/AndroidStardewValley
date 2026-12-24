@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import com.pickledgames.stardewvalleyguide.today.TodayGoalItem
 import com.pickledgames.stardewvalleyguide.today.TodaySection
 import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
@@ -78,7 +80,12 @@ internal fun TodaySections(
 ) {
     val snapshot = state.snapshot ?: return
     snapshot.sections.filter { it.kind != TodaySectionKind.BIRTHDAYS }.forEach { section ->
-        Column(Modifier.padding(top = StardewSpace.m).testTag(TodayTags.section(section.kind))) {
+        Column(
+            Modifier
+                .padding(top = StardewSpace.m)
+                .testTag(TodayTags.section(section.kind))
+                .semantics { isTraversalGroup = true },
+        ) {
             StardewPlank(StardewPlankForm.Plain(TodayStrings.title(section.kind)))
             Column(Modifier.padding(horizontal = TodayMetric.rowInset).padding(bottom = StardewSpace.m)) {
                 SectionRows(section, state, actions, sprite)
