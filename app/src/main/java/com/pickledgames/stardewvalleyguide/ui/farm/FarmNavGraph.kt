@@ -6,9 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -29,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.planner.PlannerRoutes
 import com.pickledgames.stardewvalleyguide.ui.planner.plannerDestinations
 import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
 import com.pickledgames.stardewvalleyguide.ui.saveimport.saveImportDestinations
-import com.pickledgames.stardewvalleyguide.ui.shell.ComingSoonScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellHubs
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
@@ -44,8 +41,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Today, search and an item's domain button. The shell (`ui/shell/`) asks [farmHubRowRoute] where a Farm hub row goes
  * and calls [farmDestinations] in every tab's graph; after this ticket no Farm-feature ticket edits the shell for a
  * route. Each feature's routes live in its own file (`ui/farm/FarmRoutes.kt`, `ui/saveimport/`, `ui/crops/`,
- * `ui/machines/`, `ui/animals/`, `ui/buildings/`, `ui/notes/`, `ui/planner/`), so the features build in parallel; until its screen
- * ticket lands, each route shows the shell's Coming soon screen naming its hub row ([farmPlaceholder]).
+ * `ui/machines/`, `ui/animals/`, `ui/buildings/`, `ui/notes/`, `ui/planner/`), so the features build in parallel.
  */
 
 /**
@@ -164,16 +160,4 @@ fun NavGraphBuilder.farmDestinations(tab: ShellTab, deps: FarmDependenciesProvid
     buildingsDestinations(tab, deps)
     notesDestinations(tab, deps)
     plannerDestinations(tab, deps)
-}
-
-/**
- * Registers [pattern] as Coming soon naming [row]'s hub title: a Farm feature's route until its screen ticket puts the
- * screen there (each route file then replaces its own calls).
- */
-internal fun NavGraphBuilder.farmPlaceholder(
-    pattern: String,
-    row: FarmHubRoute,
-    arguments: List<NamedNavArgument> = emptyList(),
-) {
-    composable(pattern, arguments = arguments) { ComingSoonScreen(feature = row.title) }
 }

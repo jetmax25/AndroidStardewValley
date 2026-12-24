@@ -312,7 +312,8 @@ private fun ToolMenu(tool: CoverageTool, onSelect: (CoverageTool) -> Unit, modif
         StardewMenuButton(
             title = "${LayoutText.TOOL_TITLE}: $name",
             options = CoverageTool.values().map { StardewMenuOption(it.kind, LayoutText.name(it), isChosen = it == tool) },
-            value = name,
+            // The title says the value, so TalkBack gets no state as well.
+            value = null,
             onChoose = { kind -> CoverageTool.ofKind(kind)?.let(onSelect) },
             modifier = Modifier.fillMaxWidth().testTag(FarmLayoutTags.TOOL),
         )

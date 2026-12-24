@@ -54,3 +54,11 @@ In `…/ui/planner/`, shell only (D11):
 - Each guard broken once and its test failed: Pro gate removed (free player locked); gate on the model's state (Pro player while loading); opener not cleared (A22 case); `scope.launch` for commit (Back during a held write); `remember` for the sheet (restoration); no farm key (both farm-switch cases); Remove action asking (tap/action case); stale stepper (quick taps); layout row unwired (root push); root unwired (hub row); Season Plan unwired (commit case and 12 more); `floor` rounding (rounding case); same farm not updating today (new-day case); no `!hasLoaded` branch (failed first load).
 - Not run locally: the full validate command (CI runs it).
 - Follow-up: the Goal Planner's year stepper can lose a step on quick taps, as iOS.
+
+Close-out fixes from the reviews (each new test seen failing with its guard broken):
+
+- A "Remove …?" restored over a plan without its line (process death) is dropped, so the next line added is not asked about. `aQuestionRestoredOverAnEmptyPlanIsNotAskedOfTheNextLine`; broken: the drop removed. The same test first restores with the line still there and sees the question again; broken: `remember` in place of `rememberSaveable`.
+- TalkBack reads "Double-tap to ask to remove this planting". `theSeasonPlanDrawsEveryPartAndEachLineIsOneStop`; broken: the old label.
+- The plan's menus name their value in the title only, not also as a state. `eachMenuSaysItsValueOnce`; broken: the state back.
+- `backDuringAHeldCommitStillWritesEverything` asserts six plantings after the writes settle; broken: every draft written twice.
+- `aSeasonWithNoCropsSaysSoInPlaceOfAddPlanting` (drawn from a state: every shipped season has crops) and `aLineHarvestedAfterTheSeasonDrawsTheLaterSeasonNote`; broken: the row's words emptied, the note's tag removed.

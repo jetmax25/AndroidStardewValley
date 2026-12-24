@@ -141,9 +141,10 @@ internal fun PlanMenu(
 ) {
     StardewCard {
         StardewMenuButton(
+            // The title says the value, so TalkBack gets no state as well: it would say the value twice.
             title = "$title: $value",
             options = options,
-            value = value,
+            value = null,
             onChoose = onChoose,
             modifier = modifier.fillMaxWidth(),
         )

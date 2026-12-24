@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -173,7 +174,7 @@ internal class SeasonPlanActions(
 
 /** The plan with its sheet and its question. */
 @Composable
-private fun SeasonPlanBody(state: SeasonPlanState, fertilizers: List<GrowthModifierRow>, actions: SeasonPlanActions) {
+internal fun SeasonPlanBody(state: SeasonPlanState, fertilizers: List<GrowthModifierRow>, actions: SeasonPlanActions) {
     var editorOpen by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf<Int?>(null) }
     SeasonPlanContent(state, actions, onAddPlanting = { editorOpen = true }, onAskRemove = { removing = it })
@@ -191,7 +192,10 @@ private fun SeasonPlanBody(state: SeasonPlanState, fertilizers: List<GrowthModif
             ),
         )
     }
-    state.rows.firstOrNull { it.index == removing }?.let { row ->
+    val asked = state.rows.firstOrNull { it.index == removing }
+    // A question restored over a plan that lost its line (process death) is dropped, so a later line is not asked about.
+    if (asked == null && removing != null) SideEffect { removing = null }
+    asked?.let { row ->
         RemovePlantingDialog(
             title = SeasonPlanStrings.removeQuestion(row.title),
             onRemove = {
@@ -323,7 +327,7 @@ private fun RemovePlantingDialog(title: String, onRemove: () -> Unit, onCancel: 
 
 /** The screen's app-written words that [PlanText] does not hold. */
 internal object SeasonPlanStrings {
-    const val ASKS_TO_REMOVE = "Asks to remove this planting"
+    const val ASKS_TO_REMOVE = "ask to remove this planting"
 
     fun seasonValue(season: Season, year: Int): String = "${PlanText.season(season)}, Year $year"
 
