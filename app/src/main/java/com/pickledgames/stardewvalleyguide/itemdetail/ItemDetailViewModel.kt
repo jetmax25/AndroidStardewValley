@@ -369,7 +369,7 @@ class ItemDetailViewModel(
         /** An id holding this is designed to change (sprint-6 R12): it never gets "Add to to-do". */
         private const val UNSOURCED = "UNSOURCED"
 
-        private val NEEDED_FOR_KINDS = listOf(
+        private val NEEDED_FOR_KINDS get() = listOf(
             ItemUse.Kind.BUNDLE to ItemDetailStrings.BUNDLES,
             ItemUse.Kind.RECIPE to ItemDetailStrings.RECIPES,
             ItemUse.Kind.QUEST to ItemDetailStrings.QUESTS,

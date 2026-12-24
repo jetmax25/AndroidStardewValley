@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.shops.ShopTime
 import com.pickledgames.stardewvalleyguide.shops.ShopsListModel
 import com.pickledgames.stardewvalleyguide.shops.ShopsListState
@@ -54,10 +55,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 /** The Shops screens' words (iOS `ShopsFeatureFactory.title`, `cartItemsTitle`). */
 object ShopsStrings {
     /** The list's bar title, equal to the Explore hub row's title. */
-    const val TITLE: String = "Shops"
+    val TITLE: String get() = tr("Shops")
 
     /** The cart's bundle items page's bar title. */
-    const val CART_ITEMS_TITLE: String = "Cart bundle items"
+    val CART_ITEMS_TITLE: String get() = tr("Cart bundle items")
 }
 
 /** The Shops list's test tags (iOS accessibility identifiers). */

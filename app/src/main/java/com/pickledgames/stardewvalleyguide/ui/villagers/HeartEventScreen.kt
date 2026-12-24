@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
@@ -219,12 +220,12 @@ object HeartEventMetric {
 
 /** The words the event page says. English only until the languages ticket (S9, decision D9). */
 object HeartEventStrings {
-    const val TRIGGER: String = "Trigger"
-    const val DESCRIPTION: String = "Description"
-    const val OPTION: String = "Option"
-    const val FRIENDSHIP: String = "Friendship"
-    const val MARK_SEEN: String = "Mark Seen"
-    const val MARK_NOT_SEEN: String = "Mark Not Seen"
+    val TRIGGER: String get() = tr("Trigger")
+    val DESCRIPTION: String get() = tr("Description")
+    val OPTION: String get() = tr("Option")
+    val FRIENDSHIP: String get() = tr("Friendship")
+    val MARK_SEEN: String get() = tr("Mark Seen")
+    val MARK_NOT_SEEN: String get() = tr("Mark Not Seen")
 
     /** The bar: "Abigail — 4♥" (iOS `title`). */
     fun title(event: HeartEventRow): String = "${event.villagerName} — ${event.hearts}♥"

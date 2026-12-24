@@ -33,6 +33,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -431,11 +433,11 @@ internal object VillagerDetailGifts {
 
     /** A reaction's pill words (iOS `VillagerGiftReaction.pillTitle`). */
     fun pillTitle(reaction: Reaction): String = when (reaction) {
-        Reaction.LOVE -> "Loves"
-        Reaction.LIKE -> "Likes"
-        Reaction.NEUTRAL -> "Neutral"
-        Reaction.DISLIKE -> "Dislikes"
-        Reaction.HATE -> "Hates"
+        Reaction.LOVE -> tr("Loves")
+        Reaction.LIKE -> tr("Likes")
+        Reaction.NEUTRAL -> tr("Neutral")
+        Reaction.DISLIKE -> tr("Dislikes")
+        Reaction.HATE -> tr("Hates")
     }
 
     /** The reaction a pill's words stand for; null for "All". */
@@ -463,27 +465,27 @@ object VillagerDetailMetric {
 
 /** The words the page says. English only until the languages ticket (S9, decision D9). */
 object VillagerDetailStrings {
-    const val SCHEDULE: String = "Schedule"
+    val SCHEDULE: String get() = tr("Schedule")
 
     /** GUIDELINES' placeholder (iOS SVG-496). */
-    const val SEARCH_PLACEHOLDER: String = "Search gifts"
+    val SEARCH_PLACEHOLDER: String get() = tr("Search gifts")
 
     /** The pill row's name (iOS `pillSections`' section title). */
-    const val GIFTS: String = "Gifts"
+    val GIFTS: String get() = tr("Gifts")
 
-    const val ALL: String = "All"
+    val ALL: String get() = trc("VillagersFeature", "All")
 
     /** The header badge's label for a marriage candidate (iOS `VillagerDetailViewController`). */
-    const val CAN_BE_MARRIED: String = "Can be married"
+    val CAN_BE_MARRIED: String get() = tr("Can be married")
 
     /** The tile menu's entry (iOS `GiftTiles.gaveGiftTitle`). */
-    const val GAVE_GIFT_TODAY: String = "Gave as gift today"
+    val GAVE_GIFT_TODAY: String get() = tr("Gave as gift today")
 
     /** "Events (5)". */
-    fun events(count: Int): String = "Events ($count)"
+    fun events(count: Int): String = tr("Events (%@)", count)
 
     /** The page of a name `Villagers.json` does not have. */
-    fun notFound(name: String): String = "No villager named $name"
+    fun notFound(name: String): String = tr("No villager named %@", name)
 
     /** The bar Report's context (iOS `VillagerDetailViewController.reportContext`). */
     fun reportContext(name: String): String = "Villager: $name"

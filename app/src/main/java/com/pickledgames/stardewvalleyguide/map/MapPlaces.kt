@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
 import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
@@ -131,7 +132,7 @@ class MapPlaces(
 
     companion object {
         /** The words of the villager page's link: the time the place is resolved at (iOS `villagerMapLinkTitle`). */
-        val VILLAGER_MAP_LINK_TITLE: String = "Show on map (" + ScheduleTime.display(MapTime.DEFAULT) + ")"
+        val VILLAGER_MAP_LINK_TITLE: String get() = tr("Show on map (%@)", ScheduleTime.display(MapTime.DEFAULT))
 
         private const val TAG = "MapPlaces"
 

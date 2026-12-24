@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `AppShell`, `CoreUI`, `TodayFeature`, `SearchFeature`
@@ -26,11 +26,11 @@ Packages owned (all files, listed in `i18n/migrated`): `ui/shell`, `ui/search`, 
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/shell.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
-- [ ] `ShellL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
-- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
-- [ ] Test: with `de`, the tabs read "Heute", "Dorfbewohner", "Checklisten", "Farm", "Erkunden", and a hub row still opens its route.
-- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [x] `i18n/migrated/shell.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [x] `ShellL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [x] Test: with `de`, the tabs read "Heute", "Dorfbewohner", "Checklisten", "Farm", "Erkunden", and a hub row still opens its route.
+- [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -38,7 +38,50 @@ Packages owned (all files, listed in `i18n/migrated`): `ui/shell`, `ui/search`, 
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+| A search entry keeps its English title, subtitle and keywords and carries `DrawnText` (key and arguments), translated at draw | Matching and routing stay English, as on iOS |
+| Today's season and the clock's AM/PM stay English | iOS does the same (`TodayViewModel.swift:218`, `:182`) |
+| `Quarry Mine` and `Mutant Bug Lair` stay English | iOS does the same (`MonsterText.swift:17-18`) |
+| Two new overlay strings (`i18n/android/shell.json`), `needs_review` | iOS has neither |
+| No German screenshots | English goldens are unchanged; language goldens are ASV-669 |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+### Commands and results (local, on this Mac)
+
+| Command | Result |
+|---|---|
+| `verifyRoborazziDebug --tests` `*.l10n.*`, `*.search.*`, `*.today.*`, `*.widgets.*`, `*.reminders.*`, `*.ui.{shell,search,today,design,shops,explore,quests,checklists,villagers,farm}.*` | BUILD SUCCESSFUL; no golden changed |
+| `assembleDebug lintDebug testDebugUnitTest --tests '*.l10n.*'` | BUILD SUCCESSFUL |
+| `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check` | all pass |
+
+The full validate command was not run locally (the Mac is shared and loaded); CI runs it.
+
+### Tests added
+
+`l10n/ShellL10nTest` (11). No existing test changed.
+
+### Tests proven to fail
+
+Each was broken once, then restored.
+
+| Removed or broken | Failed |
+|---|---|
+| `tr` on Today's "Crops" title | `todayWithEverySection`, `todayBirthdaysAndPlaceholders` |
+| `trc` on the tab titles | `tabStripAndHubs`, `aHubWithItsSearchUp`, `germanTabs_andAHubRowStillOpensItsRoute` |
+| `trc` on a hub group | `tabStripAndHubs` |
+| `trc` in Coming soon | `comingSoon` |
+| `tr` on search's Cancel | `aHubWithItsSearchUp` |
+| `tr` on the field's Clear | `searchMessagesAndField` |
+| A result row drawing the English subtitle | `searchResultsOfEveryKind` |
+| `tr` on "Today could not be loaded." | `todayBirthdaysAndPlaceholders` |
+| `trn` on days left | `todayWithEverySection`, `germanPluralsAndPositions` |
+| A goal row storing a translated kind | `checkOffsMadeInGermanWriteTheSameRowsAsInEnglish` |
+| A translated search keyword | `anEnglishQueryFindsItsRowsInGerman_andOpensOne` |
+| A hub row that opens nothing | `germanTabs_andAHubRowStillOpensItsRoute` |
+
+### Left
+
+- ASV-663: `ui/quests/QuestsRoutes.kt:101` passes `QuestsScreenStrings.TITLE` to `ComingSoonScreen`, which expects English; `SecretNoteSearchRow.title` is English and also drawn by the secret notes screens.
+- ASV-665: `MonsterSearchProvider.AREAS` is now `L(…)`; the monsters screens translate it at draw.
+- ASV-668: goal item titles and groups (`goals` package); `reminders/ReminderPlanner.kt:154-155` puts the now translated stock label in an English sentence; `widgets/WidgetSnapshot.kt:77` and `widgets/WidgetRefresher.kt:90` store translated text in widget state.
+- ASV-673 / ASV-669: guide-data words that are also catalog keys ("Known from the start", skill names) are drawn in English in search rows.
