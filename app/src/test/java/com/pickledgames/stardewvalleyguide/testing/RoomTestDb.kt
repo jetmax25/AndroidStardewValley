@@ -112,6 +112,7 @@ class RoomTestDb(
     private val lockWaitMillis: Long = LOCK_WAIT_MILLIS,
     private val drainTimeoutMillis: Long = DRAIN_TIMEOUT_MILLIS,
     private val joinTimeoutMillis: Long = JOIN_TIMEOUT_MILLIS,
+    private val extraLocks: () -> List<ProcessLock> = { emptyList() },
 ) : TestRule {
 
     private val roomThread: ExecutorService = Executors.newSingleThreadExecutor { task ->
@@ -215,7 +216,7 @@ class RoomTestDb(
         var held = emptyList<ProcessLock>()
         try {
             val (keys, unread) = readKeys()
-            val locks = if (keys != null) {
+            val locks = extraLocks() + if (keys != null) {
                 processLocks(keys.first, keys.second)
             } else {
                 problems += "the lock check could not read the farm and player ids: $unread; every locked map entry is checked instead"
@@ -428,13 +429,16 @@ class RoomTestDb(
         /** The villager page's editor lock map's name in a failure (`FriendshipEditorEdits.editLockFor(1, "Abigail")`). */
         private const val EDITOR_LOCK = "FriendshipEditorEdits.editLockFor"
 
-        /** [owner]'s static lock maps (a companion's `private val locks` compiles to a static field of the class). */
-        private fun lockMaps(owner: Class<*>): List<ConcurrentHashMap<Any, Mutex>> = owner.declaredFields
-            .filter { Modifier.isStatic(it.modifiers) && ConcurrentHashMap::class.java.isAssignableFrom(it.type) }
-            .map { field ->
+        /**
+         * [owner]'s static lock maps (a companion's `private val locks` compiles to a static field of the class),
+         * declared as a `ConcurrentHashMap` or as any map type over one.
+         */
+        private fun lockMaps(owner: Class<*>): List<MutableMap<Any, Mutex>> = owner.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) && Map::class.java.isAssignableFrom(it.type) }
+            .mapNotNull { field ->
                 field.isAccessible = true
                 @Suppress("UNCHECKED_CAST")
-                field.get(null) as ConcurrentHashMap<Any, Mutex>
+                field.get(null) as? MutableMap<Any, Mutex>
             }
 
         /**
@@ -453,7 +457,7 @@ class RoomTestDb(
                 }
 
         /** A lock of [owner]'s static lock map under [mapKey]; its key reads as the `lockFor` arguments (`1, "todo"`). */
-        private fun mapLock(name: String, owner: Class<*>, mapKey: Any, mutex: Mutex): ProcessLock {
+        internal fun mapLock(name: String, owner: Class<*>, mapKey: Any, mutex: Mutex): ProcessLock {
             val key = when (mapKey) {
                 is Pair<*, *> -> "${mapKey.first}, \"${mapKey.second}\""
                 else -> mapKey.toString()

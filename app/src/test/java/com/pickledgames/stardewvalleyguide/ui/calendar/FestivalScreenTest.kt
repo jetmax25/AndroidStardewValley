@@ -25,6 +25,7 @@ import androidx.test.espresso.Espresso
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -1125,15 +1126,25 @@ class FestivalScreenTest {
         listRow("egg-festival").performClick()
         val egg = detailModel(ShellTab.Explore, "egg-festival")
         compose.onNodeWithTag(FestivalDetailMetric.TIPS_TAG).performScrollTo()
-        fun scrolled() = compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+        fun page() = compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).fetchSemanticsNode()
+        fun scrolled() = page().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        // For a failure: CI has lost this scroll now and then, so say where the page is, not only that it moved.
+        fun where(): String = page().let { node ->
+            val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
+            "at ${range.value()} of ${range.maxValue()}, ${node.size.height} px high, from ${node.boundsInRoot.top}"
+        }
         val offset = scrolled()
+        val before = where()
         assertTrue("the page did not scroll", offset > 0f)
         tab(ShellTab.Farm).performClick()
         tab(ShellTab.Explore).performClick()
         assertEquals("tab/Explore/festival/egg-festival", route())
         assertTrue("a tab switch built another page", detailModel(ShellTab.Explore, "egg-festival") === egg)
-        waitFor("a tab switch lost the page's scroll") { scrolled() == offset }
+        try {
+            compose.waitUntil(TIMEOUT) { scrolled() == offset }
+        } catch (e: ComposeTimeoutException) {
+            fail("a tab switch lost the page's scroll: was $before, now ${where()}")
+        }
         assertTrue(compose.onNodeWithTag(FestivalDetailMetric.TIPS_TAG).isDisplayed())
 
         back()
@@ -1187,9 +1198,15 @@ class FestivalScreenTest {
         }
         pump("the first page did not load") { exists(FestivalDetailMetric.ROOT_TAG) }
         compose.onNodeWithTag(FestivalDetailMetric.TIPS_TAG).performScrollTo()
-        fun scrolled() = compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).fetchSemanticsNode()
-            .config[SemanticsProperties.VerticalScrollAxisRange].value()
+        fun page() = compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).fetchSemanticsNode()
+        fun scrolled() = page().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        // For a failure: CI has lost this scroll now and then, so say where the page is, not only that it moved.
+        fun where(): String = page().let { node ->
+            val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
+            "at ${range.value()} of ${range.maxValue()}, ${node.size.height} px high, from ${node.boundsInRoot.top}"
+        }
         val offset = scrolled()
+        val before = where()
         assertTrue("the page did not scroll", offset > 0f)
         val first = holderPage(owners.first)
         owners.next()

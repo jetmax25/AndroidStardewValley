@@ -476,7 +476,7 @@ class ScheduleScreenTest {
     @Test
     fun aSeenHeartEvent_picksItsVariant() {
         val farmId = farm(FarmContext(season = Season.SPRING, day = 7))
-        runBlocking { HeartEventProgress(store, farmId) { ProgressScope.HOST }.setSeen(155, true) }
+        runBlocking { HeartEventProgress(store, farmId, ProgressScope.HOST) { ProgressScope.HOST }.setSeen(155, true) }
         show("Alex", "Alex — Schedule, Test Farm", "alex-sundays-after-alex-s-14-heart-event")
         assertTrue(cards().toString(), "alex-sundays-after-alex-s-14-heart-event" in cards())
     }

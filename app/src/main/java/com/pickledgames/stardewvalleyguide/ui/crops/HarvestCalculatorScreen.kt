@@ -560,8 +560,8 @@ private fun stepped(value: Int, up: Boolean, range: IntRange): Int = (value + if
 
 /**
  * iOS `CropMenuPicker` as Farm Settings draws its menus: a [StardewMenuButton] "Season: Spring" whose drop-down lists
- * [choices] with the [chosen] one checked; picking one calls [onChoose]. One TalkBack stop, a button with the chosen
- * choice as its state.
+ * [choices] with the [chosen] one checked; picking one calls [onChoose]. One TalkBack stop, a button named by its
+ * title.
  */
 @Composable
 private fun <T> CalculatorMenu(
@@ -577,7 +577,8 @@ private fun <T> CalculatorMenu(
         options = choices.mapIndexed { index, (choice, choiceTitle) ->
             StardewMenuOption(index.toString(), choiceTitle, isChosen = choice == chosen)
         },
-        value = value,
+        // The title says the value, so TalkBack gets no state as well.
+        value = null,
         onChoose = { id -> id.toIntOrNull()?.let { choices.getOrNull(it) }?.let { onChoose(it.first) } },
         modifier = Modifier.fillMaxWidth().testTag(tag),
     )

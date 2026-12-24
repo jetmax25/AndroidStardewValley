@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -172,6 +173,9 @@ private class VillagerDetailContent(
     }
 }
 
+/** "Show on map" once asked: [link] null draws no row. */
+private class MapAnswer(val link: VillagerMapLink?)
+
 /** The store's current farm once it has emitted: [farm] null is "no farm yet", which still has a bar line. */
 private class FarmState(val farm: StoredFarm?)
 
@@ -226,11 +230,12 @@ private fun VillagerDetailBody(
     }
     // ASV-524 (iOS `VillagerDetailViewController.swift:109-117`): "Show on map", asked once per villager and farm id
     // (A13) once the farm is read; nothing is drawn while it loads, or when the hook or its answer is null.
-    val mapLink by produceState<VillagerMapLink?>(null, deps.showOnMap, row.id, key != null, key?.farmId) {
+    val mapAnswer by produceState<MapAnswer?>(null, deps.showOnMap, row.id, key != null, key?.farmId) {
         value = null
         val hook = deps.showOnMap
-        if (hook != null && key != null) value = hook(row.id)
+        if (hook == null || key != null) value = MapAnswer(if (key != null) hook?.invoke(row.id) else null)
     }
+    val mapLink = mapAnswer?.link
 
     // Not before the farm and viewed player are read (key null): a card drawn then would say "not set" for a frame.
     val showsRelationship = key != null && (progress != null || relationship.marriage != null)
@@ -264,9 +269,14 @@ private fun VillagerDetailBody(
     val isPartner = spouse == row.id
     val events = villager.heartEventCount - if (isPartner) 0 else villager.spouseOnlyEventCount
 
+    // ASV-693: the map row and the relationship cards are inserted above the gifts after the page is drawn, so a restored
+    // scroll is applied once they are there.
+    val scroll = rememberLateRowsScrollState(
+        ready = key != null && mapAnswer != null && (!showsRelationship || relationshipState != null),
+    )
     BoxWithConstraints(modifier) {
         val columns = rememberStardewTileColumns(measure, maxWidth)
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = StardewSpace.xl)) {
+        LazyColumn(Modifier.fillMaxSize(), state = scroll.list, contentPadding = PaddingValues(bottom = StardewSpace.xl)) {
             item(key = "villager.header") {
                 // ASV-410: a pack villager (no portrait art) draws its initials avatar in the frame.
                 ProvideVillagerArt(villagerArt) {

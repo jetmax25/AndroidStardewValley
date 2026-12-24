@@ -73,6 +73,12 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // A CI failure's log then holds the assertion's words, not only its line (BACKLOG 18.2.10).
+            all {
+                testLogging {
+                    exceptionFormat "full"
+                }
+            }
         }
     }
 

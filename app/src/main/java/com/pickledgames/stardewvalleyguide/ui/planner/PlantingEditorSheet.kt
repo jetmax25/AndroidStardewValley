@@ -93,6 +93,7 @@ internal fun PlantingEditorContent(
                 actions.update { it.copy(count = (it.count + if (up) 1 else -1).coerceIn(1, SeasonPlanModel.MAX_COUNT)) }
             },
             modifier = Modifier.testTag(SeasonPlanTags.COUNT),
+            repeats = true,
         )
         val day = "${PlanText.season(state.season)} ${draft.plantDay}"
         StardewStepperCard(
@@ -107,6 +108,7 @@ internal fun PlantingEditorContent(
                 }
             },
             modifier = Modifier.testTag(SeasonPlanTags.DAY),
+            repeats = true,
         )
         PlanMenu(
             title = PlanText.FERTILIZER_TITLE,

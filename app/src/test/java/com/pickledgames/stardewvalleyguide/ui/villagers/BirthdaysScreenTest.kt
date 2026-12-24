@@ -1,5 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import kotlinx.coroutines.CompletableDeferred
+import org.junit.Assert.assertTrue
+import androidx.compose.runtime.produceState
+import com.pickledgames.stardewvalleyguide.villagers.BirthdaysModel
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -140,6 +148,41 @@ class BirthdaysScreenTest {
     private fun noMatchesRow() = compose.onNodeWithText(StardewComponentStrings.NO_MATCHES)
 
     private val isButton = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
+    /** ASV-693 E2: a restore draws the header alone until the birthdays are read again; the scroll comes back with them. */
+    @Test
+    @Config(qualifiers = "w410dp-h400dp-xhdpi")
+    fun theScrollSurvivesARestoreWhoseRowsArriveLate() {
+        val loaded = runBlocking { BirthdaysModel.follow(guideData).first() }
+        var gate = CompletableDeferred<Unit>().apply { complete(Unit) }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val model by produceState<BirthdaysModel?>(null) {
+                gate.await()
+                value = loaded
+            }
+            if (composed) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    Birthdays(model, Season.SPRING, {}, listOptions, {})
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(6)
+        compose.waitForIdle()
+        fun top() = rows().map { it to compose.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot.top }
+        val before = top()
+        assertTrue("no rows", before.isNotEmpty())
+
+        gate = CompletableDeferred()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertTrue("the rows were not held back", rows().isEmpty())
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.waitForIdle()
+
+        assertEquals(before, top())
+    }
 
     @Test
     fun opensOnTheFarmsSeason_fallForAFarmInFall() {

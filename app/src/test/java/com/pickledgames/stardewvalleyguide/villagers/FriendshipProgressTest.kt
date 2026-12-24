@@ -368,7 +368,7 @@ class FriendshipProgressTest {
                 first.set(null)
                 onTwoThreads(
                         { FriendshipProgress(stores[0], farm) { ProgressScope.HOST }.togglePartner("Abigail") },
-                        { HeartEventProgress(stores[1], farm) { ProgressScope.HOST }.toggleIf(ABIGAIL_14) { seen, spouse -> seen || spouse == "Abigail" } }
+                        { HeartEventProgress(stores[1], farm, ProgressScope.HOST) { ProgressScope.HOST }.toggleIf(ABIGAIL_14) { seen, spouse -> seen || spouse == "Abigail" } }
                 )
                 val spouse = runBlocking { stores[0].slots(farm, TrackerDomains.SPOUSE, FriendshipProgress.SPOUSE_ENTRY_ID) }
                 val seen = runBlocking {

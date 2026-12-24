@@ -292,8 +292,7 @@ class SaveImportApplierTest {
 
     /**
      * SVG-415 AC [G2]: only Shipped selected → only `shipped` rows change (nothing else on the farm, in any other
-     * domain or on the farm row), and no check-off runs. Android has no check-off hook to count (the sound and the
-     * check-off effects live in the rows' toggles, `StardewRow`), so "no check-off" is: every write is one of the
+     * domain or on the farm row), and no check-off runs. "No check-off" is read here as: every write is one of the
      * apply's own sets ([RecordHooks] counts them), and the same stale diff applied again changes no row, as a toggle
      * would.
      */

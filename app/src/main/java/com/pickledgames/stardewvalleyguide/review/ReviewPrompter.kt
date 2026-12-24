@@ -110,6 +110,10 @@ class ReviewPrompter(
 
     private val resumedScreens = mutableSetOf<Any>()
     private var requesting = false
+    /** Counts the times the player left: a request made before the last one is stale when Play answers it. */
+    private var departures = 0
+    private var importOnScreen = false
+    private val openImports = mutableSetOf<Any>()
     private var followedStore: FarmStore? = null
     private var writes: Job? = null
     private var followedBusy: Flow<Boolean>? = null
@@ -153,17 +157,39 @@ class ReviewPrompter(
     /** What is on screen. */
     fun screen(isProPage: Boolean, isSaveImport: Boolean) {
         suppression.set(ReviewSuppression.Reason.PAYWALL, isProPage)
-        suppression.set(ReviewSuppression.Reason.SAVE_IMPORT, isSaveImport)
+        importOnScreen = isSaveImport
+        holdForImport()
     }
+
+    /**
+     * Import from Save is on some tab's stack, on screen or not, until the returned hold is closed (iOS
+     * `isSaveImportInFlight`).
+     */
+    fun openImport(): AutoCloseable {
+        val token = Any()
+        openImports += token
+        holdForImport()
+        return AutoCloseable {
+            openImports -= token
+            holdForImport()
+        }
+    }
+
+    private fun holdForImport() =
+        suppression.set(ReviewSuppression.Reason.SAVE_IMPORT, importOnScreen || openImports.isNotEmpty())
 
     fun resumed(screen: Any) {
         resumedScreens += screen
     }
 
-    /** [leaving] is false when the activity is only being re-created; otherwise a waiting review is dropped. */
+    /**
+     * [leaving] is false when the activity is only being re-created; otherwise a waiting review, and one Play is still
+     * preparing, is dropped.
+     */
     fun paused(screen: Any, leaving: Boolean) {
         resumedScreens -= screen
-        if (leaving && resumedScreens.isEmpty() && prepared.value != null) {
+        if (leaving && resumedScreens.isEmpty()) {
+            departures++
             prepared.value = null
             requesting = false
         }
@@ -202,9 +228,12 @@ class ReviewPrompter(
         } ?: return
         requesting = true
         ads.suppress(ReviewPromptPolicy.AD_SUPPRESSION_AFTER_REQUEST_MS)
+        val asked = departures
         try {
             requester.prepare { review ->
-                // A player who has left is not asked, and this version's ask is not used up.
+                // A player who has left, even one who is back, is not asked, and this version's ask is not used up. A
+                // newer request may be waiting by then, so a stale answer changes nothing.
+                if (asked != departures) return@prepare
                 if (review == null || resumedScreens.isEmpty()) requesting = false else prepared.value = review
             }
         } catch (error: Exception) {

@@ -174,7 +174,7 @@ internal class SecretNotesTestBed(room: RoomTestDb) {
 /**
  * ASV-254 list criteria over the committed `SecretNotes.json` and `Museum.json` and an in-memory Room, and every case of
  * iOS `SecretNotesListViewModelTests.swift` (`034ccf35`), named after its iOS test. iOS counts check-offs through a
- * hook; Android has none here, so "no check-off / no store write" is read off the stored tracker rows.
+ * hook; here "no check-off / no store write" is read off the stored tracker rows.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
