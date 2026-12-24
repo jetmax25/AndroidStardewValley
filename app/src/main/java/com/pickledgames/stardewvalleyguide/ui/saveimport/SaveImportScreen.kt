@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.saveimport.ImportCategory
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportEvent
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportHelp
@@ -67,16 +68,16 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
  * them too.
  */
 
-/** The screen's own words. English until the languages ticket (S9, D9). */
+/** The screen's own words. */
 object SaveImportText {
     /** The bar title, the hub row's (iOS `SaveImportFeatureFactory.title`, `SaveImportFeature.swift:76`). */
-    const val TITLE: String = "Import from Save"
+    val TITLE: String get() = tr("Import from Save")
 
     /** Android only: the second pick button, the files picker (iOS's one picker also takes files). */
-    const val CHOOSE_FILES_TITLE: String = "Choose Files"
+    val CHOOSE_FILES_TITLE: String get() = tr("Choose Files")
 
     /** The warnings card's title (iOS `SaveImportViews.swift:162`). */
-    const val WARNINGS_TITLE: String = "Warnings"
+    val WARNINGS_TITLE: String get() = tr("Warnings")
 }
 
 /** The screen's test tags (iOS's accessibility identifiers). */

@@ -1,0 +1,69 @@
+# literal<TAB>reason. A reason starting "id:" is an identity or asset literal: the source test accepts it, a sweep does not.
+Spring	iOS passes the season in English into the date (SaveImportPreview.swift:211)
+Summer	iOS passes the season in English into the date (SaveImportPreview.swift:211)
+Fall	iOS passes the season in English into the date (SaveImportPreview.swift:211)
+Winter	iOS passes the season in English into the date (SaveImportPreview.swift:211)
+Windows	iOS leaves the platform name English (SaveImportHelp.swift:19)
+Mac	iOS leaves the platform name English (SaveImportHelp.swift:20)
+Android	iOS leaves the platform name English (SaveImportHelp.swift:21)
+%appdata%\StardewValley\Saves	a folder path, as iOS (SaveImportHelp.swift:19)
+~/.config/StardewValley/Saves	a folder path, as iOS (SaveImportHelp.swift:20)
+Remixed bundles aren't imported yet	id: English identity the preview matches by prefix, translated where drawn
+Secret Note #	id: English identity the preview matches by prefix, translated where drawn
+LibraryMuseum	id: save XML element, path or section name
+CommunityCenter	id: save XML element, path or section name
+MeadowlandsFarm	id: save XML element, path or section name
+Farmer/${}	id: save XML element, path or section name
+Farmer	id: save XML element, path or section name
+Farmer/	id: save XML element, path or section name
+SaveGame/gameVersion	id: save XML element, path or section name
+SaveGame/player/name	id: save XML element, path or section name
+SaveGame/player/farmName	id: save XML element, path or section name
+SaveGame/player/money	id: save XML element, path or section name
+SaveGame/player/totalMoneyEarned	id: save XML element, path or section name
+SaveGame/player/UniqueMultiplayerID	id: save XML element, path or section name
+SaveGame/dayOfMonth	id: save XML element, path or section name
+SaveGame/currentSeason	id: save XML element, path or section name
+SaveGame/year	id: save XML element, path or section name
+SaveGame/whichFarm	id: save XML element, path or section name
+SaveGame	id: save XML element, path or section name
+SaveGame/	id: save XML element, path or section name
+Values	id: save XML element, path or section name
+UniqueMultiplayerID	id: save XML element, path or section name
+GameLocation	id: save XML element, path or section name
+ArrayOfInt	id: save XML element, path or section name
+ArrayOfInt/int	id: save XML element, path or section name
+ArrayOfBoolean	id: save XML element, path or section name
+ArrayOfBoolean/boolean	id: save XML element, path or section name
+Friendship	id: save XML element, path or section name
+Points	id: save XML element, path or section name
+Friendship/Points	id: save XML element, path or section name
+Status	id: save XML element, path or section name
+Friendship/Status	id: save XML element, path or section name
+RoommateMarriage	id: save XML element, path or section name
+Friendship/RoommateMarriage	id: save XML element, path or section name
+MasteryExp	id: save XML element, path or section name
+SaveGameInfo	id: save file name
+Friendly	id: save value matched in code
+Dating	id: save value matched in code
+Engaged	id: save value matched in code
+Married	id: save value matched in code
+Divorced	id: save value matched in code
+Roommate	id: save value matched in code
+JojaMember	id: save value matched in code
+Dust Spirit	id: save value matched in code
+Fly	id: save value matched in code
+Sludge	id: save value matched in code
+Learned: 	id: the empty farm crafting names, translated where drawn
+Crafted: 	id: the empty farm crafting names, translated where drawn
+\s+(High|Silver|Gold|Iridium) Quality$	id: pattern
+not a save folder	id: exception or log message, never drawn
+unsupported version: ${}	id: exception or log message, never drawn
+malformed XML at line ${}	id: exception or log message, never drawn
+save too large	id: exception or log message, never drawn
+No farm ${} to import into	id: exception or log message, never drawn
+SaveImportApplier: farmhand ${} not added: ${}	id: exception or log message, never drawn
+SaveImportApplier	id: exception or log message, never drawn
+Couldn't list ${}	id: exception or log message, never drawn
+Failed(${}, ${})	id: exception or log message, never drawn
+Applied(${}, ${})	id: exception or log message, never drawn
