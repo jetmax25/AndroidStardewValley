@@ -1,0 +1,6 @@
+# Sweep-only (no migrated/ partner): named only by the ShellL10nTest sweeps that draw a season in English. Today's
+# other season words are translated, so shell.txt may not hold these.
+Spring	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Summer	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Fall	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Winter	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)

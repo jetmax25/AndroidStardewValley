@@ -8,6 +8,7 @@ import java.io.File
 /**
  * The words Android reads from resources, not from the catalog (ASV-668): the manifest's labels and the app-widget
  * descriptions exist in every language's `values-*` folder. Debug-only resources are not shipped, so not checked.
+ * The app's name is one name everywhere, and a language folder of `main` would win over the debug build's own.
  */
 class ResourceTranslationTest {
     private val main = File("src/main")
@@ -28,7 +29,8 @@ class ResourceTranslationTest {
             .toSortedSet()
         assertTrue("widget_birthdays_label" in named && "app_name" in named)
         assertEquals(L10n.LANGUAGES.size, folders.size)
-        val missing = folders.flatMap { folder -> (named - names(folder)).map { "$folder: $it" } }
+        val missing = folders.flatMap { folder -> (named - "app_name" - names(folder)).map { "$folder: $it" } }
         assertEquals(emptyList<String>(), missing)
+        assertEquals(emptyList<String>(), folders.filter { "app_name" in names(it) })
     }
 }

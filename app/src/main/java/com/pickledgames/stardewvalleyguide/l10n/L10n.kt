@@ -17,7 +17,8 @@ import kotlin.concurrent.thread
  * are formatted with `toString()`.
  *
  * Never store a result: a `val` at top level, in an `object` or a `companion`, or an enum constructor would keep the
- * old language. Use a getter (`val X: String get() = tr("…")`). `L10nSourceTest` enforces it.
+ * old language. Use a getter (`val X: String get() = tr("…")`). `L10nSourceTest` enforces it, but cannot see a stored
+ * copy of such a getter (`A(Words.DONE)`, `val ROWS = build()`): those are on the writer.
  */
 
 /** [key]'s translation, formatted with [args]. */
@@ -80,6 +81,9 @@ object L10n {
     @Volatile
     @VisibleForTesting
     var pseudo: Boolean = false
+
+    /** Changes whenever the words a lookup gives would: compare it to tell whether text built earlier is stale. */
+    val wording: Any get() = installed.language to pseudo
 
     /** The keys a non-English catalog did not have, since [clearMisses]. */
     val misses: Set<String> get() = synchronized(missed) { LinkedHashSet(missed) }

@@ -1,9 +1,9 @@
 {
  "Coming soon: %@ is not in the new app yet.": {
-  "es": "Próximamente: %@ todavía no está en la nueva app.",
-  "pt-BR": "Em breve: %@ ainda não está no novo app.",
-  "de": "Demnächst: %@ ist noch nicht in der neuen App.",
-  "fr": "Bientôt disponible : %@ n’est pas encore dans la nouvelle appli.",
+  "es": "Próximamente en la nueva app: %@.",
+  "pt-BR": "Em breve no novo app: %@.",
+  "de": "Demnächst in der neuen App: %@.",
+  "fr": "Bientôt dans la nouvelle version de l’app : %@.",
   "zh-Hans": "即将推出：新版应用中还没有%@。",
   "ja": "近日公開：%@は新しいアプリにはまだありません。",
   "state": "needs_review"
@@ -12,7 +12,7 @@
   "es": "No se ha podido cargar «Hoy».",
   "pt-BR": "Não foi possível carregar “Hoje”.",
   "de": "„Heute“ konnte nicht geladen werden.",
-  "fr": "Impossible de charger « Aujourd’hui ».",
+  "fr": "Impossible de charger « Aujourd’hui ».",
   "zh-Hans": "无法载入“今日”。",
   "ja": "「今日」を読み込めませんでした。",
   "state": "needs_review"

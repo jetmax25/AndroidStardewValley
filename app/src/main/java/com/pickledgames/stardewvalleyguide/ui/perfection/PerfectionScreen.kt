@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.perfection
 
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,8 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -72,6 +75,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRoutes
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Where a tap on the Perfection screen goes (iOS `PerfectionDestination`). */
 sealed interface PerfectionDestination {
@@ -180,7 +184,17 @@ fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
     val loadFailed = holder.loadFailed.collectAsState().value
     val summary = source?.summary?.collectAsState(null)?.value
     val nextStep = source?.nextBestStep?.collectAsState(null)?.value
-    val items by produceState<ItemGraph?>(null, deps.guideData) { value = deps.guideData.itemGraph() }
+    var itemsFailed by remember { mutableStateOf(false) }
+    val items by produceState<ItemGraph?>(null, deps.guideData) {
+        try {
+            value = deps.guideData.itemGraph()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("PerfectionScreen", "item graph", e)
+            itemsFailed = true
+        }
+    }
     val open: (PerfectionDestination) -> Unit = { destination ->
         when (destination) {
             is PerfectionDestination.Route -> deps.push(destination.route)
@@ -195,7 +209,7 @@ fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
                 farm = farmName,
                 coop = rememberCoopChrome(CoopScreen.PERFECTION),
             )
-            if (loadFailed) {
+            if (loadFailed || itemsFailed) {
                 StardewCenteredRow(
                     PerfectionStrings.LOAD_FAILED,
                     Modifier

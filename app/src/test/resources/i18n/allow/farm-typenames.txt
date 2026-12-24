@@ -1,0 +1,10 @@
+# Sweep-only (no migrated/ partner): the farm type names in the farm editor and Farm Settings. Game names, English as
+# iOS draws them (Packages/FarmCreationFeature/Sources/FarmCreationFeature/Farm.swift:28-38).
+Standard	farm type name, English as iOS (Farm.swift:28-38)
+Riverland	farm type name, English as iOS (Farm.swift:28-38)
+Forest	farm type name, English as iOS (Farm.swift:28-38)
+Hilltop	farm type name, English as iOS (Farm.swift:28-38)
+Wilderness	farm type name, English as iOS (Farm.swift:28-38)
+Four Corners	farm type name, English as iOS (Farm.swift:28-38)
+Beach	farm type name, English as iOS (Farm.swift:28-38)
+Meadowlands	farm type name, English as iOS (Farm.swift:28-38)

@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.planner
 
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -111,9 +112,15 @@ class FarmLayoutModel(
 
     fun showPaywall() = onShowPaywall()
 
-    /** Makes the rows' words again after a language change (the model outlives the screen); writes nothing. */
+    /** [L10n.wording] as the rows' words were last made. */
+    private var countedWording: Any? = null
+
+    /**
+     * Makes the rows' words again after a language change (the model outlives the screen); writes nothing. The same
+     * language again does nothing: a large layout's recount takes a moment, shown as counting.
+     */
     fun retranslate() {
-        if (mutableState.value.isLoaded) apply(mutableState.value)
+        if (mutableState.value.isLoaded && countedWording != L10n.wording) apply(mutableState.value)
     }
 
     /** Returns once every read and write already asked for has run; at once after [scope] is cancelled. */
@@ -181,6 +188,7 @@ class FarmLayoutModel(
     /** Publishes [next] with its recount: at once for a small layout, else first without and then from [compute]. */
     private fun apply(next: FarmLayoutState) {
         val generation = ++countGeneration
+        countedWording = L10n.wording
         val work = next.placements.values.sumOf { it.offsets.size / 2 }
         if (work <= INLINE_WORK) {
             mutableState.value = next.counted(count(next.size, next.placements))
