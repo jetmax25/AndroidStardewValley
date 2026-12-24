@@ -3,17 +3,13 @@ package com.pickledgames.stardewvalleyguide.l10n
 import org.junit.rules.ExternalResource
 import java.io.File
 
-/** Put it on every test that touches [L10n]: the language, `pseudo`, the misses and the catalog come back after. */
+/**
+ * Put it on every test that touches [L10n]: after it the language is English again, with `pseudo` off and no misses.
+ * English, not what stood before: an application under a German qualifier installs before the rules run, and the
+ * next test in the same Robolectric sandbox, with a plain `Application`, would read German.
+ */
 class L10nReset : ExternalResource() {
-    private var restore: (() -> Unit)? = null
-
-    override fun before() {
-        restore = L10n.snapshot()
-    }
-
-    override fun after() {
-        restore?.invoke()
-    }
+    override fun after() = L10n.reset()
 }
 
 /** The app's own catalog files, read from the source tree, so no Android is needed. */

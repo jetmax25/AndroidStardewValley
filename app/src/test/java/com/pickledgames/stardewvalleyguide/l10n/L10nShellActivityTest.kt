@@ -186,7 +186,6 @@ class L10nShellActivityTest {
         app.onConfigurationChanged(Configuration(app.resources.configuration).apply { setLocale(Locale.ITALY) })
 
         assertEquals("fr", L10n.language)
-        L10n.use("en", null)
     }
 
     @Test

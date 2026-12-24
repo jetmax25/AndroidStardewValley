@@ -94,6 +94,7 @@ Compared with generated `strings.xml` + `R.string` (rejected):
 | The sweep excuses no guide string that is also a catalog key and skips metadata fields; it excuses Material 3's own dialog, sheet and tooltip words. | English titles such as `Quests` passed. A real exception goes in an allow file. |
 | `.github/workflows/android.yml` (outside the Files line) runs `sync_ios_strings.py --check`. | CI does not run the validate command; it lists its checks. |
 | The source test does not follow copies of getters (`A(Words.DONE)`, `val ROWS = build()`). | It would need the call graph across files; the worked example says to use a getter. |
+| `L10nReset` leaves English after a test, not the state before it. | An application under a German qualifier installs before the rules run; restoring that left German for later tests in the sandbox (10 `ui/design` tests failed). |
 | Out-of-list test edit: `crops/CropsListModelTest.kt`, two `private const val` to `private val`. | Compile fix for `const` to getter; no assertion changed. |
 
 ## Close-out

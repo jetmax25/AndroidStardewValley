@@ -124,18 +124,12 @@ object L10n {
         installed = Installed(language, source)
     }
 
-    /** Tests only: the installed state, for `L10nReset` to put back. */
+    /** Tests only: as before any [install], for `L10nReset`. */
     @VisibleForTesting
-    internal fun snapshot(): () -> Unit {
-        val before = installed
-        val wasPseudo = pseudo
-        val hadMissed = misses
-        return {
-            installed = before
-            pseudo = wasPseudo
-            missed.clear()
-            missed.addAll(hadMissed)
-        }
+    internal fun reset() {
+        installed = Installed(ENGLISH, null)
+        pseudo = false
+        missed.clear()
     }
 
     /** The app language for [locale]: Traditional Chinese and every other language are English. */
