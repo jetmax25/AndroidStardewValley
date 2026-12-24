@@ -75,8 +75,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The season plan's model, kept in the screen's back-stack entry so the plan survives a tab switch and a rotation
- * (DECISIONS A22). Null until the crop tables are read. It holds no navigator: the screen's lock calls the shell's
- * paywall opener itself, and [onShowPaywall] is set only while the screen is composed.
+ * (DECISIONS A22). Null until the crop tables are read. It holds no navigator: the model opens the paywall through
+ * [onShowPaywall], which is set only while the screen is composed.
  */
 internal class SeasonPlanModelHolder(
     build: suspend (SeasonPlanModelHolder, CoroutineScope) -> SeasonPlanModel,
