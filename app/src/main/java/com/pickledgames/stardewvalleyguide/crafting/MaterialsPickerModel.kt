@@ -7,6 +7,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import kotlinx.coroutines.CoroutineScope
@@ -97,15 +98,15 @@ class MaterialsPickerModel(
 
     companion object {
         /** The screen's title, equal to the list's row that opens it. */
-        const val SCREEN_NAME: String = CraftingStrings.INGREDIENTS_I_HAVE
+        val SCREEN_NAME: String get() = CraftingStrings.INGREDIENTS_I_HAVE
 
         /** The search placeholder. Frozen once shipped (iOS R12). */
-        const val PLACEHOLDER: String = "Search ingredients"
+        val PLACEHOLDER: String get() = tr("Search ingredients")
 
-        const val IN_SEASON_TEXT: String = "In season now"
+        val IN_SEASON_TEXT: String get() = tr("In season now")
 
         /** "Any Fish": a category chip's or line's words. */
-        fun anyCategory(category: String): String = "Any $category"
+        fun anyCategory(category: String): String = tr("Any %@", category)
 
         /**
          * Every distinct ingredient of [recipes] as a chip (the first ingredient to name a chip id wins), titled with

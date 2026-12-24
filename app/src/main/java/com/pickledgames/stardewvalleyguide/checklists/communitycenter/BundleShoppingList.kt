@@ -5,6 +5,9 @@ import com.pickledgames.stardewvalleyguide.guidedata.BundleItem
 import com.pickledgames.stardewvalleyguide.guidedata.BundleRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -19,8 +22,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
  * Where a line is grouped: the kinds of source the item table has. There is no artisan or shop group, because no item
  * source has such a kind. iOS `ShoppingSourceGroup`.
  */
-enum class ShoppingSourceGroup(val title: String) {
-    FORAGE("Forage"), CROPS("Crops"), FISH("Fish"), OTHER("Other");
+enum class ShoppingSourceGroup(private val titleKey: String) {
+    FORAGE(L("Forage")), CROPS(L("Crops")), FISH(L("Fish")), OTHER(L("Other"));
+
+    val title: String get() = tr(titleKey)
 
     companion object {
         /**
@@ -266,8 +271,11 @@ class BundleShoppingList {
 
     /** The out-of-season section's toggle row: what tapping it does. iOS `outOfSeasonToggleTitle(count:)`. */
     fun outOfSeasonToggleTitle(count: Int, showsOutOfSeason: Boolean): String {
-        val items = if (count == 1) "item" else "items"
-        return if (showsOutOfSeason) "Hide $count out-of-season $items" else "Show $count out-of-season $items"
+        return if (showsOutOfSeason) {
+            trn(count, "Hide %lld out-of-season item", "Hide %lld out-of-season items")
+        } else {
+            trn(count, "Show %lld out-of-season item", "Show %lld out-of-season items")
+        }
     }
 
     /** "Parsnip ×3", as a bundle row says it. iOS `title(of:)`. */
@@ -279,9 +287,9 @@ class BundleShoppingList {
      */
     fun details(line: ShoppingLine): String {
         val parts = mutableListOf<String>()
-        line.minQuality?.let(::qualityName)?.let { parts += "$it quality or better" }
-        parts += "For ${line.bundles.joinToString(", ")}"
-        line.nextSeason?.let { parts += "Next in ${it.displayName}" }
+        line.minQuality?.let(::qualityName)?.let { parts += tr("%@ quality or better", it) }
+        parts += tr("For %@", line.bundles.joinToString(", "))
+        line.nextSeason?.let { parts += tr("Next in %@", seasonName(it)) }
         if (line.showsTravelingCart) parts += TRAVELING_CART_LINE
         return parts.joinToString("\n")
     }
@@ -297,18 +305,26 @@ class BundleShoppingList {
         const val LIST_ID: String = "communityCenter.shopping"
 
         // Words drawn. English until the languages ticket (S9, D9).
-        const val PLACEHOLDER: String = "Search items"
-        const val TITLE: String = "What can I fill this season"
-        const val OUT_OF_SEASON_TITLE: String = "Out of season"
-        const val NOTHING_THIS_SEASON: String = "Nothing left to fill this season"
-        const val NOTHING_AT_ALL: String = "Every open bundle is filled"
-        const val TRAVELING_CART_LINE: String = "Also at the Traveling Cart"
+        val PLACEHOLDER: String get() = tr("Search items")
+        val TITLE: String get() = tr("What can I fill this season")
+        val OUT_OF_SEASON_TITLE: String get() = tr("Out of season")
+        val NOTHING_THIS_SEASON: String get() = tr("Nothing left to fill this season")
+        val NOTHING_AT_ALL: String get() = tr("Every open bundle is filled")
+        val TRAVELING_CART_LINE: String get() = tr("Also at the Traveling Cart")
 
         /** The words a person reads for a table quality, never a raw value. Common is any quality: none. iOS `qualityName`. */
+        /** iOS names the season in the reader's language on this line only (`CommunityCenterShoppingViewModel.swift:145-148`). */
+        private fun seasonName(season: Season): String = when (season) {
+            Season.SPRING -> tr("Spring")
+            Season.SUMMER -> tr("Summer")
+            Season.FALL -> tr("Fall")
+            Season.WINTER -> tr("Winter")
+        }
+
         fun qualityName(raw: String): String? = when (raw) {
-            "silver" -> "Silver"
-            "gold" -> "Gold"
-            "iridium" -> "Iridium"
+            "silver" -> tr("Silver")
+            "gold" -> tr("Gold")
+            "iridium" -> tr("Iridium")
             else -> null
         }
     }

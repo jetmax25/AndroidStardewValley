@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -66,7 +68,7 @@ class CraftingDetailModel private constructor(
 
     /** "Makes Chest", "Makes Torch × 5". */
     val outputTitle: String
-        get() = "Makes ${CraftingStrings.quantity(recipe.outputQuantity, name(recipe.outputItemId))}"
+        get() = tr("Makes %@", CraftingStrings.quantity(recipe.outputQuantity, name(recipe.outputItemId)))
 
     /** The item ingredients, in the recipe's order. */
     val ingredientRows: List<IngredientRow>
@@ -89,7 +91,7 @@ class CraftingDetailModel private constructor(
     val unlockText: String get() = "${recipe.category} · ${recipe.unlock.text}"
 
     /** "Show Gus" for a friendship unlock that names its villager; null otherwise. */
-    val villagerTitle: String? get() = unlockVillager?.let { "Show $it" }
+    val villagerTitle: String? get() = unlockVillager?.let { trc("CraftingFeature", "Show %@", it) }
 
     private val unlockVillager: String?
         get() = recipe.unlock.villagerId.takeIf { recipe.unlock.kind == CraftingUnlockKind.FRIENDSHIP.raw }
@@ -121,10 +123,10 @@ class CraftingDetailModel private constructor(
     private fun name(itemId: String): String = items.item(itemId)?.name ?: itemId
 
     companion object {
-        const val CRAFTED_TITLE: String = "Crafted"
-        const val LEARNED_TITLE: String = CraftingStrings.LEARNED
-        const val INGREDIENTS_TITLE: String = "Ingredients"
-        const val UNLOCK_TITLE: String = "How to learn it"
+        val CRAFTED_TITLE: String get() = tr("Crafted")
+        val LEARNED_TITLE: String get() = CraftingStrings.LEARNED
+        val INGREDIENTS_TITLE: String get() = tr("Ingredients")
+        val UNLOCK_TITLE: String get() = tr("How to learn it")
 
         /** The page for [recipeId] among [recipes]; null for an unknown id. */
         fun of(

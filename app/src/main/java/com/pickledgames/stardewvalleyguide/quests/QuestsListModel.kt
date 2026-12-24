@@ -5,6 +5,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -13,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerListRules
 import com.pickledgames.stardewvalleyguide.ui.design.trackerMenu
 import com.pickledgames.stardewvalleyguide.ui.design.trackerResolve
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +31,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.ConcurrentHashMap
 
 /*
  * The quests models (ASV-250): iOS `QuestsListViewModel`, `SpecialOrdersListViewModel` and `QuestDetailViewModel`
@@ -229,15 +230,15 @@ class QuestsListModel(
         /** The saved list id. Persisted: never change it (iOS R17). */
         const val LIST_ID: String = "quests"
 
-        const val PLACEHOLDER: String = "Search quests"
+        val PLACEHOLDER: String get() = tr("Search quests")
 
         /** The progress plank: "Story quests, 3 of 54". */
-        const val PROGRESS_TITLE: String = "Story quests"
+        val PROGRESS_TITLE: String get() = tr("Story quests")
 
-        const val ACTIVE_TITLE: String = "Active special orders"
+        val ACTIVE_TITLE: String get() = tr("Active special orders")
 
         /** "2 of 18 done" (iOS interpolates `String(n)`: no grouping). */
-        fun boardDone(done: Int, count: Int): String = "$done of $count done"
+        fun boardDone(done: Int, count: Int): String = tr("%@ of %@ done", done, count)
 
         /** The list as [catalog], [options] and [searchText] leave it: iOS `reload()` plus `visibleRows`. */
         fun state(catalog: QuestsCatalog, options: ListDisplayOptions, searchText: String): QuestsListState {

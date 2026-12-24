@@ -6,6 +6,9 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.MuseumRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -26,16 +29,20 @@ import kotlinx.coroutines.flow.map
 enum class MuseumCategory(
     val raw: String,
     /** The list's section header and its Kind pill. iOS `sectionTitle`. */
-    val sectionTitle: String,
+    private val sectionKey: String,
     /** The kind on the detail's header line. iOS `categoryDisplay`. */
-    val displayName: String,
+    private val nameKey: String,
     /** The art legacy's plank drew for the kind, by iOS asset name. iOS `plankIconName`. */
     val plankIcon: String,
 ) {
-    MINERAL("mineral", "Minerals", "Mineral", "Diamond"),
-    LOST_BOOK("lostBook", "Lost Books", "Lost Book", "Lost Book"),
-    ARTIFACT("artifact", "Artifacts", "Artifact", "Artifact"),
+    MINERAL("mineral", L("Minerals"), L("Mineral"), "Diamond"),
+    LOST_BOOK("lostBook", L("Lost Books"), L("Lost Book"), "Lost Book"),
+    ARTIFACT("artifact", L("Artifacts"), L("Artifact"), "Artifact"),
     ;
+
+    val sectionTitle: String get() = tr(sectionKey)
+
+    val displayName: String get() = tr(nameKey)
 
     companion object {
         /** The kind `Museum.json` calls [raw]; null for a kind iOS does not know (the row is dropped). */
@@ -247,13 +254,13 @@ class MuseumModel(private val store: FarmStore, private val guideData: GuideData
         const val KIND_SECTION_KEY: String = "Kind"
 
         /** The Kind section's words. iOS `kindTitle`. */
-        const val KIND_TITLE: String = "Kind"
+        val KIND_TITLE: String get() = tr("Kind")
 
         /** The Kind section's default choice: every kind. */
-        const val ALL_KINDS_TITLE: String = "All"
+        val ALL_KINDS_TITLE: String get() = trc("MuseumFeature", "All")
 
         /** The search field's placeholder (iOS `StardewListHeaderView.Placeholder.museum`). */
-        const val SEARCH_PLACEHOLDER: String = "Search donations"
+        val SEARCH_PLACEHOLDER: String get() = tr("Search donations")
 
         /** The pill rows, top to bottom: "Missing | All", then Kind. Sort stays in the sheet. iOS `pillSections`. */
         val PILL_SECTIONS: List<String> = listOf(ListDisplayOptionsMenu.COMPLETED_SECTION_KEY, KIND_SECTION_KEY)

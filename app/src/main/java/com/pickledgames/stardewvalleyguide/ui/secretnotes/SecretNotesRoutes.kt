@@ -18,6 +18,7 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
@@ -64,7 +65,7 @@ object SecretNotesRoutes {
 /** The words this feature's screens say. English only until the languages ticket (S9, decision D9). */
 object SecretNotesStrings {
     /** The hub row's screen and its bar title (iOS `SecretNotesFeatureFactory.title`). */
-    const val TITLE: String = "Secret Notes"
+    val TITLE: String get() = tr("Secret Notes")
 }
 
 /**

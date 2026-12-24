@@ -5,6 +5,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -151,10 +152,10 @@ class CommunityCenterJoja(private val store: FarmStore, private val guideData: G
         const val LIST_ID: String = "communityCenter.joja"
 
         /** The search field's placeholder. iOS `placeholder`. */
-        const val SEARCH_PLACEHOLDER: String = "Search projects"
+        val SEARCH_PLACEHOLDER: String get() = tr("Search projects")
 
         /** The plank's title. English until the languages ticket (S9, D9). iOS `goldTitle`. */
-        const val GOLD_TITLE: String = "Gold still needed"
+        val GOLD_TITLE: String get() = tr("Gold still needed")
 
         /** The entity id [project]'s check is saved under: its own id. Persisted. iOS `CommunityCenterJojaKeys.project`. */
         fun key(project: JojaProjectRow): String = project.id
