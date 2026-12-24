@@ -124,7 +124,7 @@ class TodayAnswerTest {
             ),
         )
         val links = TodayAnswer.reply(context).links
-        assertEquals(TodayAnswer.MAX_LINKS, links.size)
+        assertEquals(5, links.size)
         assertTrue(links.any { it.destination == AssistantDestinations.item(catfish.id) })
         assertEquals(links.size, links.map { it.id }.toSet().size)
         assertEquals(listOf("Kent", "Haley"), links.take(2).map { it.label })
