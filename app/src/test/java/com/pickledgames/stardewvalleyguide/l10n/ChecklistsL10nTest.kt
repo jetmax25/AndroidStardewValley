@@ -166,7 +166,10 @@ class ChecklistsL10nTest {
         StardewTheme(darkTheme = false, language = "en") { WithTestShell(store, guideData) { content() } }
     }
 
-    /** Draws [content], waits for [data] (a guide-data word, the same in every language), and checks all three passes. */
+    /**
+     * Draws [content], waits for [data] and checks all three passes. [data] is a guide-data word (the same in every
+     * language) that only the loaded page draws: a detail page's bar title is drawn before its body loads.
+     */
     private fun screen(data: String, open: () -> Unit = {}, content: @Composable () -> Unit) {
         sweep.screen(
             open = {
@@ -210,29 +213,29 @@ class ChecklistsL10nTest {
     fun museum_listAndDetails() {
         screen("Emerald") { MuseumScreen(deps, ShellTab.Checklists) }
         screen("Emerald", ::openFilterSheet) { MuseumScreen(deps, ShellTab.Checklists) }
-        screen("Amphibian Fossil") { MuseumDetailScreen(deps, ShellTab.Checklists, "artifact:amphibian-fossil") }
-        screen("Stardrop") { MuseumDetailScreen(deps, ShellTab.Checklists, "lostbook:1") }
+        screen("primordial toad") { MuseumDetailScreen(deps, ShellTab.Checklists, "artifact:amphibian-fossil") }
+        screen("meteorites") { MuseumDetailScreen(deps, ShellTab.Checklists, "lostbook:1") }
     }
 
     @Test
     fun fishing_listAndDetail() {
         screen("Anchovy") { FishingScreen(deps, ShellTab.Checklists) }
         screen("Anchovy", ::openFilterSheet) { FishingScreen(deps, ShellTab.Checklists) }
-        screen("Pufferfish") { FishDetailScreen(deps, ShellTab.Checklists, "(O)128") }
+        screen("Inflates when threatened") { FishDetailScreen(deps, ShellTab.Checklists, "(O)128") }
     }
 
     @Test
     fun cooking_listAndDetail() {
         screen("Fried Egg") { CookingScreen(deps) }
         screen("Fried Egg", ::openFilterSheet) { CookingScreen(deps) }
-        screen("Fried Egg") { CookingDetailScreen("(O)194", deps) }
+        screen("Starter") { CookingDetailScreen("(O)194", deps) }
     }
 
     @Test
     fun crafting_listDetailAndMaterials() {
         screen("Bee House") { CraftingListScreen(deps) }
         screen("Bee House", ::openFilterSheet) { CraftingListScreen(deps) }
-        screen("Bee House") { CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps) }
+        screen("Maple Syrup") { CraftingDetailScreen("(BC)10", ShellTab.Checklists, deps) }
         screen("Wood") { MaterialsPickerScreen(deps) }
     }
 
@@ -248,7 +251,7 @@ class ChecklistsL10nTest {
     @Test
     fun secretNotes_listAndDetail() {
         screen("villager's favourite things") { SecretNotesListScreen(deps, ShellTab.Checklists) }
-        screen("villager's favourite things") { SecretNoteDetailScreen(deps, ShellTab.Checklists, "note-1") }
+        screen("diary page") { SecretNoteDetailScreen(deps, ShellTab.Checklists, "note-1") }
     }
 
     @Test
@@ -256,7 +259,7 @@ class ChecklistsL10nTest {
         screen("Seeds for the season") { RaccoonRequestScreen(deps, "1") }
         screen("5") { RaccoonListScreen(deps) }
         screen("Animal Catalogue") { BooksListScreen(deps) }
-        screen("Animal Catalogue") { BookDetailScreen(deps, "animal-catalogue") }
+        screen("Marnie") { BookDetailScreen(deps, "animal-catalogue") }
     }
 
     @Test
@@ -265,8 +268,8 @@ class ChecklistsL10nTest {
         screen("73") { FishPondsRootScreen(deps, ShellTab.Checklists) }
         screen("Lionfish") { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.FISH_KIND) }
         screen("Goby") { PondListScreen(deps, ShellTab.Checklists, FishPondsRoutes.MY_PONDS_KIND) }
-        screen("Goby") { FishPondScreen(deps, ShellTab.Checklists, "goby") }
-        screen("Pufferfish") { FishPondScreen(deps, ShellTab.Checklists, "pufferfish") }
+        screen("Roe") { FishPondScreen(deps, ShellTab.Checklists, "goby") }
+        screen("Roe") { FishPondScreen(deps, ShellTab.Checklists, "pufferfish") }
     }
 
     // German: plurals and positional arguments
