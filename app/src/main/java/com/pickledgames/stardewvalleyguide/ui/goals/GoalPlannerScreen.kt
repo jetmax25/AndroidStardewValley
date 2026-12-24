@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.goals
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -178,7 +180,7 @@ internal fun GoalPlannerContent(
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(
-                FarmHubRoute.GoalPlanner.title,
+                trc("AppShell", FarmHubRoute.GoalPlanner.title),
                 Modifier.padding(vertical = StardewSpace.s),
                 farm = farmName,
             )
@@ -303,8 +305,8 @@ private fun GoalRow(row: GoalPlanRow, sprite: TodaySprite, actions: GoalPlannerA
 private fun GoalMenu(selected: GoalKind, onSelect: (GoalKind) -> Unit, modifier: Modifier) {
     StardewCard(modifier) {
         StardewMenuButton(
-            title = GoalPlannerText.menuTitle(GoalStrings.GOAL, selected.title),
-            options = GoalKind.entries.map { StardewMenuOption(it.raw, it.title, isChosen = it == selected) },
+            title = GoalPlannerText.menuTitle(GoalStrings.GOAL, tr(selected.title)),
+            options = GoalKind.entries.map { StardewMenuOption(it.raw, tr(it.title), isChosen = it == selected) },
             // The title says the value, so TalkBack gets no state as well.
             value = null,
             onChoose = { raw -> GoalKind.fromRaw(raw)?.let(onSelect) },
@@ -329,7 +331,7 @@ private fun DeadlineCard(season: Season, year: Int, onChange: (Season, Int) -> U
             )
         }
         StardewStepperCard(
-            text = "${GoalStrings.DEADLINE_YEAR}: $year",
+            text = GoalPlannerText.menuTitle(GoalStrings.DEADLINE_YEAR, "$year"),
             name = GoalStrings.DEADLINE_YEAR,
             value = "$year",
             canDecrement = year > GoalPlannerModel.YEAR_RANGE.first,
@@ -349,7 +351,7 @@ private fun GoalButton(title: String, onClick: () -> Unit, modifier: Modifier) {
 
 /** The screen's app-written words that hold a value. */
 internal object GoalPlannerText {
-    fun menuTitle(title: String, value: String): String = "$title: $value"
+    fun menuTitle(title: String, value: String): String = trc("GoalPlannerFeature", "%@: %@", title, value)
 }
 
 /** The screen's tags, as iOS's accessibility identifiers. */

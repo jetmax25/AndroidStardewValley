@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +31,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +117,8 @@ fun FarmLayoutScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
         onDispose { holder.onShowPaywall = null }
     }
     val model = holder.model
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(model, configuration) { model.retranslate() }
     val state by model.state.collectAsState()
     val isPro by model.isPro.collectAsState()
     FarmLayoutContent(
@@ -310,7 +316,7 @@ private fun ToolMenu(tool: CoverageTool, onSelect: (CoverageTool) -> Unit, modif
     StardewCard(modifier) {
         val name = LayoutText.name(tool)
         StardewMenuButton(
-            title = "${LayoutText.TOOL_TITLE}: $name",
+            title = trc("FarmPlannerFeature", "%@: %@", LayoutText.TOOL_TITLE, name),
             options = CoverageTool.values().map { StardewMenuOption(it.kind, LayoutText.name(it), isChosen = it == tool) },
             // The title says the value, so TalkBack gets no state as well.
             value = null,
@@ -323,7 +329,7 @@ private fun ToolMenu(tool: CoverageTool, onSelect: (CoverageTool) -> Unit, modif
 @Composable
 private fun SideStepper(title: String, value: Int, onChange: (Int) -> Unit, modifier: Modifier) {
     StardewStepperCard(
-        text = "$title: $value",
+        text = trc("FarmPlannerFeature", "%@: %@", title, value),
         name = title,
         value = "$value",
         canDecrement = value > FarmLayoutModel.MIN_SIDE,
@@ -336,7 +342,7 @@ private fun SideStepper(title: String, value: Int, onChange: (Int) -> Unit, modi
 @Composable
 private fun TileStepper(title: String, value: Int, last: Int, onChange: (Int) -> Unit, tag: String) {
     StardewStepperCard(
-        text = "$title: $value",
+        text = trc("FarmPlannerFeature", "%@: %@", title, value),
         name = title,
         value = "$value",
         canDecrement = value > 1,
@@ -461,19 +467,19 @@ private val SCRIM = Color.Black.copy(alpha = 0.32f)
 private val PROMPT_MAX_WIDTH = 320.dp
 private const val DISABLED_ALPHA = 0.4f
 
-/** The words only the screen says (the model's are [LayoutText]). English until the languages ticket (S9, D9). */
+/** The words only the screen says (the model's are [LayoutText]), translated on each read. */
 object FarmLayoutStrings {
     /** The bar title. */
-    const val TITLE = "Farm Layout"
-    const val WATERED = "Watered (blue, drop)"
-    const val PROTECTED = "Protected (dashed outline, corner)"
-    const val PLACE_ON_TILE = "Place on a tile"
-    const val PLACE = "Place"
-    const val CANCEL = "Cancel"
-    const val COLUMN = "Column"
-    const val ROW = "Row"
-    const val TAKEN = "That tile already has a tool."
-    const val COUNTING = "Counting tiles…"
+    val TITLE: String get() = tr("Farm Layout")
+    val WATERED: String get() = tr("Watered (blue, drop)")
+    val PROTECTED: String get() = tr("Protected (dashed outline, corner)")
+    val PLACE_ON_TILE: String get() = tr("Place on a tile")
+    val PLACE: String get() = tr("Place")
+    val CANCEL: String get() = tr("Cancel")
+    val COLUMN: String get() = tr("Column")
+    val ROW: String get() = tr("Row")
+    val TAKEN: String get() = tr("That tile already has a tool.")
+    val COUNTING: String get() = tr("Counting tiles…")
 }
 
 /** The screen's tags, as iOS's accessibility identifiers. */

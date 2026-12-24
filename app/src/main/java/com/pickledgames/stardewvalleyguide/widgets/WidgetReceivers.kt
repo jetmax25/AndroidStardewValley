@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -58,6 +60,30 @@ abstract class SnapshotWidgetReceiver : GlanceAppWidgetReceiver() {
         internal const val ACTION_REFRESH = "com.pickledgames.stardewvalleyguide.widgets.REFRESH"
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    }
+}
+
+/**
+ * The device's or the app's language changed (ASV-668), also in a process with no activity: the placed widgets are
+ * refreshed and redrawn.
+ */
+class LocaleChangedReceiver : BroadcastReceiver() {
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_LOCALE_CHANGED) return
+        L10n.install(context.applicationContext)
+        // Null outside a real broadcast (a test calling this directly).
+        val pending: PendingResult? = goAsync()
+        val redraw = WidgetRefresher.languageChanged(context)
+        scope.launch {
+            withTimeoutOrNull(HOLD_MILLIS) { redraw.join() }
+            pending?.finish()
+        }
+    }
+
+    private companion object {
+        const val HOLD_MILLIS = 8_000L
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -28,6 +29,8 @@ import com.pickledgames.stardewvalleyguide.villagers.schedule.ScheduleResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
@@ -87,7 +90,9 @@ class WidgetRefresher(
         val source = FarmTodayDataSource(store, guideData, farm, playerId = playerId)
         val gathered = source.gather(date)
         val day = FarmTodayDataSource.build(gathered, date)
-        val places = day.snapshot(time).locations?.villagers.orEmpty().associate { it.villagerId to it.locationText }
+        // English is stored, never [TodayVillagerLocation.locationText]'s translation.
+        val places = day.snapshot(time).locations?.villagers.orEmpty()
+            .associate { it.villagerId to (it.location ?: WidgetText.STORED_NOT_OUT_YET) }
         val placeIds = gathered.scheduled.associate { scheduled ->
             scheduled.id to scheduled.variant?.let { ScheduleResolver.entry(it, time) }?.locationId
         }
@@ -109,7 +114,7 @@ class WidgetRefresher(
         val percent = perfectionPercent(farm, playerId)
         return WidgetSnapshotWriter.Input(
             absoluteDay = date.absoluteDay,
-            dateLabel = WidgetText.dateLabel(date.season.raw, date.day, date.year).orEmpty(),
+            dateLabel = WidgetText.storedDateLabel(date.season, date.day, date.year),
             gingerIslandUnlocked = day.inputs.gingerIslandUnlocked,
             sliderTime = time,
             sliderTimeLabel = TodayStrings.timeText(time),
@@ -157,6 +162,33 @@ class WidgetRefresher(
             // A broadcast may arrive in a process with no activity: the app's own store.
             create(it, (it.applicationContext as StardewApp).component.farmStore()).refresh()
         }
+
+        /**
+         * A language change (ASV-668): the snapshot is refreshed and then every widget redrawn, also one the refresh
+         * wrote nothing for (no farm, or a failed read). With no widget placed it does nothing.
+         */
+        suspend fun onLanguageChanged(context: Context) {
+            if (!placed(context)) return
+            onWidgetAdded(context)
+            SnapshotWidget.language.value = L10n.language
+            redrawWidgets(context)
+        }
+
+        /** [onLanguageChanged] off the caller's thread; a failure is logged. */
+        fun languageChanged(context: Context): Job {
+            val application = context.applicationContext
+            return languageScope.launch {
+                try {
+                    onLanguageChanged(application)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "The widgets could not be redrawn in the new language", e)
+                }
+            }
+        }
+
+        private val languageScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
         /**
          * The framework's ids, not Glance's `getGlanceIds`: Glance records a new widget in the background, so it could

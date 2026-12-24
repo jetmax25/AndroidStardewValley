@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,7 +39,7 @@ internal fun CropPlannerContent(
     onLayout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PlannerPage(FarmHubRoute.CropPlanner.title, farmName, modifier) {
+    PlannerPage(trc("AppShell", FarmHubRoute.CropPlanner.title), farmName, modifier) {
         StardewRow(
             title = CropPlannerStrings.SEASON_PLAN,
             subtitle = CropPlannerStrings.SEASON_PLAN_SUBTITLE,
@@ -69,12 +71,12 @@ internal fun PlannerPage(title: String, farmName: String?, modifier: Modifier, c
     }
 }
 
-/** The root's words (iOS `FarmPlannerFeature.swift`), English until the languages sprint (D9). */
+/** The root's words (iOS `FarmPlannerFeature.swift`), translated on each read. */
 object CropPlannerStrings {
-    const val SEASON_PLAN: String = "Season Plan"
-    const val SEASON_PLAN_SUBTITLE: String = "Plantings, harvests and profit for one season"
-    const val LAYOUT: String = "Farm Layout"
-    const val LAYOUT_SUBTITLE: String = "Sprinklers and scarecrows on a tile grid"
+    val SEASON_PLAN: String get() = tr("Season Plan")
+    val SEASON_PLAN_SUBTITLE: String get() = tr("Plantings, harvests and profit for one season")
+    val LAYOUT: String get() = tr("Farm Layout")
+    val LAYOUT_SUBTITLE: String get() = tr("Sprinklers and scarecrows on a tile grid")
 }
 
 /** The root's tags, as iOS's accessibility identifiers. */

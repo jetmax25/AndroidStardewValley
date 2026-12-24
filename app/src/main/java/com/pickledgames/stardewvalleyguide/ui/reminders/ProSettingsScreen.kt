@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.reminders
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import android.Manifest
 import android.content.Context
 import android.text.format.DateFormat
@@ -75,13 +77,13 @@ import java.util.TimeZone
  * `Packages/MoreFeature/Sources/MoreFeature/ProSettingsView.swift`, less its iCloud section (decision D5).
  */
 
-/** The screen's words. English only for now; S9 moves them to string resources (D9). */
+/** The screen's words, translated on each read. */
 object ProSettingsStrings {
-    const val TITLE: String = "Pro settings"
-    const val REMINDERS: String = "Reminders"
-    const val DENIED_NOTE: String = "Notifications are off: allow them in Settings"
-    const val TIME_NAME: String = "Reminder time"
-    fun time(text: String): String = "Time: $text"
+    val TITLE: String get() = tr("Pro settings")
+    val REMINDERS: String get() = tr("Reminders")
+    val DENIED_NOTE: String get() = tr("Notifications are off: allow them in Settings")
+    val TIME_NAME: String get() = tr("Reminder time")
+    fun time(text: String): String = trc("MoreFeature", "Time: %@", text)
 }
 
 /** iOS's accessibility identifiers, used as test tags. */

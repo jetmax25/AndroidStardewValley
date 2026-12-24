@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
+<resources>
+    <string name="app_name">SV Guide</string>
+    <string name="widget_birthdays_label">Aniversários de hoje</string>
+    <string name="widget_birthdays_description">Aldeões que fazem aniversário no dia da sua fazenda e um presente que adoram.</string>
+    <string name="widget_locator_label">Localizador de aldeões</string>
+    <string name="widget_locator_description">Onde estão seus melhores amigos, no último horário definido em Hoje. Pro.</string>
+    <string name="widget_perfection_label">Perfeição</string>
+    <string name="widget_perfection_description">Percentual de Perfeição da sua fazenda. Pro.</string>
+</resources>

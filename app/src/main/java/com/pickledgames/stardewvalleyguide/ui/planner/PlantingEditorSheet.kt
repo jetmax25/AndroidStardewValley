@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -82,7 +83,7 @@ internal fun PlantingEditorContent(
             modifier = Modifier.testTag(SeasonPlanTags.CROP),
         )
         StardewStepperCard(
-            text = "${PlanText.COUNT_TITLE}: ${draft.count}",
+            text = trc("FarmPlannerFeature", "%@: %@", PlanText.COUNT_TITLE, draft.count),
             name = PlanText.COUNT_TITLE,
             value = "${draft.count}",
             canDecrement = draft.count > 1,
@@ -95,7 +96,7 @@ internal fun PlantingEditorContent(
         )
         val day = "${PlanText.season(state.season)} ${draft.plantDay}"
         StardewStepperCard(
-            text = "${PlanText.DAY_TITLE}: $day",
+            text = trc("FarmPlannerFeature", "%@: %@", PlanText.DAY_TITLE, day),
             name = PlanText.DAY_TITLE,
             value = day,
             canDecrement = draft.plantDay > 1,
@@ -142,7 +143,7 @@ internal fun PlanMenu(
     StardewCard {
         StardewMenuButton(
             // The title says the value, so TalkBack gets no state as well: it would say the value twice.
-            title = "$title: $value",
+            title = trc("FarmPlannerFeature", "%@: %@", title, value),
             options = options,
             value = null,
             onChoose = onChoose,

@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -27,25 +29,27 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 
-/** The widgets' own words, made when a widget is drawn. English only until the languages ticket (ASV-668, D9). */
+/** The widgets' own words (iOS `StardewGuideWidgets` and `WidgetSupport`), translated when a widget is drawn. */
 object WidgetStrings {
+    /** The app's name, never translated. */
     const val APP = "SV Guide"
-    const val NEEDS_APP = "Open SV Guide to set up this widget."
-    const val PRO = "Pro"
-    const val UNLOCK_PRO = "Unlock Pro to see this widget."
-    const val BIRTHDAYS = "Birthdays"
-    const val NO_BIRTHDAYS = "No birthdays today."
-    const val LOCATOR = "Where is everyone"
-    const val NO_VILLAGERS = "No villagers to show yet."
-    const val PERFECTION = "Perfection"
-    const val NOT_TRACKED = "Not tracked yet"
+    val NEEDS_APP: String get() = tr("Open SV Guide to set up this widget.")
+    val PRO: String get() = tr("Pro")
+    val UNLOCK_PRO: String get() = tr("Unlock Pro to see this widget.")
+    val BIRTHDAYS: String get() = tr("Birthdays")
+    val NO_BIRTHDAYS: String get() = tr("No birthdays today.")
+    val LOCATOR: String get() = tr("Where is everyone")
+    val NO_VILLAGERS: String get() = tr("No villagers to show yet.")
+    val PERFECTION: String get() = tr("Perfection")
+    val NOT_TRACKED: String get() = tr("Not tracked yet")
 
-    fun loves(gift: String): String = "Loves $gift"
+    fun loves(gift: String): String = trc("StardewGuideWidgets", "Loves %@", gift)
 
     /** Widgets cannot run the game clock: the time is the one last set on Today's slider, and labelled so. */
-    fun locatorNote(date: String, time: String): String = "$date · at $time (set in Today) · Sunny-day schedule"
+    fun locatorNote(date: String, time: String): String =
+        tr("%@ · at %@ (set in Today) · Sunny-day schedule", date, time)
 
-    fun percent(percent: Int): String = "$percent%"
+    fun percent(percent: Int): String = tr("%lld%%", percent)
 }
 
 /**

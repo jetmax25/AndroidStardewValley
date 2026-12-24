@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.pro
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -99,7 +100,7 @@ fun ProScreen(model: ProModel, onPurchase: () -> Unit, modifier: Modifier = Modi
                 )
                 NoteCard {
                     Line(ProStrings.PRO_TITLE, Modifier.semantics { heading() })
-                    ProBenefit.entries.forEach { Line(it.title) }
+                    ProBenefit.entries.forEach { Line(tr(it.title)) }
                     val shownPrice = price
                     if (isPro) {
                         Line(ProStrings.YOU_HAVE_PRO)
@@ -161,7 +162,7 @@ private fun ProAlertDialog(alert: ProAlert, onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .testTag(ProScreenMetric.ALERT_TAG)
-                .semantics { paneTitle = alert.title }
+                .semantics { paneTitle = tr(alert.title) }
                 .width(ProScreenMetric.alertWidth)
                 .clip(RoundedCornerShape(StardewRadius.card))
                 .background(colors.surfaceCard),
@@ -171,7 +172,7 @@ private fun ProAlertDialog(alert: ProAlert, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
             ) {
                 Text(
-                    alert.title,
+                    tr(alert.title),
                     style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(fontWeight = FontWeight.Bold),
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
@@ -179,7 +180,7 @@ private fun ProAlertDialog(alert: ProAlert, onDismiss: () -> Unit) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    alert.message,
+                    tr(alert.message),
                     style = StardewTheme.textStyle(StardewTextRole.Body),
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
