@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-661; every Sprint 8 ticket merged |
+| in-review | ui | ASV-661; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → Tablet / foldable two-pane
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SplitShell.swift:1-366` (chooser 14-19, sidebar taps 131-147, hub search 160-204, moving stacks 340-366); `StardewValleyGuide/StardewValleyGuide/ShellHostViewController.swift:283-345` and its `keyCommands`; `Packages/CoreUI/Sources/CoreUI/Patterns/Shell/StardewSidebarViewController.swift`; tests `Packages/AppShell/Tests/AppShellTests/SplitShellTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/SplitShellHostTests.swift`; `docs/sprints/sprint-11/SVG-460-ipad-split-view.md`
@@ -27,11 +27,11 @@ Claim: this ticket owns `ui/shell/StardewShell.kt` while open. ASV-669 (tests an
 
 ## Acceptance criteria
 
-- [ ] `ShellLayoutTest`: the three qualifiers above and 599 x 900, 600 x 480, 600 x 479 (ports `testTheChooserGivesRegularTheSplitAndEverythingElseTheTabs`, `testTheCompactHostIsTheTabLayout`).
-- [ ] `SplitShellTest` ports: sidebar order (`testTheSidebarListsTheFiveSectionsInTabOrder`), selection highlight, tap on the chosen row pops, every hub search route selects its row, hub search offered on every hub but Today, Ctrl+1…5, Ctrl+F pops to the hub and focuses, coop switcher works, the paywall is detected as visible on split.
-- [ ] `SplitShellTest.aSizeRoundTripKeepsTheSectionAndItsStack`: villager page open with scrolled list, tablet → phone → tablet with activity re-creation: same route, same scroll (ports `testMovingToSplitAndBackKeepsEveryStackInstanceAndTheSection`, `testASizeClassRoundTripKeepsTheSectionAndItsStack`, `testARotationSizedChangeKeepsTheSplitAndItsChildren`). It fails if the `NavHost` moves in the tree.
-- [ ] Goldens committed; every existing shell golden unchanged.
-- [ ] Not applicable, recorded: stack-instance identity tests (UIKit), `testAFramePinnedContentScreenStandsBesideTheSidebar`, `testInThePortraitOverlayTheBannerStaysOffTheSidebar`, `testGoingFromSidebarAwayToTiledLaysTheBannerOutAgain` (no overlay or hideable sidebar on Android).
+- [x] `ShellLayoutTest`: the three qualifiers above and 599 x 900, 600 x 480, 600 x 479 (ports `testTheChooserGivesRegularTheSplitAndEverythingElseTheTabs`, `testTheCompactHostIsTheTabLayout`). Evidence: `ShellLayoutTest` (3).
+- [x] `SplitShellTest` ports: sidebar order (`testTheSidebarListsTheFiveSectionsInTabOrder`), selection highlight, tap on the chosen row pops, every hub search route selects its row, hub search offered on every hub but Today, Ctrl+1…5, Ctrl+F pops to the hub and focuses, coop switcher works, the paywall is detected as visible on split. Evidence: `SplitShellTest` (20).
+- [x] `SplitShellTest.aSizeRoundTripKeepsTheSectionAndItsStack`: villager page open with scrolled list, tablet → phone → tablet with activity re-creation: same route, same scroll (ports `testMovingToSplitAndBackKeepsEveryStackInstanceAndTheSection`, `testASizeClassRoundTripKeepsTheSectionAndItsStack`, `testARotationSizedChangeKeepsTheSplitAndItsChildren`). It fails if the `NavHost` moves in the tree. Evidence: the test; fails with the `NavHost` moved (Close-out).
+- [x] Goldens committed; every existing shell golden unchanged. Evidence: four new `split_*` goldens; `verifyRoborazziDebug` on `*.ui.shell.*` and `*.ui.design.*` green.
+- [x] Not applicable, recorded: stack-instance identity tests (UIKit), `testAFramePinnedContentScreenStandsBesideTheSidebar`, `testInThePortraitOverlayTheBannerStaysOffTheSidebar`, `testGoingFromSidebarAwayToTiledLaysTheBannerOutAgain` (no overlay or hideable sidebar on Android). Recorded in Close-out.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -41,7 +41,56 @@ Claim: this ticket owns `ui/shell/StardewShell.kt` while open. ASV-669 (tests an
 | Split at width >= 600 and height >= 480 dp | iOS splits on regular width; a phone in landscape is wide but too short for a sidebar and two columns. |
 | 240 dp sidebar below 960 dp | An unfolded foldable is about 673 dp; 320 would leave 353 for the content. |
 | Ctrl for iOS's Command | Platform convention. |
+| Ctrl+1…5 and Ctrl+F do nothing on the Pro page | iOS shows the paywall as a modal, which takes the keys. On Android it is a page, so the shell holds them back. |
+| Dialogs and sheets need no guard of the shell's own | Each is its own window: keys typed there never reach the shell's. |
+| `ads/AdHost.kt` edited, outside the Files line | The adaptive banner was sized to the window; in the split it asks for the content's width. |
+| With the keyboard up the screens end at its top; the banner stays under it | The strip no longer stands between the content and the keyboard, and an ad must not ride on the keyboard. |
+| A sidebar row has the role Tab; at large text the title goes under the icon | Screen readers say "tab, selected"; no word is cut in two. |
+| The round trip measures the villager page scrolled to its second item | Further down, that page lands elsewhere after any re-creation, in either layout and on master too (Close-out). |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+### Commands and results (local)
+
+| Command | Result |
+|---|---|
+| `testDebugUnitTest` `*.ui.shell.*`, `*.ads.*`, `*.l10n.*`, `*.ui.pro.*` | BUILD SUCCESSFUL |
+| `verifyRoborazziDebug` `*.ui.shell.*`, `*.ui.design.*` | BUILD SUCCESSFUL; no existing golden changed |
+| `assembleDebug lintDebug` | BUILD SUCCESSFUL |
+| `check_reference_data.py`, `check_item_images.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check` | all pass |
+
+The full validate command was not run locally (the Mac is shared); CI runs it.
+
+### Tests added
+
+`ShellLayoutTest` (3), `SplitShellTest` (20), `SplitShellScreenshotTest` (4 goldens, each looked at). No existing test changed.
+`testing/WideWindows` holds the three window qualifiers and the resize helper for ASV-671 and ASV-672.
+
+### Tests proven to fail
+
+Each was broken once, then restored.
+
+| Broken | Failed |
+|---|---|
+| `NavHost` keyed on the layout (moves in the tree) | `aSizeRoundTripKeepsTheSectionAndItsStack` (scroll position on the phone) |
+| Chooser: `>` for `>=`; no height rule; no 320 dp step | `theEdges`, `theThreeTestWindows`, `theSidebarWidensAt960` |
+| Row never selected; no role; sidebar not scrolling; title never under the icon | the selection tests, the sidebar order test, the insets test, `largeTextBreaksNoWord` |
+| No pop on the chosen row; no stale-tab pop | `aTapOnTheChosenRowPopsToTheHub`, `theCoopSwitcherWorks_andASidebarTapPopsTheStaleTab` |
+| Keys: no Pro block; no Ctrl check; registered in tabs; no focus request; no pop on Ctrl+F; Today not skipped | the paywall, plain-key, phone-landscape and Ctrl+F tests |
+| Banner width; start inset not consumed; no end/bottom insets; no keyboard padding; banner height ignored; sidebar insets | the banner test, the insets test |
+| Selected fill not drawn | all four `split_*` goldens |
+| `tap` as a local function reference (a real bug met on the way: the strip kept an old tap) | `FarmSwitchPopTest`, `ShellActivityTest`, `ShellDeepLinksTest`, `ShellPlayerSwitchTest` (8 tests) |
+
+The dialog and sheet cases rest on Android's per-window key delivery; there is no line of the shell's to break.
+
+### Not applicable
+
+Stack-instance identity tests (UIKit), `testAFramePinnedContentScreenStandsBesideTheSidebar`,
+`testInThePortraitOverlayTheBannerStaysOffTheSidebar`, `testGoingFromSidebarAwayToTiledLaysTheBannerOutAgain`
+(no overlay or hideable sidebar on Android).
+
+### Left
+
+- The villager page loses its place when scrolled past its first items and the activity is re-created: rows that arrive
+  late. It does so on master too (seen with a temporary test on master's shell). Follow-up.
+- Not tried on a device or emulator: physical keyboard, split screen, a fold.
