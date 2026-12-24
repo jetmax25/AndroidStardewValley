@@ -1003,7 +1003,10 @@ class DetailColumnTest {
         assertNull(column(ShellTab.Explore))
         assertEquals(ProRoutes.pro(ShellTab.Explore), content())
 
+        run { narrowing = 1f }
         run { ShellNavigator(nav, columns).openItem(ShellTab.Explore, "(O)24") }
+        run { narrowing = 1.5f }
+        assertTrue("over it again", column(ShellTab.Explore) != null)
         run { nav.openDeepLink(WidgetDeepLink.Host.PAYWALL, columns) }
         assertNull(column(ShellTab.Explore))
         assertEquals(ProRoutes.pro(ShellTab.Explore), content())
