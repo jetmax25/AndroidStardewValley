@@ -39,6 +39,7 @@
 | The paywall and save-import goldens draw their screens alone; Today, Fishing and the Farm hub draw the whole shell. | Purchases and a picked save are test doubles; the other three show the translated tab strip. |
 | The differ test compares Japanese and Chinese with English drawn in the same face. | Against plain English it would pass on the pixel face alone (seen: it passed with `ja` drawing English). |
 | `L10nCompleteTest` also fails a file of the excused packages that imports Compose, Glance or `NotificationCompat` or asks for a translation, and, outside the old View app, one that uses `Toast`, `android.widget` or `android.app.Notification` (four old helpers are named one by one). | The package list is by name; a screen put in `utils` would otherwise pass. |
+| `l10n/FarmL10nTest.kt`: the plantings sweep waited on the bar title; it now waits on the list's row and reads a planting row. | It drew only the empty list, and could read it before it loaded. |
 
 ## Close-out
 
@@ -55,6 +56,8 @@ The sweep found **no untranslated screen text**, so no source file changed. The 
 Abigail's events) before their bodies had loaded; review of PR 423 found it. Every marker is now held to the body by two
 checks: it may not be in the bar title, and it may not show while the guide data, the farm store and the database are
 held (`noMarkerShowsWhileAPageLoads`; pages that draw whole, with nothing to load, are marked `whole` and skip it).
+Each held page must also show it is up, by its bar title or, for the details that draw a bare background until their row
+is found, by a read it asked for.
 A page is also read only once it has settled (no guide or store read running, the words unchanged): the first CI run
 after the review caught a villager page whose map link loads after its marker.
 
@@ -66,7 +69,8 @@ the villager page's map link).
 With the bodies read, what stays English is guide data or text iOS leaves English: the farm type's name on Farm
 settings and the two farm editors (`FarmSettingsView.swift:113`, `FarmCreatorViewController.swift:116`, after ASV-674), map times ("9:00 AM",
 `MapFeature.swift:19`), skill and achievement names ("Farming", "Artisan"), the season in the fruit tree's facts, and
-the note's real date.
+the note's real date (formatted by the device's locale, as iOS formats it, `NotesViewModel.swift:66`; it reads English
+only because the test's locale is English).
 
 Pages walked: every hub and hub row, and the fixture detail pages, now with the achievement, monster and skill pages, the
 equipment lists, row and item, both fruit tree pages, the animal entry, the editors of existing farm, animal, to-do and
@@ -104,6 +108,7 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | English planted in the loaded bodies of the map, Abigail's events, a dish, both orders lists, plantings, the chain calculator, an animal page, the upgrade planner | `pseudo`, on each page |
 | The dish's marker back to "Egg" (in the bar title "Fried Egg") | `pseudo` |
 | Abigail's events marker back to the "Show all" pill | `noMarkerShowsWhileAPageLoads` |
+| The note editor drawing nothing | `noMarkerShowsWhileAPageLoads` (both note editors are not up) |
 | English planted in a planting row | `FarmL10nTest.cropsListPagesCalculatorAndPlantings` |
 | The toast, widget and notification pattern switched off | `aToastAWidgetOrANotificationCounts_outsideTheOldViewApp` |
 | The Chinese picture drawn with the Japanese words | the differ test |

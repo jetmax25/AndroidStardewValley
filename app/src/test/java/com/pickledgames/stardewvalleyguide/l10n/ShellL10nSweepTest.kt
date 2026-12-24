@@ -103,7 +103,7 @@ class ShellL10nSweepTest {
      * One page: [route], its body marker and [allowed] (the English this page may show). The marker is [loaded] (words
      * only the loaded body shows, read after the pass's language is in, so `tr` gives the pass's words) or else [tag].
      * A [tag] matches by prefix, so a list's row prefix stands for "any row".
-     * A [drawnWhole] page loads nothing before its words; every other marker is proven absent while the page loads
+     * A [drawnWhole] page has nothing to load before its words; every other marker is proven absent while the page loads
      * ([noMarkerShowsWhileAPageLoads]).
      */
     private class Page(
@@ -130,8 +130,8 @@ class ShellL10nSweepTest {
     private var noteId = "held"
 
     /**
-     * A page that draws whole, with nothing to load (a menu, an empty editor, a locked planner): the guard has nothing
-     * to hold back.
+     * A page that draws whole, with nothing to load (a menu, the new farm editor, a locked planner): the guard has
+     * nothing to hold back.
      */
     private fun whole(route: String, loaded: () -> String, allowed: List<String> = emptyList()) =
         Page(route, allowed, loaded, drawnWhole = true)
@@ -242,7 +242,7 @@ class ShellL10nSweepTest {
             page("$farm/buildings/planner", { UpgradePlannerModel.EMPTY_TEXT }),
             page("$farm/notes/notes", { tr("Add note") }, listOf(EDITED)),
             page("$farm/todo/new", { tr("Save") }),
-            whole("$farm/note/new", { tr("Save") }),
+            page("$farm/note/new", { tr("Save") }),
             whole("$farm/cropPlanner/seasonPlan", { tr("Unlock Pro") }),
             whole("$farm/cropPlanner/layout", { tr("Unlock Pro") }),
             page("$checklists/achievement/a-big-help", "Help Wanted"),
@@ -314,27 +314,38 @@ class ShellL10nSweepTest {
      * The guard on the markers: with every read held (the guide data, the farm store and the database never get their
      * thread), no page's marker may be on screen. A marker that shows then is in the bar title, a header or a loading row, and the
      * sweep would read the page before its body. [Page.drawnWhole] pages load nothing and are not asked.
+     *
+     * The absence proves nothing on a page that composed nothing, so each page must also show it is up: by its bar
+     * title, or, for the [NO_BAR_UNTIL_LOADED] details, by a read it asked for.
      */
     @Test
     fun noMarkerShowsWhileAPageLoads() {
         L10n.use("en", null)
+        val asked = AtomicInteger()
         val held = object : CoroutineDispatcher() {
-            override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                asked.incrementAndGet()
+            }
         }
         // A database whose queries never run: what a page reads from it stays unread, however fast the machine.
         val unread = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
             .allowMainThreadQueries()
-            .setQueryExecutor { }
-            .setTransactionExecutor { }
+            .setQueryExecutor { asked.incrementAndGet() }
+            .setTransactionExecutor { asked.incrementAndGet() }
             .build()
         val controller =
             compose.shell(GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), held), held, unread)
         val early = mutableListOf<String>()
+        val notUp = mutableListOf<String>()
         for (page in pages().filterNot { it.drawnWhole }) {
+            val before = asked.get()
             open(controller(), page)
             compose.waitForIdle()
+            val up = if (page.route in NO_BAR_UNTIL_LOADED) asked.get() > before else barTitles().isNotEmpty()
+            if (!up) notUp += page.route
             if (isLoaded(L10nSweep(compose), page)) early += page.route
         }
+        assertEquals("these pages show no sign of being up, so their markers prove nothing", emptyList<String>(), notUp)
         assertEquals("these markers show before the body loads", emptyList<String>(), early)
     }
 
@@ -489,6 +500,29 @@ class ShellL10nSweepTest {
         const val EDITED = "Jan 5, 2026"
         const val ENTRY = "E1"
         const val TREE = "(O)613"
+
+        /** The details that draw a bare background, without even a bar, until their row is found. */
+        val NO_BAR_UNTIL_LOADED = setOf(
+            "tab/Villagers/item/(O)24",
+            "tab/Villagers/event/1",
+            "tab/Checklists/museum/artifact%3Aamphibian-fossil",
+            "tab/Checklists/museum/lostbook%3A1",
+            "tab/Checklists/fish/(O)128",
+            "tab/Checklists/dish/(O)194",
+            "tab/Checklists/crafting/(BC)10",
+            "tab/Checklists/quest/a-dark-reagent",
+            "tab/Checklists/secretNote/note-1",
+            "tab/Checklists/achievement/a-big-help",
+            "tab/Farm/crop/(O)24",
+            "tab/Farm/machine/(BC)12",
+            "tab/Farm/animal/white-chicken",
+            "tab/Farm/upgrade/building%3Acoop",
+            "tab/Farm/fruitTree/(O)613",
+            "tab/Farm/fruitTree/(O)613/item",
+            "tab/Farm/animals/entry/E1",
+            "tab/Explore/festival/luau",
+            "tab/Explore/shop/carpenters-shop",
+        )
 
         /** A farm name no screen's own words could be. */
         const val FARM = "Zyxwell"
