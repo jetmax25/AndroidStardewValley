@@ -45,11 +45,14 @@ Packages owned (all files, listed in `i18n/migrated`): `checklists` (its root fi
 | "AM", "PM", "checked", "not checked" stay English (allow list) | As iOS: `CoreKit/StringExtension.swift:12-20`, `StardewFontBindings.swift:279-280`. |
 | Section keys, the Fish Ponds rows' keys, table and art names and report contexts stay English (`id:` in the allow list) | Identities and assets, never drawn. |
 | The Books kind filter compares the book's kind, not the section title | The title is now translated. |
-| The allow list excuses "Add to to-do" and "Added" | `notes/TodoLink.kt` belongs to ASV-664. |
+| The allow list excuses "Add to to-do" and "Added", marked temporary | `notes/TodoLink.kt` belongs to ASV-664; delete both entries once it has merged. |
+| `SecretNoteRow.title` stays English; screens draw `drawnTitle` | The save import keeps `title` in a process-wide cache (`saveimport/SaveImportMapping.kt:255`), so it must not follow the language (ASV-660 rule 4). |
+| The four season words are not in the allow file; only the Community Center and Fishing sweeps excuse them | An allow entry would also excuse an unwrapped season word in the source scan. |
+| An unknown orders board hands Coming soon the English `L("Quests")` | `ComingSoonScreen` translates what it is handed (ASV-661). |
 
 ## Close-out
 
-**Tests added:** `l10n/ChecklistsL10nTest.kt` (15 tests): 11 sweeps (pseudo and `de`) of every screen in Scope, `de` plural and positional strings, "1 day left" in English, a check-off on ten trackers writing the same rows in `de` as in English, and every Checklists hub row opening its route in `de`. No existing test or golden changed.
+**Tests added:** `l10n/ChecklistsL10nTest.kt` (19 tests): sweeps (pseudo and `de`) of every screen in Scope, every filter sheet and the remixed "Change" menu; the words a sweep cannot see, asserted in `de`; `de` plural and positional strings; "1 day left" in English; the save import's note title staying English; an unknown orders board's title translated once; a check-off on ten trackers writing the same rows in `de` as in English; and every Checklists hub row opening its route in `de`. No existing test or golden changed.
 
 **Commands**
 
@@ -82,7 +85,19 @@ The full validate command was not run locally; CI runs it.
 | Hub route null unless "Cooking" reads in English | `inGerman_everyChecklistsHubRowOpensItsScreen`: `soon/0` |
 | Each untranslated literal above | `L10nSourceTest.migratedPathsHaveNoUnwrappedText` names it |
 
-**Found while testing:** a detail page draws its bar title before its body loads, so a sweep that waits for the title can pass without checking the body. Each sweep now waits for a word only the body draws.
+**Guards added after review, each broken once**
+
+| Broken | Failing test |
+|---|---|
+| Hub row matched by its English title | `inGerman_everyChecklistsHubRowOpensItsScreen` |
+| Special orders' day count unwrapped (drawn on a board's rows) | `quests_listBoardsAndDetail` |
+| "Spring" unwrapped in `QuestsStrings` | `L10nSourceTest`, `german_wordsTheSweepCannotSee`, `german_pluralsAndPositionalArguments` |
+| "Ocean" unwrapped | `german_wordsTheSweepCannotSee` |
+| "Kind" (Books), "Solutions" (Secret notes) unwrapped | `raccoonAndBooks`, `secretNotes_listAndDetail` |
+| `SecretNoteRow.title` translated | `inGerman_theSaveImportIsHandedEnglishNoteTitles` |
+| Coming soon handed the translated title | `inSpanish_anUnknownOrdersBoardIsComingSoonWithItsTitleTranslatedOnce` |
+
+**Sweep limits:** each sweep waits for something only the loaded body draws (a bar title is drawn before the body), and the special orders boards are swept both empty and with their rows. A UI word that is also a drawn guide-data name ("Fish", "Ocean", "Lost Book") is excused by the sweep; those are asserted directly.
 
 **Left**
 
