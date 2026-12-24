@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ads
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
@@ -64,7 +65,7 @@ class DetailDwellTracker(
             if (event == Lifecycle.Event.ON_RESUME) {
                 dropPending()
                 // Still on the stack means covered by a push; fewer tracking screens, popped past one.
-                val covered = navController.currentBackStack.value.any { it.id == last.entry.id }
+                val covered = backStack().any { it.id == last.entry.id }
                 if (!covered && trackingScreens() >= last.trackingScreensBelow) report(last.kind, millis)
             } else if (event == Lifecycle.Event.ON_STOP) {
                 dropPending()
@@ -80,7 +81,14 @@ class DetailDwellTracker(
         pending = null
     }
 
-    private fun trackingScreens(): Int = navController.currentBackStack.value.count { isTracking(it.destination) }
+    private fun trackingScreens(): Int = backStack().count { isTracking(it.destination) }
+
+    /**
+     * Every entry on the stack. Navigation keeps this to its own libraries, but has no public way to ask what is under
+     * the top, which "covered or popped" and "past an item page" need. `DetailDwellTrackerTest` fails if it changes.
+     */
+    @SuppressLint("RestrictedApi")
+    private fun backStack(): List<NavBackStackEntry> = navController.currentBackStack.value
 
     /** One stay on a timed screen. */
     private inner class Visit(val entry: NavBackStackEntry, val kind: DetailKind) {
