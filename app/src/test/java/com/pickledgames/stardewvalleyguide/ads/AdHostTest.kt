@@ -74,6 +74,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
@@ -491,6 +492,21 @@ class AdHostTest {
         idle()
 
         assertEquals(800, sdk.banners.single().widthDp)
+    }
+
+    /** A window change re-creates the activity: its banner is asked for at the new content's width (ASV-670). */
+    @Test
+    @Config(qualifiers = "w1194dp-h834dp-mdpi")
+    fun aResizedWindowsBannerIsSizedToTheNewContentWidth() {
+        val controller = resumed()
+        host(controller.get())
+        assertEquals("beside the sidebar", 1194 - 320, sdk.banners.last().widthDp)
+
+        RuntimeEnvironment.setQualifiers("w915dp-h411dp-mdpi")
+        controller.recreate()
+        host(controller.get())
+
+        assertEquals("over the whole window", 915, sdk.banners.last().widthDp)
     }
 
     @Test
