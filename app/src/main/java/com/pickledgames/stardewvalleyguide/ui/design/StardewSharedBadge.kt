@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * "Shared" (ASV-407): the bar item of a tracker whose progress every co-op player shares. The shell decides where
@@ -45,13 +46,13 @@ fun StardewSharedBadge(modifier: Modifier = Modifier) {
     }
 }
 
-/** [StardewSharedBadge]'s words and tag. English only until the languages ticket (S9, decision D9). */
+/** [StardewSharedBadge]'s words and tag. */
 object StardewSharedBadgeMetric {
     /** iOS: `StardewSharedBadge.text`. */
-    const val TEXT: String = "Shared"
+    val TEXT: String get() = tr("Shared")
 
     /** iOS: `StardewSharedBadge.hint`. */
-    const val HINT: String = "Every player on this farm shares this progress"
+    val HINT: String get() = tr("Every player on this farm shares this progress")
 
     /** iOS: `StardewSharedBadge.accessibilityIdentifier`. */
     const val TEST_TAG: String = "coop.sharedBadge"

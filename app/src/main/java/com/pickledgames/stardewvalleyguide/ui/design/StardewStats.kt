@@ -16,16 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * A stats row's quality: legacy's four rows. `Normal` is `GDRarity.common`. iOS: `StardewStatsView.Quality`.
- * The titles are English until the languages ticket (S9, D9).
+ * [title] is the English key; it is translated where it is spoken.
  */
 enum class StardewStatsQuality(val title: String) {
-    Normal("Normal"),
-    Silver("Silver"),
-    Gold("Gold"),
-    Iridium("Iridium"),
+    Normal(L("Normal")),
+    Silver(L("Silver")),
+    Gold(L("Gold")),
+    Iridium(L("Iridium")),
     ;
 
     /**
@@ -59,18 +61,17 @@ data class StardewStatsRow(
 ) {
     /**
      * What TalkBack reads for the row, iOS's `Row.accessibilityText`: "Gold quality: 1125 gold, 15 energy, 35 health"
-     * (spoken gold, energy, health; drawn gold, health, energy). A missing value is left out. The words are English
-     * until the languages ticket (S9, D9).
+     * (spoken gold, energy, health; drawn gold, health, energy). A missing value is left out.
      */
     val accessibilityText: String
         get() {
             val parts = listOfNotNull(
-                gold?.let { "$it gold" },
-                energy?.let { "$it energy" },
-                health?.let { "$it health" },
+                gold?.let { tr("%@ gold", it) },
+                energy?.let { tr("%@ energy", it) },
+                health?.let { tr("%@ health", it) },
             )
-            val quality = "${quality.title} quality"
-            return if (parts.isEmpty()) quality else "$quality: ${parts.joinToString(", ")}"
+            val name = tr(quality.title)
+            return if (parts.isEmpty()) tr("%@ quality", name) else tr("%@ quality: %@", name, parts.joinToString(", "))
         }
 
     /** The three values as drawn, in legacy's order on screen (gold, health, energy); a missing one is "—". */

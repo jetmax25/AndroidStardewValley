@@ -24,12 +24,13 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlin.math.roundToInt
 
 /**
  * The hearts stepper's range and words (iOS `VillagerRelationshipModel` / `FriendshipEditorModel`:
  * `notSet`, `stepperRange`, `setStepper`, `heartsText`, `heartsValue`). The range is "not set"
- * ([NOT_SET], −1), then 0…cap. English until the languages ticket (S9, D9).
+ * ([NOT_SET], −1), then 0…cap.
  */
 object StardewHeartsStepper {
     /** The stepper's value for "not set". iOS: `notSet`. */
@@ -52,13 +53,13 @@ object StardewHeartsStepper {
     fun decrement(hearts: Int?, cap: Int): Int? = hearts(value(hearts) - 1, cap)
 
     /** The card's words: "Hearts: 4 of 10", or "Hearts: not set". iOS: `VillagerRelationshipModel.heartsText`. */
-    fun text(hearts: Int?, cap: Int): String = StardewHeartMeter.clamp(hearts, cap)?.let { "Hearts: $it of $cap" } ?: "Hearts: not set"
+    fun text(hearts: Int?, cap: Int): String = StardewHeartMeter.clamp(hearts, cap)?.let { tr("Hearts: %@ of %@", it, cap) } ?: tr("Hearts: not set")
 
     /** TalkBack's value: "4 of 10", or "not set". iOS: `heartsValue`. */
-    fun spokenValue(hearts: Int?, cap: Int): String = StardewHeartMeter.clamp(hearts, cap)?.let { "$it of $cap" } ?: "not set"
+    fun spokenValue(hearts: Int?, cap: Int): String = StardewHeartMeter.clamp(hearts, cap)?.let { tr("%@ of %@", it, cap) } ?: tr("not set")
 
     /** TalkBack's name: "Hearts with Abigail". iOS: `heartsName`. */
-    fun name(villagerName: String): String = "Hearts with $villagerName"
+    fun name(villagerName: String): String = tr("Hearts with %@", villagerName)
 }
 
 /**

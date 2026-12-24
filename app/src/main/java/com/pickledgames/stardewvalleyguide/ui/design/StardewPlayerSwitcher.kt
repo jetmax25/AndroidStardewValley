@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /** One player in the switcher's menu (iOS `StardewPlayerSwitcherChip.Player`): the roster id and the name drawn. */
 @Immutable
@@ -265,16 +266,16 @@ private object SwitcherMenuPosition : PopupPositionProvider {
     }
 }
 
-/** [StardewPlayerSwitcherChip]'s words, tags and sizes. English only until the languages ticket (S9, decision D9). */
+/** [StardewPlayerSwitcherChip]'s words, tags and sizes. */
 object StardewPlayerSwitcherMetric {
     /** The chip's TalkBack label. iOS: `StardewPlayerSwitcherChip.title`. */
-    const val LABEL: String = "Player"
+    val LABEL: String get() = tr("Player")
 
     /** The menu's title. iOS: `StardewPlayerSwitcherChip.menuTitle`. */
-    const val MENU_TITLE: String = "Viewing"
+    val MENU_TITLE: String get() = tr("Viewing")
 
     /** iOS: `StardewPlayerSwitcherChip.hint`. */
-    const val HINT: String = "Chooses whose progress this screen shows"
+    val HINT: String get() = tr("Chooses whose progress this screen shows")
 
     /** iOS: `StardewPlayerSwitcherChip.accessibilityIdentifier`. */
     const val TEST_TAG: String = "coop.playerSwitcher"

@@ -91,10 +91,17 @@ data class StardewListSearch(private val raw: String = "") {
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/ListEmptyState.swift`.
  */
-enum class ListEmptyState(val message: String) {
-    AllDone(StardewComponentStrings.ALL_DONE),
-    NoMatches(StardewComponentStrings.NO_MATCHES),
+enum class ListEmptyState {
+    AllDone,
+    NoMatches,
     ;
+
+    /** The row's words, read each time so a language change reaches them. */
+    val message: String
+        get() = when (this) {
+            AllDone -> StardewComponentStrings.ALL_DONE
+            NoMatches -> StardewComponentStrings.NO_MATCHES
+        }
 
     companion object {
         /**

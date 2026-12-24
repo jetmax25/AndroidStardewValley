@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide
 
 import android.app.Application
+import android.content.res.Configuration
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.google.android.gms.ads.MobileAds
 import com.jakewharton.threetenabp.AndroidThreeTen
@@ -9,6 +10,7 @@ import com.pickledgames.stardewvalleyguide.ads.AdSdkProvider
 import com.pickledgames.stardewvalleyguide.ads.GmsAdSdk
 import com.pickledgames.stardewvalleyguide.dagger.*
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import dagger.android.AndroidInjector
@@ -30,10 +32,18 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
 
     override fun onCreate() {
         super.onCreate()
+        // First: widgets, reminders and receivers draw text in a process with no activity (ASV-660).
+        L10n.install(this)
         component.inject(this)
         registerDailyDomains()
         AndroidThreeTen.init(this)
         Fresco.initialize(this)
+    }
+
+    /** The device or per-app language changed while the process lives. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        L10n.install(this)
     }
 
     /**

@@ -50,6 +50,9 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         abortOnError true
+        // ASV-660: the old screens' strings.xml is English only and goes at the cut-over; new screens translate
+        // through l10n/L10n.kt, checked by L10nCatalogTest and L10nSourceTest.
+        disable "MissingTranslation"
         // Network-dependent "newer version available" reminders: they change
         // without any code change, and for files outside app/ lint writes them
         // to the baseline with machine-specific absolute paths.
@@ -58,6 +61,13 @@ android {
         // network data alone, which would fail every PR with no code change.
         disable "PlaySdkIndexNonCompliant", "PlaySdkIndexVulnerability",
                 "PlaySdkIndexGenericIssues", "PlaySdkIndexDeprecated"
+    }
+
+    // ASV-660: every language ships in the base APK, so a per-app language change needs no download.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     testOptions {

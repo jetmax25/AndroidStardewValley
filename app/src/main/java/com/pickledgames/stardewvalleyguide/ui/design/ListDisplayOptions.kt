@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.ui.design
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -184,13 +185,13 @@ object TrackerListState {
     const val RELEVANT_NOW_SECTION_KEY: String = "Relevant now"
 
     /** The section's words. iOS `relevantNowTitle`. */
-    const val RELEVANT_NOW_TITLE: String = "Relevant now"
+    val RELEVANT_NOW_TITLE: String get() = tr("Relevant now")
 
     /** The default choice's words. iOS `relevantNowOnTitle`. */
-    const val RELEVANT_NOW_ON_TITLE: String = "Relevant now"
+    val RELEVANT_NOW_ON_TITLE: String get() = tr("Relevant now")
 
     /** The other choice's words. iOS `relevantNowOffTitle`. */
-    const val RELEVANT_NOW_OFF_TITLE: String = "Show all"
+    val RELEVANT_NOW_OFF_TITLE: String get() = tr("Show all")
 
     /** "Relevant now" is on unless [options] say [RELEVANT_NOW_OFF]. iOS `relevantNow`. */
     fun relevantNow(options: ListDisplayOptions): Boolean = options.extras[RELEVANT_NOW_EXTRA] != RELEVANT_NOW_OFF

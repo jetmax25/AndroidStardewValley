@@ -5,23 +5,23 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Parcel
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
-import java.util.concurrent.atomic.AtomicReference
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.day.FarmDayFollow
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
@@ -30,11 +30,13 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,8 +84,19 @@ class ShellActivity : ComponentActivity() {
     /** A widget or notification tap not yet opened (ASV-625): set by the intent, cleared once the shell has opened it. */
     private var pendingLink by mutableStateOf<WidgetDeepLink.Host?>(null)
 
+    /** The language this activity drew in (ASV-660): [L10n.language] may have moved on by the time it saves. */
+    private var drawnLanguage: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        // ASV-660: before anything draws text. A screen model kept over a language change holds old-language text.
+        L10n.install(this)
+        drawnLanguage = L10n.language
+        val drawnIn = savedInstanceState?.getString(LANGUAGE_STATE)
+        val languageChanged = drawnIn != null && drawnIn != drawnLanguage
+        // Clearing the models makes Navigation remove its saveable state from the maps in the bundle the old screens
+        // saved into. The new screens restore from a copy of their own, or what was typed in a form is lost.
+        super.onCreate(if (languageChanged) savedInstanceState?.parcelCopy() else savedInstanceState)
+        if (languageChanged) viewModelStore.clear()
         // A re-created activity (rotation, process death) has already opened its intent's link.
         if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
@@ -151,6 +164,23 @@ class ShellActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         deepLinkOf(intent)?.let { pendingLink = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(LANGUAGE_STATE, drawnLanguage)
+    }
+
+    /** This bundle written out and read back, so that nothing in it is shared with the original. */
+    private fun Bundle.parcelCopy(): Bundle? {
+        val parcel = Parcel.obtain()
+        return try {
+            parcel.writeBundle(this)
+            parcel.setDataPosition(0)
+            parcel.readBundle(ShellActivity::class.java.classLoader)
+        } finally {
+            parcel.recycle()
+        }
     }
 
     override fun onStop() {
@@ -227,6 +257,9 @@ class ShellActivity : ComponentActivity() {
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
+        /** The instance-state key of the language the activity drew (ASV-660). */
+        private const val LANGUAGE_STATE = "l10n.language"
+
         /** Seam for tests: what start-up calls to start the backdrop for the window (size in pixels, dark). */
         @VisibleForTesting
         var backdropPrewarm: (Context, IntSize, Boolean) -> Unit = { context, size, dark ->

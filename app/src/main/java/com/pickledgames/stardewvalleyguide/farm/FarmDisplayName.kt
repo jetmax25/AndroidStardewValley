@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.farm
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.util.Locale
 
 /**
@@ -8,12 +9,12 @@ import java.util.Locale
  * is shown as stored; any other name gets " Farm". The stored name never changes.
  *
  * iOS source: `Packages/FarmStorage/Sources/FarmStorage/FarmRecord+DisplayName.swift` (`displayName(for:)`).
- * English only for now (languages are S9, decision D9).
+ * Translated as iOS does (`Unnamed Farm`, `%@ Farm`); read it each time, never store it.
  */
 fun farmDisplayName(name: String): String {
-    if (name.isEmpty() || name == "Unnamed") return "Unnamed Farm"
+    if (name.isEmpty() || name == "Unnamed") return tr("Unnamed Farm")
     if (name.lowercase(Locale.ROOT).endsWith("farm")) return name
-    return "$name Farm"
+    return tr("%@ Farm", name)
 }
 
 /** [StoredFarm.name] through [farmDisplayName]. */

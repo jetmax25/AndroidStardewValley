@@ -1,0 +1,34 @@
+# literal<TAB>reason. A reason starting "id:" names an identity or asset literal in the source: the source test
+# accepts it, and a sweep does not treat it as allowed text.
+Unnamed	id: the stored default farm name, matched in code
+Today	id: tab key of the icon table
+Villagers	id: tab key of the icon table
+Checklists	id: tab key of the icon table
+Farm	id: tab key of the icon table
+Explore	id: tab key of the icon table
+Relevant now	id: section key (RELEVANT_NOW_SECTION_KEY), never drawn
+Order	id: section key (ORDER_SECTION_KEY), never drawn
+Sort	id: section key (SORT_SECTION_KEY), never drawn
+Completed	id: section key (COMPLETED_SECTION_KEY), never drawn
+Report incorrect info	drawn from ItemDetailStrings, which ASV-662 translates
+Check	id: art asset name
+Uncheck	id: art asset name
+Down	id: art asset name
+BG_FX_sparkle	id: art asset name
+CommunityCenter_Icon	id: art asset name
+Gift_Icon	id: art asset name
+Map_Icon	id: art asset name
+Museum_Icon	id: art asset name
+Mute	id: art asset name
+Unmute	id: art asset name
+Item-Frame	id: art asset name
+Friendship_Icon	id: art asset name
+Gold	id: art asset name
+Health	id: art asset name
+Energy	id: art asset name
+Silver_Icon	id: art asset name
+Gold_Icon	id: art asset name
+Iridium_Icon_Icon	id: art asset name
+Check_Icon	id: art asset name
+StardewExternalMark	id: the vector's debug name
+StardewSparkleRunning	id: semantics key name, read by tests
