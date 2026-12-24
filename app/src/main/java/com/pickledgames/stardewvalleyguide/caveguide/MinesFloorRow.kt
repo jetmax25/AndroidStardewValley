@@ -1,6 +1,9 @@
 package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
+import com.pickledgames.stardewvalleyguide.l10n.trn
 
 // ASV-564: iOS `MinesFloorRow`, `MinesText` and `MinesFloorRowBuilder`
 // (`Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesViewModel.swift` at `034ccf35`), English word for word.
@@ -44,15 +47,15 @@ data class MinesFloorRow(
     val id: Int get() = floor
 
     /** "Floor 37". */
-    val title: String get() = "Floor $floor"
+    val title: String get() = tr("Floor %@", floor)
 
     /** "Earth · Elevator · Reached": the band, then what else is true of the floor. */
     val subtitle: String
         get() {
             val parts = mutableListOf(MinesText.bandName(band))
             if (subTheme != null) parts += subTheme
-            if (isElevatorStop) parts += "Elevator"
-            if (isReached) parts += "Reached"
+            if (isElevatorStop) parts += tr("Elevator")
+            if (isReached) parts += trc("CaveGuideFeature", "Reached")
             return parts.joinToString(" · ")
         }
 
@@ -61,12 +64,12 @@ data class MinesFloorRow(
         get() = if (specialFloors.isEmpty()) {
             null
         } else {
-            "Possible: ${specialFloors.joinToString(", ") { MinesText.specialFloorName(it) }}"
+            tr("Possible: %@", specialFloors.joinToString(", ") { MinesText.specialFloorName(it) })
         }
 
     /** "Monsters: Green Slime, Duggy"; null on a floor with none. */
     val monstersText: String?
-        get() = if (monsters.isEmpty()) null else "Monsters: ${monsters.joinToString(", ") { it.name }}"
+        get() = if (monsters.isEmpty()) null else tr("Monsters: %@", monsters.joinToString(", ") { it.name })
 
     /** What a screen reader reads for the whole row. */
     val accessibilityLabel: String
@@ -83,51 +86,56 @@ data class MinesFloorRow(
 
     /** The row's custom actions, one per icon and (when they open) one per monster, in drawn order. */
     val actions: List<Action>
-        get() = icons.map { Action("Open ${it.name}", Action.Target.Item(it.itemId)) } +
-            if (monstersOpen) monsters.map { Action("Show ${it.name}", Action.Target.Monster(it.id)) } else emptyList()
+        get() = icons.map { Action(tr("Open %@", it.name), Action.Target.Item(it.itemId)) } +
+            if (monstersOpen) monsters.map { Action(trc("CaveGuideFeature", "Show %@", it.name), Action.Target.Monster(it.id)) } else emptyList()
 }
 
 /** Words the Mines screens share (iOS `MinesText`). */
 object MinesText {
     fun bandName(band: MineBand): String = when (band) {
-        MineBand.EARTH -> "Earth"
-        MineBand.FROZEN -> "Frozen"
-        MineBand.LAVA -> "Lava"
-        MineBand.BOTTOM -> "Bottom"
+        MineBand.EARTH -> tr("Earth")
+        MineBand.FROZEN -> tr("Frozen")
+        MineBand.LAVA -> tr("Lava")
+        MineBand.BOTTOM -> tr("Bottom")
     }
 
     fun specialFloorName(special: MineSpecialFloor): String = when (special) {
-        MineSpecialFloor.INFESTED -> "Infested"
-        MineSpecialFloor.SLIME_INFESTED -> "Slime infested"
-        MineSpecialFloor.MUSHROOM -> "Mushroom"
-        MineSpecialFloor.QUARRY -> "Quarry"
+        MineSpecialFloor.INFESTED -> tr("Infested")
+        MineSpecialFloor.SLIME_INFESTED -> tr("Slime infested")
+        MineSpecialFloor.MUSHROOM -> tr("Mushroom")
+        MineSpecialFloor.QUARRY -> tr("Quarry")
     }
 
     fun iconKindName(kind: MinesFloorRow.ItemIcon.Kind): String = when (kind) {
-        MinesFloorRow.ItemIcon.Kind.ORE -> "Ores"
-        MinesFloorRow.ItemIcon.Kind.GEM -> "Gems"
-        MinesFloorRow.ItemIcon.Kind.GEODE -> "Geodes"
-        MinesFloorRow.ItemIcon.Kind.TREASURE -> "Treasure"
+        MinesFloorRow.ItemIcon.Kind.ORE -> tr("Ores")
+        MinesFloorRow.ItemIcon.Kind.GEM -> tr("Gems")
+        MinesFloorRow.ItemIcon.Kind.GEODE -> tr("Geodes")
+        MinesFloorRow.ItemIcon.Kind.TREASURE -> tr("Treasure")
     }
 
     fun categoryName(category: GuildShopCategory): String = when (category) {
-        GuildShopCategory.WEAPON -> "Weapon"
-        GuildShopCategory.BOOTS -> "Boots"
-        GuildShopCategory.RING -> "Ring"
-        GuildShopCategory.SLINGSHOT -> "Slingshot"
-        GuildShopCategory.AMMO -> "Ammo"
-        GuildShopCategory.OTHER -> "Other"
+        GuildShopCategory.WEAPON -> tr("Weapon")
+        GuildShopCategory.BOOTS -> tr("Boots")
+        GuildShopCategory.RING -> tr("Ring")
+        GuildShopCategory.SLINGSHOT -> tr("Slingshot")
+        GuildShopCategory.AMMO -> tr("Ammo")
+        GuildShopCategory.OTHER -> tr("Other")
     }
 
     /** "Spring 5, Year 1" (iOS `season.rawValue.capitalized`). */
-    fun date(season: Season, day: Int, year: Int): String = "${season.displayName} $day, Year $year"
+    fun date(season: Season, day: Int, year: Int): String = tr("%@ %@, Year %@", season.displayName, day, year)
 
     /**
      * "Next elevator: floor 40 — 3 floors to go"; "— 1 floor to go" for one floor (iOS's one key with the catalog's
      * plural variation: `one` "%arg floor to go", `other` "%arg floors to go").
      */
-    fun nextElevator(next: Int, left: Int): String =
-        "Next elevator: floor $next — " + if (left == 1) "1 floor to go" else "$left floors to go"
+    fun nextElevator(next: Int, left: Int): String = trn(
+        left,
+        "Next elevator: floor %lld — 1 floor to go",
+        "Next elevator: floor %lld — %lld floors to go",
+        next,
+        left,
+    )
 }
 
 /**

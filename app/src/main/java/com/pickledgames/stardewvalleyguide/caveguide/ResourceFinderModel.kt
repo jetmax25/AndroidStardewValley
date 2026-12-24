@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -226,11 +227,11 @@ class ResourceFinderModel(
                 kind = hit.hit.kind,
                 title = kindName(hit.hit.kind),
                 floorsText = floorsText(hit.hit.floorRanges),
-                statusText = if (hit.reachableNow) "Reachable now" else "Reach floor ${hit.hit.lowestFloor} first",
+                statusText = if (hit.reachableNow) tr("Reachable now") else tr("Reach floor %@ first", hit.hit.lowestFloor),
                 elevatorText = if (hit.nearestElevator == 0) {
-                    "Nearest elevator: the entrance"
+                    tr("Nearest elevator: the entrance")
                 } else {
-                    "Nearest elevator: floor ${hit.nearestElevator}"
+                    tr("Nearest elevator: floor %@", hit.nearestElevator)
                 },
             )
         }
@@ -250,10 +251,10 @@ class ResourceFinderModel(
 
     companion object {
         /** iOS `screenName`. */
-        const val SCREEN_NAME = "Resource finder"
+        val SCREEN_NAME: String get() = tr("Resource finder")
 
         /** The field's placeholder (iOS `placeholder`, GUIDELINES "Search placeholders"). */
-        const val PLACEHOLDER = "I need…"
+        val PLACEHOLDER: String get() = tr("I need…")
 
         /** The quick chips, in this order; a chip shows only when its item has a hit in the data. */
         val CHIP_ITEM_IDS: List<String> = listOf(
@@ -268,12 +269,12 @@ class ResourceFinderModel(
         )
 
         fun kindName(kind: MinesResourceIndex.Kind): String = when (kind) {
-            MinesResourceIndex.Kind.ORE_NODE -> "Ore node"
-            MinesResourceIndex.Kind.GEM_NODE -> "Gem node"
-            MinesResourceIndex.Kind.GEODE -> "Geode"
-            MinesResourceIndex.Kind.FORAGE -> "Forage"
-            MinesResourceIndex.Kind.MONSTER_DROP -> "Monster drop"
-            MinesResourceIndex.Kind.TREASURE -> "Treasure chest"
+            MinesResourceIndex.Kind.ORE_NODE -> tr("Ore node")
+            MinesResourceIndex.Kind.GEM_NODE -> tr("Gem node")
+            MinesResourceIndex.Kind.GEODE -> tr("Geode")
+            MinesResourceIndex.Kind.FORAGE -> tr("Forage")
+            MinesResourceIndex.Kind.MONSTER_DROP -> tr("Monster drop")
+            MinesResourceIndex.Kind.TREASURE -> tr("Treasure chest")
         }
 
         /** "Floor 10", "Floors 40–79", "Floors 1–9, 11–19". */
@@ -281,7 +282,7 @@ class ResourceFinderModel(
             val parts = ranges.map { if (it.first == it.last) "${it.first}" else "${it.first}–${it.last}" }
             val single = ranges.size == 1 && ranges[0].first == ranges[0].last
             val floors = parts.joinToString(", ")
-            return if (single) "Floor $floors" else "Floors $floors"
+            return if (single) tr("Floor %@", floors) else tr("Floors %@", floors)
         }
 
         /**

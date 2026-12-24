@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import com.pickledgames.stardewvalleyguide.caveguide.CaveAreaAction
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCheckbox
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -141,7 +142,7 @@ fun CaveAreaItemChips(
             val tag = tagFor(index)
             FinderChip(
                 name = item.title,
-                onClick = { perform(CaveAreaAction("Open ${item.name}", CaveAreaAction.Target.Item(item.itemId))) },
+                onClick = { perform(CaveAreaAction(tr("Open %@", item.name), CaveAreaAction.Target.Item(item.itemId))) },
                 modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
             )
         }

@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.island
 
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 
 // ASV-584: iOS `IslandTraderViewModel` (`Packages/IslandFeature/Sources/IslandFeature/IslandTraderViewModel.swift` at
 // `034ccf35`, SVG-203) without the view, English word for word. Not a list (no search, no display options) and nothing
@@ -22,7 +24,7 @@ class IslandTraderModel(
     /** An item the trader screen draws as a chip; tapping it opens the item (iOS `TraderChip`). */
     data class Chip(val itemId: String, val name: String) {
         /** The chip's custom-action name: "Open Taro Root". */
-        val actionName: String get() = "Open $name"
+        val actionName: String get() = tr("Open %@", name)
     }
 
     /** One barter as the "All trades" list draws it (iOS `TraderTradeRow`). */
@@ -101,7 +103,9 @@ class IslandTraderModel(
             TradeRow(
                 id = trade.id,
                 title = title(trade),
-                detail = "Give ${trade.giveQuantity} ${itemName(trade.giveItemId)} · Get ${trade.receiveQuantity}",
+                detail = tr(
+                    "Give %@ %@ · Get %@", trade.giveQuantity, itemName(trade.giveItemId), trade.receiveQuantity,
+                ),
                 availability = IslandText.availability(IslandTraderCalculator.availability(trade, context)),
                 chips = chips(trade),
             )
@@ -111,7 +115,9 @@ class IslandTraderModel(
         val forwardChips: List<Chip>
         if (picked != null) {
             val result = IslandTraderCalculator.forward(picked, picks.want)
-            forwardText = "Give ${result.give} ${itemName(picked.giveItemId)} · ${IslandText.trades(result.trades)}"
+            forwardText = tr(
+                "Give %@ %@ · %@", result.give, itemName(picked.giveItemId), IslandText.trades(result.trades),
+            )
             forwardChips = chips(picked)
         } else {
             forwardText = ""
@@ -121,9 +127,9 @@ class IslandTraderModel(
             IslandTraderCalculator.reverse(trades, picks.have, item).map { hit ->
                 val name = title(hit.trade)
                 val text = if (hit.trades > 0) {
-                    "Up to ${hit.receivable} $name · ${IslandText.trades(hit.trades)}"
+                    tr("Up to %@ %@ · %@", hit.receivable, name, IslandText.trades(hit.trades))
                 } else {
-                    "$name: not enough for one trade, needs ${hit.trade.giveQuantity}"
+                    tr("%@: not enough for one trade, needs %@", name, hit.trade.giveQuantity)
                 }
                 ReverseRow(hit.trade.id, text, Chip(hit.trade.receiveItemId, itemName(hit.trade.receiveItemId)))
             }
@@ -148,7 +154,7 @@ class IslandTraderModel(
     /** "Banana Pudding recipe" for a recipe trade, else the item's name. */
     private fun title(trade: IslandTrade): String {
         val name = itemName(trade.receiveItemId)
-        return if (trade.receiveKind == TradeReceiveKind.RECIPE) "$name recipe" else name
+        return if (trade.receiveKind == TradeReceiveKind.RECIPE) tr("%@ recipe", name) else name
     }
 
     /** The item given, then the item received. */
@@ -156,14 +162,14 @@ class IslandTraderModel(
         listOf(Chip(trade.giveItemId, itemName(trade.giveItemId)), Chip(trade.receiveItemId, itemName(trade.receiveItemId)))
 
     companion object {
-        const val SCREEN_NAME: String = "Island Trader"
-        const val FORWARD_TITLE: String = "What do I need?"
-        const val REVERSE_TITLE: String = "What can I get?"
-        const val TRADES_TITLE: String = "All trades"
-        const val TRADE_TITLE: String = "Trade"
-        const val WANT_TITLE: String = "Want"
-        const val ITEM_TITLE: String = "Item"
-        const val HAVE_TITLE: String = "I have"
+        val SCREEN_NAME: String get() = tr("Island Trader")
+        val FORWARD_TITLE: String get() = tr("What do I need?")
+        val REVERSE_TITLE: String get() = tr("What can I get?")
+        val TRADES_TITLE: String get() = tr("All trades")
+        val TRADE_TITLE: String get() = tr("Trade")
+        val WANT_TITLE: String get() = tr("Want")
+        val ITEM_TITLE: String get() = tr("Item")
+        val HAVE_TITLE: String get() = trc("IslandFeature", "I have")
 
         /** The most "Want" holds (iOS `setWant`). */
         const val MAX_WANT: Int = 999

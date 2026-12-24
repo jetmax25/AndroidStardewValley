@@ -1,0 +1,5 @@
+# Sweep-only (no migrated/ partner): named only by the FarmL10nTest sweeps that draw these.
+Spring	iOS leaves season names English here (CropsFeature/CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmCreationFeature/FarmSettingsView.swift:56, BuildingsFeature/UpgradePlanner.swift:64)
+Summer	iOS leaves season names English here (CropsFeature/CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmCreationFeature/FarmSettingsView.swift:56, BuildingsFeature/UpgradePlanner.swift:64)
+Fall	iOS leaves season names English here (CropsFeature/CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmCreationFeature/FarmSettingsView.swift:56, BuildingsFeature/UpgradePlanner.swift:64)
+Winter	iOS leaves season names English here (CropsFeature/CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmCreationFeature/FarmSettingsView.swift:56, BuildingsFeature/UpgradePlanner.swift:64)

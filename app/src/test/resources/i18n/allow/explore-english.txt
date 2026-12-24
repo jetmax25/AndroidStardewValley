@@ -1,0 +1,3 @@
+# iOS 034ccf35 leaves this English; named only by the sweeps of the screens that draw it. No migrated/ partner:
+# the word is translated elsewhere (the Volcano's bar title), so the source test must not excuse it.
+Volcano Dungeon	iOS leaves this area name English in the walnut list and parrot unlocks (IslandText.swift:18)

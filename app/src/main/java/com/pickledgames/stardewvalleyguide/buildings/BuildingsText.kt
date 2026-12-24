@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.buildings
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -10,7 +12,7 @@ import java.util.Locale
  */
 object BuildingsText {
     /** iOS "Free": a price of no gold. */
-    const val FREE: String = "Free"
+    val FREE: String get() = tr("Free")
 
     /** "4,000g", grouped as en-US whatever the device's language (iOS `Locale(identifier: "en_US")`); "Free" for 0. */
     fun gold(amount: Int): String =
@@ -22,22 +24,22 @@ object BuildingsText {
     /** "Robin", "the Wizard". */
     fun builder(builder: BuildingBuilder): String = when (builder) {
         BuildingBuilder.ROBIN -> "Robin"
-        BuildingBuilder.WIZARD -> "the Wizard"
+        BuildingBuilder.WIZARD -> tr("the Wizard")
     }
 
     /** "Built by Robin in 3 days", "Built by Robin in 1 day", "Built by the Wizard overnight". */
     fun buildTime(building: BuildingRow): String {
         val who = builder(building.builder)
         return when (building.buildDays) {
-            0 -> "Built by $who overnight"
-            1 -> "Built by $who in 1 day"
-            else -> "Built by $who in ${building.buildDays} days"
+            0 -> tr("Built by %@ overnight", who)
+            1 -> tr("Built by %@ in 1 day", who)
+            else -> tr("Built by %@ in %@ days", who, building.buildDays)
         }
     }
 
     /** "Clint keeps the tool for 2 days", "… for 1 day". */
-    fun blacksmith(days: Int): String = "Clint keeps the tool for ${days(days)}"
+    fun blacksmith(days: Int): String = trn(days, "Clint keeps the tool for %lld day", "Clint keeps the tool for %lld days")
 
     /** "2 days", "1 day": the catalog's plural variation. */
-    fun days(count: Int): String = if (count == 1) "1 day" else "$count days"
+    fun days(count: Int): String = trn(count, "%lld day", "%lld days")
 }

@@ -24,6 +24,7 @@ import com.pickledgames.stardewvalleyguide.equipment.EquipmentScreenSource
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
@@ -92,14 +93,14 @@ object EquipmentRoutes {
 }
 
 /**
- * The Equipment screens' bar title, equal to the hub row's title (iOS `EquipmentFeatureFactory.title`, R23). English
- * only until the languages ticket (S9, decision D9).
+ * The Equipment screens' bar title, equal to the hub row's title (iOS `EquipmentFeatureFactory.title`, R23), read through
+ * the catalog.
  */
 object EquipmentScreenStrings {
-    const val TITLE: String = "Equipment"
+    val TITLE: String get() = tr("Equipment")
 
     /** The row drawn under the root's bar when the Equipment tables failed to load (Android only; ASV-537, 13.4.3). */
-    const val LOAD_FAILED: String = "Equipment could not be loaded."
+    val LOAD_FAILED: String get() = tr("Equipment could not be loaded.")
 }
 
 /**

@@ -1,0 +1,15 @@
+# ASV-664 (group farm). FarmDisplayName.kt is ASV-660.
+farm
+ui/farm
+farmcalc
+enums
+crops
+ui/crops
+machines
+ui/machines
+animals
+ui/animals
+buildings
+ui/buildings
+notes
+ui/notes

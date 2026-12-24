@@ -10,8 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
@@ -114,7 +115,7 @@ class FeedbackComposer(
 
     /** The alert's words for [message]. A report also shows its subject (iOS SVG-003). */
     fun alertText(message: FeedbackMessage): String =
-        "Mail isn't set up on this device. Please email us at ${message.recipient}.${subjectLine(message)}"
+        tr("Mail isn't set up on this device. Please email us at %@.%@", message.recipient, subjectLine(message))
 
     fun copyAddress(message: FeedbackMessage) {
         environment.copyToClipboard(message.recipient)
@@ -131,13 +132,13 @@ class FeedbackComposer(
     }
 
     private fun subjectLine(message: FeedbackMessage): String =
-        if (message.reportedItem == null) "" else "\n\nSubject: ${message.subject}"
+        if (message.reportedItem == null) "" else tr("\n\nSubject: %@", message.subject)
 
     companion object {
-        const val EMAIL_NOT_AVAILABLE: String = "Email Not Available"
-        const val COPY_ADDRESS: String = "Copy Address"
-        const val COPY_ADDRESS_AND_DEVICE_INFO: String = "Copy Address & Device Info"
-        const val OK: String = "OK"
+        val EMAIL_NOT_AVAILABLE: String get() = tr("Email Not Available")
+        val COPY_ADDRESS: String get() = tr("Copy Address")
+        val COPY_ADDRESS_AND_DEVICE_INFO: String get() = tr("Copy Address & Device Info")
+        val OK: String get() = tr("OK")
 
         /** The alert's card, the box its actions span. */
         const val ALERT_TEST_TAG: String = "feedback.alert"

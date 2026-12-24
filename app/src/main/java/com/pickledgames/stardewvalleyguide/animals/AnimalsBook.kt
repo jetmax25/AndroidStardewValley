@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.animals
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.text.Collator
 import java.util.Locale
 
@@ -99,7 +100,7 @@ class AnimalsBook(
 
     companion object {
         const val PETS_SECTION_ID = "pets"
-        const val PETS_SECTION_TITLE = "Pets"
+        val PETS_SECTION_TITLE: String get() = tr("Pets")
 
         /** The bundled tables and the item graph's names (iOS AppShell hands the same to the feature). */
         suspend fun load(guideData: GuideData): AnimalsBook {

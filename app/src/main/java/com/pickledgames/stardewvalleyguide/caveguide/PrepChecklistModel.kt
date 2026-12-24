@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.caveguide
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -180,18 +182,18 @@ class PrepChecklistModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R4). */
         const val LIST_ID: String = "caveGuide.prep"
 
-        const val PLACEHOLDER: String = "Search prep items"
+        val PLACEHOLDER: String get() = tr("Search prep items")
 
-        const val SCREEN_NAME: String = "Prep checklist"
+        val SCREEN_NAME: String get() = tr("Prep checklist")
 
         /** The custom lines' section (iOS `customSectionTitle`). */
-        const val CUSTOM_SECTION_TITLE: String = "Your items"
+        val CUSTOM_SECTION_TITLE: String get() = tr("Your items")
 
         /** The custom section's id (iOS `"custom"`). */
         const val CUSTOM_SECTION_ID: String = "custom"
 
         /** A custom row's named action (iOS `"Remove \(line)"`). */
-        fun removeActionName(line: String): String = "Remove $line"
+        fun removeActionName(line: String): String = trc("CaveGuideFeature", "Remove %@", line)
 
         /**
          * The model over [tables]' prep categories, the item graph's names and the current farm of [store] (iOS

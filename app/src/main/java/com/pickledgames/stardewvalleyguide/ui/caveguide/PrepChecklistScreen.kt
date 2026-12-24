@@ -62,6 +62,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.PrepChecklistModel
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -111,13 +112,13 @@ object PrepChecklistTags {
     fun remove(rowId: String): String = "caveGuide.prep.remove.$rowId"
 }
 
-/** The words the prep checklist says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
+/** The words the prep checklist says beyond its model's (iOS string catalog keys). */
 object PrepChecklistStrings {
-    const val RESET: String = "Reset"
-    const val ADD_AN_ITEM: String = "Add an item"
-    const val ITEM: String = "Item"
-    const val ADD: String = "Add"
-    const val CANCEL: String = "Cancel"
+    val RESET: String get() = tr("Reset")
+    val ADD_AN_ITEM: String get() = tr("Add an item")
+    val ITEM: String get() = tr("Item")
+    val ADD: String get() = tr("Add")
+    val CANCEL: String get() = tr("Cancel")
 }
 
 /**

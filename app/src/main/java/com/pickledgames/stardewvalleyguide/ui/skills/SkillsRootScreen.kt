@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.skills.SkillsRootModel
 import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
@@ -50,10 +51,10 @@ object SkillsRootTags {
     fun row(skillId: String): String = "skills.row.$skillId"
 }
 
-/** The Skills root's own words beyond its model's. English only until S9 (D9). */
+/** The Skills root's own words beyond its model's, read through the catalog. */
 object SkillsRootStrings {
     /** The row drawn under the bar when the Skills tables failed to load (Android only; ASV-537, BACKLOG 13.4.3). */
-    const val LOAD_FAILED: String = "Skills could not be loaded."
+    val LOAD_FAILED: String get() = tr("Skills could not be loaded.")
 }
 
 /**

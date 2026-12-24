@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.notes
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -121,8 +123,15 @@ enum class TodoGroup(
 ) {
     OVERDUE("Overdue"), TODAY("Today"), UPCOMING("Upcoming"), NO_DATE("No date"), COMPLETED("Completed");
 
-    /** The plank's words (English until S9, D9). */
-    val title: String get() = key
+    /** The plank's words; [key] stays the stored English name. */
+    val title: String
+        get() = when (this) {
+            OVERDUE -> trc("NotesFeature", "Overdue")
+            TODAY -> trc("NotesFeature", "Today")
+            UPCOMING -> tr("Upcoming")
+            NO_DATE -> tr("No date")
+            COMPLETED -> trc("NotesFeature", "Completed")
+        }
 }
 
 /** One to-do, as drawn (iOS `TodoRow`). */
@@ -227,7 +236,7 @@ class TodosListModel(
         /** The saved list id. Persisted: never change it (iOS R34). */
         const val LIST_ID: String = "notes.todos"
 
-        const val PLACEHOLDER: String = NotesText.TODOS_PLACEHOLDER
+        val PLACEHOLDER: String get() = NotesText.TODOS_PLACEHOLDER
 
         /** The group a to-do reads in on [today]: done → Completed; open with no due day → No date; else by due day. */
         fun group(state: TodoState, today: Int): TodoGroup {
