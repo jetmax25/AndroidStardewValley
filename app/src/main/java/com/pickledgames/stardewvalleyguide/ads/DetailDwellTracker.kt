@@ -46,7 +46,6 @@ class DetailDwellTracker(
         val top = controller.currentBackStackEntry ?: return
         val last = visit
         if (last?.entry?.id == top.id) return
-        dropPending()
         last?.stop()
         visit = kindOf(top.destination)?.let { Visit(top, it) }
         if (last != null) left(last, top)
@@ -71,6 +70,7 @@ class DetailDwellTracker(
                 dropPending()
             }
         }
+        dropPending()
         pending = shown to observer
         shown.lifecycle.addObserver(observer)
     }
@@ -87,15 +87,11 @@ class DetailDwellTracker(
         var trackingScreensBelow = 0
             private set
         private var shownAt: Long? = null
-        private var leftAt: Long? = null
 
         private val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 shownAt = now()
-                leftAt = null
                 trackingScreensBelow = trackingScreens()
-            } else if (event == Lifecycle.Event.ON_PAUSE) {
-                leftAt = now()
             }
         }
 
@@ -103,8 +99,8 @@ class DetailDwellTracker(
             entry.lifecycle.addObserver(observer)
         }
 
-        /** How long the screen was up, to the moment it paused; null if it never resumed. */
-        fun millis(): Long? = shownAt?.let { (leftAt ?: now()) - it }
+        /** How long since the screen last resumed, asked as it is left; null if it never resumed. */
+        fun millis(): Long? = shownAt?.let { now() - it }
 
         fun stop() = entry.lifecycle.removeObserver(observer)
     }

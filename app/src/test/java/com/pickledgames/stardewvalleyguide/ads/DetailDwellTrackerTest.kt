@@ -261,6 +261,10 @@ class DetailDwellTrackerTest {
         }
         compose.waitForIdle()
         assertReports()
+
+        // Nor later, when the screen popped onto is at last on top again.
+        back()
+        assertReports()
     }
 
     @Test
