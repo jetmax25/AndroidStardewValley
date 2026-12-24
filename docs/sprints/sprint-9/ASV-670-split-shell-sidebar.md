@@ -45,7 +45,7 @@ Claim: this ticket owns `ui/shell/StardewShell.kt` while open. ASV-669 (tests an
 | Dialogs and sheets need no guard of the shell's own, so anything modal has to be its own window | Keys typed in a `Dialog`, `ModalBottomSheet` or focusable `Popup` never reach the shell's window. |
 | `ui/farm/FarmsScreen.kt` edited, outside the Files line: the farm's action sheet is a `Dialog` | It was drawn in the main window, so the keys acted behind it; iOS ignores them there. It now covers the strip and banner too, as iOS's sheet does and as ASV-445 did for Set kills. The only such overlay found. |
 | Below API 30 the banner's side reads `displayMetrics`, the shell the window size Compose reports | No public source gives Compose's figure outside composition. The two can differ by the system bars there, so a window that close to 480 dp high could get a banner sized for the other layout. |
-| `ads/AdHost.kt` edited, outside the Files line | The adaptive banner was sized to the window; in the split it asks for the content's width. |
+| `ads/AdHost.kt` and its test `ads/AdHostTest.kt` edited, outside the Files line | The adaptive banner was sized to the window; in the split it asks for the content's width. |
 | With the keyboard up the screens end at its top; the banner stays under it | The strip no longer stands between the content and the keyboard, and an ad must not ride on the keyboard. |
 | A sidebar row has the role Tab; at large text the title goes under the icon | Screen readers say "tab, selected"; no word is cut in two. |
 | The round trip measures the villager page scrolled to its second item | Further down, that page lands elsewhere after any re-creation, in either layout and on master too (Close-out). |
@@ -83,7 +83,6 @@ Each was broken once, then restored.
 | Banner width; start inset not consumed; no end/bottom insets; no keyboard padding; banner height ignored; sidebar insets | the banner test, the insets test |
 | Selected fill not drawn | all four `split_*` goldens |
 | `tap` as a local function reference (a real bug met on the way: the strip kept an old tap) | `FarmSwitchPopTest`, `ShellActivityTest`, `ShellDeepLinksTest`, `ShellPlayerSwitchTest` (8 tests) |
-
 | Keys held back on the Pro page | `thePaywallOnSplitIsSeen_andCtrlOneLeavesIt` |
 | Farm's sheet drawn in the main window | `theKeysAreIgnoredWhileTheFarmsSheetIsUp` |
 | Keys left to a focused text field | `theKeysWorkWithATextFieldFocused` |
