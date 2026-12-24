@@ -172,21 +172,30 @@ class FarmL10nTest {
         sprite = { SpriteResolver.resolve(context, it) },
     )
 
-    /** "Pelican", "Riverside", "Sam", "Bessie" and the to-do and note texts are the test's own. */
-    private fun sweepWith(more: List<String>) = L10nSweep(
-        compose, "farm", "component",
+    /**
+     * "Pelican", "Riverside", "Sam", "Bessie" and the to-do and note texts are the test's own. [more] names the
+     * sweep-only allow files of words that are translated screen text elsewhere.
+     */
+    private fun sweepWith(vararg more: String) = L10nSweep(
+        compose, "farm", "component", *more,
         seeded = listOf("Pelican", "Riverside", "Sam", "Bessie", "Water the crops", "Buy seeds", "zzz", "S", "P", "R") +
-            // The machine named Keg (guide content; also a catalog key), and the note's real "Edited" date.
-            "Keg" + NotesListModel.edited(Instant.now(), ZoneId.systemDefault(), Locale.getDefault()) + more,
+            // The note's real "Edited" date.
+            NotesListModel.edited(Instant.now(), ZoneId.systemDefault(), Locale.getDefault()),
     )
 
-    private val sweep by lazy { sweepWith(emptyList()) }
+    private val sweep by lazy { sweepWith() }
 
-    /** For the screens that draw a season as iOS does, in English (`FarmL10nTest.seasonNamesAreEnglishWhereIosLeavesThem`). */
-    private val englishSeasons by lazy { sweepWith(listOf("Spring", "Summer", "Fall", "Winter")) }
+    /** For the screens that draw a season as iOS does, in English. */
+    private val englishSeasons by lazy { sweepWith("farm-seasons") }
 
     /** For the Farms list, whose type line is English as iOS's. */
-    private val englishTypeLines by lazy { sweepWith(FarmType.entries.map { "${it.displayName} Farm" }) }
+    private val englishTypeLines by lazy { sweepWith("farm-typelines") }
+
+    /** For the machine screens, which name the Keg. */
+    private val machines by lazy { sweepWith("farm-keg") }
+
+    /** For the harvest calculator: a season in English and the machine named Keg. */
+    private val calculatorSweep by lazy { sweepWith("farm-seasons", "farm-keg") }
 
     @After
     fun close() {
@@ -338,26 +347,33 @@ class FarmL10nTest {
             Page { CropPageScreen(deps, ShellTab.Farm, "(O)188") }
         }
         englishSeasons.screen(open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
+        englishSeasons.screen(open = { listed(); search() }, content = list)
+        englishSeasons.screen(open = { waitForText("12") }, content = empty)
+        englishSeasons.screen(open = { waitForText("12"); search() }, content = empty)
+        englishSeasons.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
+        compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
+    }
+
+    /** The calculator: its own test, because one test draws with one sweep. */
+    @Test
+    fun harvestCalculatorAndItsMenus() {
+        val id = farm()
         val calculator = @Composable { Page { HarvestCalculatorScreen(deps, ShellTab.Farm, "(O)188") } }
         val calculated = { waitForTag(HarvestCalculatorMetric.BEST_USE_ROW_TAG) }
-        englishSeasons.screen(open = calculated, content = calculator)
+        calculatorSweep.screen(open = calculated, content = calculator)
         for (tag in listOf(
             HarvestCalculatorMetric.SEASON_TAG,
             HarvestCalculatorMetric.FERTILIZER_TAG,
             HarvestCalculatorMetric.WHERE_TAG,
         )) {
-            englishSeasons.screen(open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
+            calculatorSweep.screen(open = { calculated(); click(hasTestTag(tag)) }, content = calculator)
         }
         // "Added …", after the add button.
-        englishSeasons.screen(open = {
+        calculatorSweep.screen(open = {
             calculated()
             click(hasTestTag(HarvestCalculatorMetric.ADD_TAG))
             waitForTag(HarvestCalculatorMetric.CONFIRMATION_TAG)
         }, content = calculator)
-        englishSeasons.screen(open = { listed(); search() }, content = list)
-        englishSeasons.screen(open = { waitForText("12") }, content = empty)
-        englishSeasons.screen(open = { waitForText("12"); search() }, content = empty)
-        englishSeasons.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
         compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
     }
 
@@ -375,24 +391,24 @@ class FarmL10nTest {
     @Test
     fun machinesListPageAndChainCalculator() {
         farm()
-        sweep.screen { Page { MachinesRootScreen(deps, ShellTab.Farm) } }
+        machines.screen { Page { MachinesRootScreen(deps, ShellTab.Farm) } }
         val list = @Composable { Page { MachineListScreen(deps, ShellTab.Farm) } }
         val listed = { waitForTag(MachineListMetric.rowTag("(BC)12")) }
-        sweep.screen(open = listed, content = list)
-        sweep.screen(open = { listed(); sortAndFilter() }, content = list)
-        sweep.screen(open = { listed(); search() }, content = list)
-        sweep.screen(open = { waitForTag("artisan.machine.owned") }) {
+        machines.screen(open = listed, content = list)
+        machines.screen(open = { listed(); sortAndFilter() }, content = list)
+        machines.screen(open = { listed(); search() }, content = list)
+        machines.screen(open = { waitForTag("artisan.machine.owned") }) {
             Page { MachinePageScreen(deps, ShellTab.Farm, "(BC)12") }
         }
-        sweep.screen(open = { waitForTag(ChainCalculatorMetric.EMPTY_TAG) }) {
+        machines.screen(open = { waitForTag(ChainCalculatorMetric.EMPTY_TAG) }) {
             Page { ChainCalculatorScreen(deps, null) }
         }
-        sweep.screen(open = {
+        machines.screen(open = {
             waitForTag(ChainCalculatorMetric.EMPTY_TAG)
             search()
             waitForTag(ChainCalculatorMetric.NO_RESULTS_TAG)
         }) { Page { ChainCalculatorScreen(deps, null) } }
-        sweep.screen(open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
+        machines.screen(open = { waitForTag(ChainCalculatorMetric.RAW_TAG) }) {
             Page { ChainCalculatorScreen(deps, "(O)454") }
         }
     }
@@ -490,6 +506,8 @@ class FarmL10nTest {
     @Test
     fun germanCountsAndPlacedArguments() {
         L10nTestAssets.use("de")
+        // The calculator's sweep excuses the machine named Keg, so the processing titles are read here.
+        assertEquals(listOf("Roh", "Fass", "Einmachgefäß"), CropsText.PROCESSING_TITLES)
         assertEquals("1 Tag", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(1))
         assertEquals("4 Tage", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(4))
         assertEquals("Gepflanzt: Spring 5", CropsText.planted(Season.SPRING, 5))
