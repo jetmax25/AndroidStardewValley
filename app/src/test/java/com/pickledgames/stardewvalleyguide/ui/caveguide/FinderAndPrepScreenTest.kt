@@ -89,7 +89,7 @@ import org.robolectric.annotation.GraphicsMode
  * `testThePrepViewsListIsItsPlaceholderMenuAndRows`; `MinesScreenTests.swift:495`
  * `testTheMinesHomeAndTheResourceFinderBarsCarryTheFarmLine` and `:522` `testAtTheLargestTextSizeAFinderChipRowFitsTheScreen`;
  * and the write half of `CaveGuideWiringTests.swift:174` `testAPrepBoxIsACheckOffAndRemovingALineIsNot` as
- * [addResetAndRemoveWriteTheStore] (its ad-hook counts are S8's: no check-off hook yet). iOS has no `ReportableScreen`
+ * [addResetAndRemoveWriteTheStore] (its ad-hook counts are not counted here). iOS has no `ReportableScreen`
  * for either screen ([neitherScreenHasAReportButton]). The loading state (LANES rule 6), the openers cleared when a
  * screen leaves (A22), the saved choices taken on resume, the saved field and pick, whitespace-only searches and the
  * Dangerous mode a switch elsewhere changes are Android's.

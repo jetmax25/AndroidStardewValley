@@ -5,10 +5,14 @@ import android.content.Context
 import android.os.Looper
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSound
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
+import com.pickledgames.stardewvalleyguide.checkoff.CheckSounds
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -17,11 +21,14 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -118,6 +125,29 @@ class AnimalChoresModelTest {
     private fun text(domain: String, id: String): String? = timed { store.slots(farm, domain, id).textValue }
     private fun isCompleted(id: String): Boolean = timed { store.slots(farm, AnimalsDomains.ANIMAL_CHORES, id).completed }
     private fun completedChores(): Set<String> = timed { store.completedIds(farm, AnimalsDomains.ANIMAL_CHORES).first() }
+
+    /** "Mark all petted" ticks one chore per pet, and the check sound plays once (iOS, ASV-632). */
+    @Test
+    fun markAllPettedSoundsOnce() {
+        listOf("white-chicken", "white-cow", "brown-chicken").forEach { add(it) }
+        val played = mutableListOf<CheckSound>()
+        val sounds = object : CheckSounds {
+            override fun play(sound: CheckSound) {
+                played += sound
+            }
+
+            override fun release() = Unit
+        }
+        val player = CheckSoundPlayer(flowOf(false), { true }, sounds, { 0L })
+        val reports = mutableListOf<FarmWrite>()
+        room.scope().launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) { store.writes.collect { reports += it } }
+
+        assertEquals(3, timed { model().markAllPetted() })
+        timed { reports.forEach { player.onWrite(it) } }
+
+        assertEquals("one report per pet", 3, reports.size)
+        assertEquals(listOf(CheckSound.Check), played)
+    }
 
     // AC3 Feed
 
