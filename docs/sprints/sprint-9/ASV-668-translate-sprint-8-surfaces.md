@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `PurchasesFeature`, `GoalPlannerFeature`, `FarmPlannerFeature`, `WidgetSupport`, `StardewValleyGuide/StardewGuideWidgets`, `AppShell` (reminder text); `docs/sprints/sprint-11/SVG-559-reminder-language.md`
@@ -26,11 +26,11 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/pro.txt` lists every file of the first step and `L10nSourceTest` passes.
-- [ ] `ProL10nTest`: sweep of paywall, planners and reminder settings in pseudo and `de`, with fake billing; widgets' composables rendered in `de` with no miss.
-- [ ] `ProL10nTest`: a reminder scheduled in English and posted after the locale is `de` posts German text.
-- [ ] `ProL10nTest`: after a locale change the refresher runs before `updateAll`, from both entry points.
-- [ ] `ResourceTranslationTest`: every string resource named by a manifest or app-widget XML exists in all six `values-*` folders.
+- [x] `i18n/migrated/pro.txt` lists every file of the first step and `L10nSourceTest` passes.
+- [x] `ProL10nTest`: sweep of paywall, planners and reminder settings in pseudo and `de`, with fake billing; widgets' composables rendered in `de` with no miss.
+- [x] `ProL10nTest`: a reminder scheduled in English and posted after the locale is `de` posts German text.
+- [x] `ProL10nTest`: after a locale change the refresher runs before `updateAll`, from both entry points.
+- [x] `ResourceTranslationTest`: every string resource named by a manifest or app-widget XML exists in all six `values-*` folders.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -38,7 +38,37 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 | Decision | Why |
 |---|---|
 | Notification text is rendered at delivery | iOS SVG-559 wants pending reminders in the new language; on Android it costs nothing. |
+| The widget snapshot stores English (date label, "Not out yet"); `WidgetText.render` translates | ASV-624's note: stored strings keep iOS's keys. iOS does not translate the date label (`AppShellWidgets.swift:143-144`); Android translates its template with `%@ %@, Year %@`, the season English as on Today. |
+| Season names in the goal planner stay English | iOS: `GoalModels.swift:186`, `GoalPlannerViewModel.swift:47`. |
+| A running widget session is keyed on a language flow | The words are not Compose state, and an unchanged snapshot wakes nothing. |
+| The planner models make their rows again when the configuration changes | A model outlives the recreated screen; the goal planner already reloads on resume. |
+| `NewAppSurfacesGateTest`'s receiver list gains `LocaleChangedReceiver` | Scope adds the receiver; the test lists every receiver. |
+| `ResourceTranslationTest` reads the main manifest only | The debug manifest's labels are not shipped. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Tests added:** `l10n/ProL10nTest` (13), `l10n/ResourceTranslationTest` (1).
+
+**Proven to fail** (behaviour removed, then restored):
+
+| Removed | Test that failed |
+|---|---|
+| `tr` on the benefit lines | `paywallAndItsAlerts` |
+| `tr` on the denied note | `reminderSettings` |
+| `tr` on the re-plant note | `seasonPlanWithItsEditorMenusAndDialog` |
+| `tr` on the layout hint | `farmLayoutWithItsMenuToolsAndDialog` |
+| `tr` on "Plan it" | `goalPlanner` |
+| `tr` on the layout subtitle | `cropPlannerAndLockedPlanners` |
+| `tr` on "No birthdays today." | `widgetsDrawGermanWithNoMiss` |
+| `tr` on the channel name | `aReminderScheduledInEnglishIsPostedInTheLanguageAtDelivery` |
+| the receiver's redraw | `theLocaleBroadcastRefreshesThenRedraws` |
+| `onConfigurationChanged`'s redraw | `aConfigurationChangeOfTheLanguageRefreshesThenRedraws` |
+| refresh before `updateAll` (order swapped) | both of the two above |
+| the language key in `LiveWidget` | `aRunningWidgetIsRedrawnInTheNewLanguage` |
+| `FarmLayoutModel.retranslate`, then `SeasonPlanModel.retranslate` | `plannerRowsFollowALanguageChange` |
+| English date label stored; English place stored (each alone) | `theSnapshotWrittenInGermanStoresEnglishAndDrawsGerman` |
+| `app_name` in `values-ja` | `ResourceTranslationTest` |
+
+**Run locally:** the test classes of the touched packages, `assembleDebug lintDebug` and the five Python checks. The full Validate command was not run locally; CI runs it.
+
+**Left:** longer-German layouts were not checked on a device (ASV-673).
