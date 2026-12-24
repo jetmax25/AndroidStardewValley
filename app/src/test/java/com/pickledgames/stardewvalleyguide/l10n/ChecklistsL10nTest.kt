@@ -25,15 +25,22 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.BundleShoppingList
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.ShoppingSourceGroup
+import com.pickledgames.stardewvalleyguide.checklists.cooking.CookingModel
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishLocationFilter
+import com.pickledgames.stardewvalleyguide.checklists.fishing.FishWeatherFilter
 import com.pickledgames.stardewvalleyguide.checklists.fishing.FishingModel
 import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumCategory
+import com.pickledgames.stardewvalleyguide.checklists.museum.MuseumModel
 import com.pickledgames.stardewvalleyguide.crafting.CraftingStrings
 import com.pickledgames.stardewvalleyguide.crafting.CraftingUnlockKind
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.extras.BooksListModel
 import com.pickledgames.stardewvalleyguide.extras.ExtrasProgress
 import com.pickledgames.stardewvalleyguide.extras.ExtrasStrings
+import com.pickledgames.stardewvalleyguide.extras.FishPondDetailModel
 import com.pickledgames.stardewvalleyguide.extras.FishPondsRootModel
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
@@ -75,6 +82,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.extras.BookDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.BookDetailTags
 import com.pickledgames.stardewvalleyguide.ui.extras.BooksListScreen
+import com.pickledgames.stardewvalleyguide.ui.extras.ExtrasScreenStrings
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRootScreen
 import com.pickledgames.stardewvalleyguide.ui.extras.FishPondsRoutes
@@ -85,6 +93,7 @@ import com.pickledgames.stardewvalleyguide.ui.quests.QuestDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestDetailScreen
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestsListScreen
 import com.pickledgames.stardewvalleyguide.ui.quests.QuestsRoutes
+import com.pickledgames.stardewvalleyguide.ui.quests.QuestsScreenStrings
 import com.pickledgames.stardewvalleyguide.ui.quests.SpecialOrdersListScreen
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNoteDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.secretnotes.SecretNoteDetailScreen
@@ -142,16 +151,21 @@ class ChecklistsL10nTest {
     private var farmId: Long = 0
 
     /** "Test" is the test's farm name. */
-    private val sweep by lazy { sweepSeeding() }
+    private val sweep by lazy { sweepOf() }
 
     /**
-     * The Community Center and Fishing pages draw the season's raw name, as iOS does (`FishingViewModel.swift:49`,
-     * `CommunityCenterViewModel.swift:193`). Only their sweeps excuse the four words.
+     * The Community Center and Fishing pages draw the season's raw name, as iOS does: only their sweeps name the
+     * sweep-only group that excuses the four words.
      */
-    private val seasonSweep by lazy { sweepSeeding("Spring", "Summer", "Fall", "Winter") }
+    private val seasonSweep by lazy { sweepOf("checklists-seasons") }
 
-    private fun sweepSeeding(vararg more: String) =
-        L10nSweep(compose, "checklists", "component", seeded = listOf("Test Farm", "Test") + guideNames() + more)
+    private fun sweepOf(vararg sweepOnly: String) = L10nSweep(
+        compose,
+        "checklists",
+        "component",
+        *sweepOnly,
+        seeded = listOf("Test Farm", "Test") + guideNames(),
+    )
 
     /**
      * The guide data's words the screens draw as read, as iOS does (`CraftingViewModels.swift:124` category and unlock
@@ -389,6 +403,48 @@ class ChecklistsL10nTest {
             ) + Season.entries.map { ExtrasStrings.season(it) },
         )
         assertEquals(listOf("Frühling", "Sommer", "Herbst", "Winter"), Season.entries.map { QuestsStrings.season(it) })
+    }
+
+    /**
+     * The words an `id:` allow entry excuses in the source scan because the same literal is also an id or an art name:
+     * the scan would not see one lose its `tr`. Spanish, where every one differs from English.
+     */
+    @Test
+    fun spanish_wordsThatAreAlsoIds() {
+        L10nTestAssets.use("es")
+        assertEquals(
+            listOf(
+                "Temporada", "Temporada", "Hora del día", "Lugar", "Clima", "Materiales", "Aprendida", "Categoría",
+                "Desbloqueo", "Tipo", "Tipo", "Soluciones", "Mis estanques", "Peces", "Libros", "Misiones", "Misiones",
+                "Libro perdido", "Artefacto", "Soleado", "Lluvioso", "Oro", "Salud", "Energía",
+            ),
+            listOf(
+                CommunityCenterListModel.SEASON_SECTION_TITLE,
+                FishingModel.SEASON_TITLE,
+                FishingModel.TIME_OF_DAY_TITLE,
+                FishingModel.LOCATION_TITLE,
+                FishingModel.WEATHER_TITLE,
+                CraftingStrings.MATERIALS,
+                CraftingStrings.LEARNED,
+                CraftingStrings.CATEGORY,
+                CraftingStrings.UNLOCK,
+                MuseumModel.KIND_TITLE,
+                BooksListModel.KIND_TITLE,
+                SecretNotesListModel.SOLUTIONS_TITLE,
+                FishPondsRootModel.MY_PONDS_TITLE,
+                FishPondsRootModel.FISH_TITLE,
+                ExtrasScreenStrings.BOOKS,
+                QuestsScreenStrings.TITLE,
+                FishPondDetailModel.QUESTS_TITLE,
+                MuseumCategory.LOST_BOOK.displayName,
+                MuseumCategory.ARTIFACT.displayName,
+                FishWeatherFilter.SUNNY.title,
+                FishWeatherFilter.RAINY.title,
+                BundleShoppingList.qualityName("gold"),
+                CookingModel.HEALTH_TITLE,
+                CookingModel.ENERGY_TITLE,
+            ),
+        )
     }
 
     @Test
