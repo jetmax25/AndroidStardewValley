@@ -361,8 +361,8 @@ data class SaveImportPreview(
                             else -> farm.mastery to { n: Int -> tr("+%lld claimed", n) }
                         }
                     words = counts(addedWords)
-                    added = names(part.toComplete, state).toMutableList()
-                    removed = names(part.toUncomplete, state).toMutableList()
+                    added = names(part.toComplete, state).map(::noteName).toMutableList()
+                    removed = names(part.toUncomplete, state).map(::noteName).toMutableList()
                 }
                 ImportCategory.MONSTERS -> {
                     fun goal(id: String): String = farm.monsters.known[id] ?: id
@@ -386,6 +386,14 @@ data class SaveImportPreview(
                 removed = removed,
             )
         }
+
+        /** A Secret Note's English name ("Secret Note #7") translated; any other name as it is. */
+        private fun noteName(name: String): String =
+            if (name.startsWith(SECRET_NOTE_UNMAPPED_PREFIX)) {
+                tr("Secret Note #%@", name.removePrefix(SECRET_NOTE_UNMAPPED_PREFIX))
+            } else {
+                name
+            }
 
         /**
          * Crafting's names, translated here: the empty farm's "Learned: Chest" and "Crafted: Chest" are written in

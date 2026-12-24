@@ -41,7 +41,7 @@ Packages owned (all files, listed in `i18n/migrated`): `saveimport`, `ui/saveimp
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
 | The model keeps what makes a preview (`SaveImportPreviewSource`: snapshot, diff, farm state, item names, farmhands), the stored farm name, and lambdas for a failed or applied card's words; all are read in the installed language. | No translated string may outlive a language change. `preview`, `farmName`, `title`, `message` and `lines` keep their types, so no assertion changed. |
 | `SaveImportCurrentFarm(storedName, state)`; `name` applies `farmDisplayName` when read. | Same reason. A name ending in "farm" is shown as is, so the test bed's "Elm Farm" is unchanged. |
-| Recipe names ("Learned: …", "Crafted: …") are translated in the preview, not in the empty farm. | iOS translates them (`SaveImportMapping+Pipeline.swift:138-139`); the empty farm is cached and written from. They are sorted by the translated name, as iOS. |
+| Recipe and Secret Note names are translated in the preview; the cached empty farm holds English only, a note's name built from its number and not from `SecretNoteRow.title`. | iOS translates them (`SaveImportMapping+Pipeline.swift:138-139`, `GDSecretNote.swift:23`); the empty farm is cached for the process and written from. They are sorted by the translated name, as iOS. |
 | The remixed entry is drawn as `"%@: %@"` (`SaveImportFeature`'s). | French puts a space before the colon. |
 | The "iPhone and iPad" help card reads "iOS and iPadOS" in the other languages, its path "Files → On my device → Stardew Valley". | No translation says iPhone (ticket); the card is still about Apple's devices. English is ASV-673's. |
 
@@ -59,7 +59,7 @@ The full validate command was not run locally (the Mac is shared); CI runs it, s
 
 ### Tests added
 
-`l10n/SaveimportL10nTest.kt`, 11 tests: sweeps of the intro and help sheet, reading, every failure, two previews (every category, player row and warning; the clearing words), up to date, applied, created and refused; German counts and positions; a kept model over a language change; no "iPhone" in any translation; the same save imported in German and English into new and existing farms.
+`l10n/SaveimportL10nTest.kt`, 12 tests: sweeps of the intro and help sheet, reading, every failure, two previews (every category, player row and warning; the clearing words), up to date, applied, created and refused; German counts and positions; a kept model over a language change; the cached empty farm, built in one language and drawn in the other; no "iPhone" in any translation; the same save imported in German and English into new and existing farms.
 
 No screenshot was added: English draws as before.
 
@@ -78,6 +78,7 @@ No screenshot was added: English draws as before.
 | the Secret Note translation | `germanCountsAndPositions`, `importingInGermanStoresWhatEnglishStores` |
 | the preview cache ignores the language; the model keeps translated farm names, failures and applied lines | `aKeptModelFollowsTheLanguage` |
 | the "iPhone and iPad" overlay entry | `noTranslationSaysIPhone` |
+| the empty farm caches a translated Secret Note name; the preview draws the cached name as is | `theCachedEmptyFarmIsEnglishAndThePreviewIsDrawnInTheLanguageOfNow` |
 | a new farm named with a translated word | `importingInGermanStoresWhatEnglishStores` |
 
 ### Left

@@ -12,9 +12,11 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.saveimport.CategoryState
+import com.pickledgames.stardewvalleyguide.saveimport.CategoryDiff
 import com.pickledgames.stardewvalleyguide.saveimport.CoopSaveFixture
 import com.pickledgames.stardewvalleyguide.saveimport.CraftingImportKey
 import com.pickledgames.stardewvalleyguide.saveimport.CurrentFarmState
+import com.pickledgames.stardewvalleyguide.saveimport.FarmImportDiff
 import com.pickledgames.stardewvalleyguide.saveimport.FriendshipState
 import com.pickledgames.stardewvalleyguide.saveimport.ImportCategory
 import com.pickledgames.stardewvalleyguide.saveimport.KillsState
@@ -37,7 +39,9 @@ import com.pickledgames.stardewvalleyguide.saveimport.SaveImportHelp
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportItem
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportKeys
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportMapping
+import com.pickledgames.stardewvalleyguide.saveimport.SaveImportMappingBuilder
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportModel
+import com.pickledgames.stardewvalleyguide.saveimport.SaveImportPreview
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportPhase
 import com.pickledgames.stardewvalleyguide.saveimport.SaveImportRecord
 import com.pickledgames.stardewvalleyguide.saveimport.SaveParseError
@@ -208,6 +212,42 @@ class SaveimportL10nTest {
             ),
             words(),
         )
+    }
+
+    /**
+     * The empty farm is cached for every language (BACKLOG: a model kept over a change), so it holds English names and
+     * the preview translates them as it draws: built in one language, drawn in the other, both ways.
+     */
+    @Test
+    fun theCachedEmptyFarmIsEnglishAndThePreviewIsDrawnInTheLanguageOfNow() {
+        for ((built, drawn) in listOf("de" to "en", "en" to "de")) {
+            val use = { language: String -> if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language) }
+            use(built)
+            val guideData = GuideDataTestFiles.guideData() // A new cache.
+            val farm = runBlocking { SaveImportMappingBuilder.emptyFarm(guideData) }
+            val note = farm.secretNotes.known.entries.first()
+            val recipe = farm.crafting.known.entries.first()
+            assertTrue(note.value, note.value.startsWith("Secret Note #"))
+            assertTrue(recipe.value, recipe.value.startsWith("Learned: "))
+
+            use(drawn)
+            val diff = FarmImportDiff(
+                mapOf(
+                    ImportCategory.SECRET_NOTES to CategoryDiff(toComplete = setOf(note.key)),
+                    ImportCategory.CRAFTING to CategoryDiff(toComplete = setOf(recipe.key)),
+                ),
+            )
+            val preview = SaveImportPreview.make(upToDateSnapshot(), diff, farm, { null })
+            val number = note.value.removePrefix("Secret Note #")
+            val name = recipe.value.removePrefix("Learned: ")
+            val words = preview.categories.flatMap { it.added }
+            val expected = if (drawn == "de") {
+                listOf("Gelernt: $name", "Geheime Notiz #$number")
+            } else {
+                listOf("Learned: $name", "Secret Note #$number")
+            }
+            assertEquals("built in $built, drawn in $drawn", expected, words)
+        }
     }
 
     /** iOS says "iPhone" in the help; no translation does (the ticket). */
