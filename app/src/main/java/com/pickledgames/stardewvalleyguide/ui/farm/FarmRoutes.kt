@@ -15,6 +15,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmsListModel
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 
 /*
@@ -69,36 +70,36 @@ fun NavGraphBuilder.farmRoutesDestinations(tab: ShellTab, deps: FarmDependencies
     composable(FarmRoutes.farmSettings(tab)) { FarmSettingsScreen(deps(tab)) }
 }
 
-/** The words the Farms list and the editor say. English only until the languages ticket (S9, D9). */
+/** The words the Farms list and the editor say. */
 object FarmsStrings {
     /** The list's bar title (iOS `title = "Farms"`). */
-    const val TITLE: String = "Farms"
+    val TITLE: String get() = tr("Farms")
 
     /** The list's plank (iOS `listTitle`). */
-    const val YOUR_FARMS: String = "Your Farms"
+    val YOUR_FARMS: String get() = tr("Your Farms")
 
     /** The button under the list (iOS `addFarmTitle`). */
-    const val ADD_NEW_FARM: String = "Add New Farm"
+    val ADD_NEW_FARM: String get() = tr("Add New Farm")
 
     /** Another farm's sheet (iOS `presentActions`). */
-    const val SWITCH_TO_THIS_FARM: String = "Switch to This Farm"
-    const val EDIT_FARM: String = "Edit Farm"
-    const val CANCEL: String = "Cancel"
+    val SWITCH_TO_THIS_FARM: String get() = tr("Switch to This Farm")
+    val EDIT_FARM: String get() = tr("Edit Farm")
+    val CANCEL: String get() = tr("Cancel")
 
     /** A deletable row's action (iOS the swipe's "Delete"). */
-    const val DELETE: String = "Delete"
+    val DELETE: String get() = tr("Delete")
 
     /** The editor's bar titles (iOS `FarmCreatorViewController.init`). */
-    const val NEW_FARM: String = "New Farm"
+    val NEW_FARM: String get() = tr("New Farm")
 
     /** The editor's two headings, the field's placeholder and Submit. */
-    const val FARM_NAME: String = "Farm Name"
-    const val FARM_TYPE: String = "Farm Type"
-    const val FARM_NAME_PLACEHOLDER: String = "Farm name"
-    const val SUBMIT: String = "Submit"
+    val FARM_NAME: String get() = tr("Farm Name")
+    val FARM_TYPE: String get() = tr("Farm Type")
+    val FARM_NAME_PLACEHOLDER: String get() = tr("Farm name")
+    val SUBMIT: String get() = tr("Submit")
 
     /** The type menu button's title (iOS `showSelectedType`). */
-    fun farmType(name: String): String = "Farm type: $name"
+    fun farmType(name: String): String = tr("Farm type: %@", name)
 }
 
 /**

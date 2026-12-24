@@ -1,0 +1,2 @@
+# Sweep-only (no migrated/ partner): named only by the FarmL10nTest sweeps that draw these.
+Keg	the machine's name from the guide data, as written; also the translated processing title, which germanCountsAndPlacedArguments checks

@@ -1,0 +1,38 @@
+{
+ "Day": {
+  "es": "Día",
+  "pt-BR": "Dia",
+  "de": "Tag",
+  "fr": "Jour",
+  "zh-Hans": "天",
+  "ja": "日",
+  "state": "needs_review"
+ },
+ "Hilltop": {
+  "es": "Minera",
+  "pt-BR": "Colina",
+  "de": "Bergspitzen",
+  "fr": "Colline",
+  "zh-Hans": "山顶",
+  "ja": "ヒルトップ",
+  "state": "needs_review"
+ },
+ "Planted": {
+  "es": "Sembrado",
+  "pt-BR": "Plantado",
+  "de": "Gepflanzt",
+  "fr": "Planté",
+  "zh-Hans": "种植",
+  "ja": "植え付け",
+  "state": "needs_review"
+ },
+ "Year": {
+  "es": "Año",
+  "pt-BR": "Ano",
+  "de": "Jahr",
+  "fr": "Année",
+  "zh-Hans": "年",
+  "ja": "年",
+  "state": "needs_review"
+ }
+}

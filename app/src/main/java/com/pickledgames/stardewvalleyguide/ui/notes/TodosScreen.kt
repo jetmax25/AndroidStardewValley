@@ -18,6 +18,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.notes.NotesText
 import com.pickledgames.stardewvalleyguide.notes.TodoRow
@@ -188,7 +189,7 @@ internal fun NotesListFrame(
     rows: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     val options by menu.options.collectAsState()
-    val layout = remember(menu, options) { menu.layout() }
+    val layout = remember(menu, options, LocalConfiguration.current) { menu.layout() }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {

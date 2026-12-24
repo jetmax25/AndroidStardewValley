@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.island
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -54,7 +55,7 @@ data class WalnutRow(
 ) {
     data class Chip(val itemId: String, val name: String) {
         /** The chip's custom-action name: "Open Banana". */
-        val actionName: String get() = "Open $name"
+        val actionName: String get() = tr("Open %@", name)
     }
 
     /** "Reveal solution" while the solution is hidden, then "Open <item>" per chip. */
@@ -65,15 +66,18 @@ data class WalnutRow(
     val accessibilityLabel: String
         get() = (
             listOf(title, detail) + listOfNotNull(needs) +
-                (if (isRevealed) "Solution: $solution" else "Solution hidden") +
-                (if (chips.isEmpty()) emptyList() else listOf("Items: ${chips.joinToString(", ") { it.name }}"))
+                (if (isRevealed) tr("Solution: %@", solution) else tr("Solution hidden")) +
+                (if (chips.isEmpty()) emptyList() else listOf(tr("Items: %@", chips.joinToString(", ") { it.name })))
             ).joinToString(", ")
 }
 
 /** A group of walnut rows under one plank: an area or a method (iOS `WalnutSection`). */
-data class WalnutSection(val title: String, val rows: List<WalnutRow>) {
-    val id: String get() = title
-}
+data class WalnutSection(
+    val title: String,
+    val rows: List<WalnutRow>,
+    /** The area's or method's English name, the same in every language; [title] is what is drawn. */
+    val id: String = title,
+)
 
 /** One header row under the counter: the pushed screen's bar title and where it opens. */
 data class WalnutBrowseRow(val title: String, val destination: WalnutTrackerModel.Destination)
@@ -260,8 +264,8 @@ class WalnutTrackerModel(
         const val LIST_ID: String = "island.walnuts"
 
         /** The root's bar title (iOS `IslandFeatureFactory.title`). */
-        const val SCREEN_NAME: String = "Ginger Island"
-        const val PLACEHOLDER: String = "Search walnuts"
+        val SCREEN_NAME: String get() = tr("Ginger Island")
+        val PLACEHOLDER: String get() = tr("Search walnuts")
 
         /** Saved extras. Persisted: never change a key or value (iOS LANES-ui §5). */
         const val GROUP_KEY: String = "group"
@@ -277,26 +281,26 @@ class WalnutTrackerModel(
         const val GROUP_SECTION_KEY: String = "Group by"
         const val SHOW_ALL_SECTION_KEY: String = "Solutions"
         const val REACHABLE_SECTION_KEY: String = "Locked areas"
-        const val GROUP_SECTION_TITLE: String = "Group by"
-        const val SHOW_ALL_SECTION_TITLE: String = "Solutions"
-        const val REACHABLE_SECTION_TITLE: String = "Locked areas"
-        const val AREA_TITLE: String = "Area"
-        const val METHOD_TITLE: String = "Method"
-        const val HIDE_SOLUTIONS_TITLE: String = "Hide solutions"
-        const val SHOW_SOLUTIONS_TITLE: String = "Show solutions"
-        const val REACHABLE_FIRST_TITLE: String = "Reachable first"
-        const val ISLAND_ORDER_TITLE: String = "Island order"
-        const val REVEAL_TITLE: String = "Reveal solution"
+        val GROUP_SECTION_TITLE: String get() = tr("Group by")
+        val SHOW_ALL_SECTION_TITLE: String get() = tr("Solutions")
+        val REACHABLE_SECTION_TITLE: String get() = tr("Locked areas")
+        val AREA_TITLE: String get() = tr("Area")
+        val METHOD_TITLE: String get() = tr("Method")
+        val HIDE_SOLUTIONS_TITLE: String get() = tr("Hide solutions")
+        val SHOW_SOLUTIONS_TITLE: String get() = tr("Show solutions")
+        val REACHABLE_FIRST_TITLE: String get() = tr("Reachable first")
+        val ISLAND_ORDER_TITLE: String get() = tr("Island order")
+        val REVEAL_TITLE: String get() = tr("Reveal solution")
 
         // The header rows' titles: the pushed screens' bar titles (iOS each model's `screenName`). The trader's is its
         // model's; ASV-582 sets the parrot and scraps screen names from these.
-        const val PARROT_UNLOCKS_TITLE: String = "Parrot unlocks"
-        const val TRADER_TITLE: String = IslandTraderModel.SCREEN_NAME
-        const val FIELD_OFFICE_TITLE: String = "Field Office"
-        const val JOURNAL_SCRAPS_TITLE: String = "Journal Scraps"
+        val PARROT_UNLOCKS_TITLE: String get() = tr("Parrot unlocks")
+        val TRADER_TITLE: String get() = IslandTraderModel.SCREEN_NAME
+        val FIELD_OFFICE_TITLE: String get() = tr("Field Office")
+        val JOURNAL_SCRAPS_TITLE: String get() = tr("Journal Scraps")
 
         /** The header's rows under the counter, in order. */
-        val browseRows: List<WalnutBrowseRow> = listOf(
+        val browseRows: List<WalnutBrowseRow> get() = listOf(
             WalnutBrowseRow(PARROT_UNLOCKS_TITLE, Destination.PARROT_UNLOCKS),
             WalnutBrowseRow(TRADER_TITLE, Destination.TRADER),
             WalnutBrowseRow(FIELD_OFFICE_TITLE, Destination.FIELD_OFFICE),
@@ -311,20 +315,20 @@ class WalnutTrackerModel(
         fun reachableFirst(options: ListDisplayOptions): Boolean = options.extras[REACHABLE_FIRST_KEY] != REACHABLE_FIRST_OFF
 
         /** "3 of 11 bought". */
-        fun bought(bought: Int, total: Int): String = "$bought of $total bought"
+        fun bought(bought: Int, total: Int): String = tr("%@ of %@ bought", bought, total)
 
         /** "1 of 4 collections complete". */
-        fun collectionsComplete(complete: Int, total: Int): String = "$complete of $total collections complete"
+        fun collectionsComplete(complete: Int, total: Int): String = tr("%@ of %@ collections complete", complete, total)
 
         /** "2 of 11 found". */
-        fun found(found: Int, total: Int): String = "$found of $total found"
+        fun found(found: Int, total: Int): String = tr("%@ of %@ found", found, total)
 
         /** "Field Office rewards earned: 7 walnuts — check the matching walnut rows". */
         fun fieldOfficeHint(walnuts: Int): String =
-            "Field Office rewards earned: ${IslandText.walnuts(walnuts)} — check the matching walnut rows"
+            tr("Field Office rewards earned: %@ — check the matching walnut rows", IslandText.walnuts(walnuts))
 
         /** "Needs: Island West". */
-        fun needs(unlockName: String): String = "Needs: $unlockName"
+        fun needs(unlockName: String): String = tr("Needs: %@", unlockName)
 
         /** The screen as [snapshot], [options], [searchText] and [revealed] leave it: iOS `reload()`. */
         fun state(
@@ -366,8 +370,9 @@ class WalnutTrackerModel(
             }
 
             val walnutById = tables.walnuts.reversed().associateBy { it.id } // First wins, as iOS.
-            fun sectionTitle(walnut: IslandWalnut): String =
-                if (grouping == Grouping.AREA) IslandText.area(walnut.area) else IslandText.method(walnut.method)
+            // Grouped by the English name, so a section and its id are the same in every language.
+            fun sectionKey(walnut: IslandWalnut): String =
+                if (grouping == Grouping.AREA) IslandText.areaKey(walnut.area) else IslandText.methodKey(walnut.method)
 
             fun shown(showCompleted: Boolean): List<WalnutSection> {
                 val matching = tables.walnuts.filter { walnut ->
@@ -382,14 +387,14 @@ class WalnutTrackerModel(
                 }
                 val rows = sorted.map(::row).filter { showCompleted || !it.isFound }
                 val keys = when (grouping) {
-                    Grouping.AREA -> IslandArea.entries.map(IslandText::area)
-                    Grouping.METHOD -> WalnutMethod.entries.map(IslandText::method)
+                    Grouping.AREA -> IslandArea.entries.map { IslandText.areaKey(it) to IslandText.area(it) }
+                    Grouping.METHOD -> WalnutMethod.entries.map { IslandText.methodKey(it) to IslandText.method(it) }
                 }
-                return keys.mapNotNull { title ->
-                    var inSection = rows.filter { r -> walnutById[r.id]?.let(::sectionTitle) == title }
+                return keys.mapNotNull { (key, title) ->
+                    var inSection = rows.filter { r -> walnutById[r.id]?.let(::sectionKey) == key }
                     // Reachable first: rows whose unlock is not bought go after the rest, keeping the sort (stable).
                     if (reachableFirst) inSection = inSection.filter { it.needs == null } + inSection.filter { it.needs != null }
-                    if (inSection.isEmpty()) null else WalnutSection(title, inSection)
+                    if (inSection.isEmpty()) null else WalnutSection(title, inSection, id = key)
                 }
             }
 

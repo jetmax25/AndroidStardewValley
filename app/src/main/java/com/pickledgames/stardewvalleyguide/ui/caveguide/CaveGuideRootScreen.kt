@@ -17,6 +17,7 @@ import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.SecretAreasModel
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -36,7 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 /** The root's rows and where each opens (iOS `CaveGuideFeatureFactory.Destination` and `rootRows`). */
 object CaveGuideRoot {
     /** The bar title, equal to the Explore hub row's (iOS `CaveGuideFeatureFactory.title`). */
-    const val TITLE: String = "Cave Guide"
+    val TITLE: String get() = tr("Cave Guide")
 
     /** The root's destinations. */
     enum class Destination { MINES, SKULL_CAVERN, VOLCANO, FORGE, SECRET_AREAS }
@@ -45,7 +46,7 @@ object CaveGuideRoot {
     data class Row(val title: String, val destination: Destination)
 
     /** The root's rows, in order (iOS `rootRows`). */
-    val rows: List<Row> = listOf(
+    val rows: List<Row> get() = listOf(
         Row(MinesHomeModel.SCREEN_NAME, Destination.MINES),
         Row(SkullCavernModel.SCREEN_NAME, Destination.SKULL_CAVERN),
         Row(VolcanoModel.SCREEN_NAME, Destination.VOLCANO),

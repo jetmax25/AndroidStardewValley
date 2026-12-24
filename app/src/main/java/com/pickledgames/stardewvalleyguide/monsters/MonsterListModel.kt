@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -92,10 +93,10 @@ class MonsterListModel(
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID: String = "monsters.all"
 
-        const val PLACEHOLDER: String = "Search monsters"
+        val PLACEHOLDER: String get() = tr("Search monsters")
 
         /** The bar title (iOS `screenName`). */
-        const val SCREEN_NAME: String = "Monster list"
+        val SCREEN_NAME: String get() = tr("Monster list")
 
         /** The list as [reach], [options] and [searchText] leave it: iOS `reload()`. */
         fun state(

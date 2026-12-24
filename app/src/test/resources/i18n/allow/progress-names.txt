@@ -1,0 +1,4 @@
+# Guide-data names that are also catalog keys and also words this group translates. Sweep-only (no migrated/ partner),
+# named only by the sweeps that draw the name, so the other sweeps still catch the untranslated word.
+Perfection	guide-data name: the Perfection achievement
+Slingshot	guide-data name: the Slingshot weapon

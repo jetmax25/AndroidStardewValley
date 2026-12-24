@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -95,7 +97,7 @@ class SkullCavernModel(
         val id: Count get() = count
 
         /** The row's custom actions: "Open Staircase", or none for food. */
-        val actionNames: List<String> get() = if (itemId == null) emptyList() else listOf("Open $title")
+        val actionNames: List<String> get() = if (itemId == null) emptyList() else listOf(tr("Open %@", title))
     }
 
     /** One of the luck picker's tiers with the rules table's label (iOS `LuckChoice`). */
@@ -127,16 +129,13 @@ class SkullCavernModel(
         val accessibilityLabel: String get() = "$title: $floorText"
 
         companion object {
-            const val TITLE = "Estimate"
+            val TITLE: String get() = tr("Estimate")
 
             /** Always shown under the figure, so the number never stands without its kind. */
-            const val CAPTION = "An app heuristic, not game data"
-            const val DISCLOSURE_TITLE = "How this is estimated"
-            const val DISCLOSURE_TEXT = "This is an app heuristic, not game data. " +
-                "Each staircase counts as one floor. " +
-                "Each bomb counts as a number of cherry bombs, and a day's luck sets how many cherry bombs one floor " +
-                "takes; the total is rounded down. Food is a rule of thumb too: about one serving for every ten " +
-                "floors. Ladders, shafts and monsters are not counted, so a real run can go deeper or stop sooner."
+            val CAPTION: String get() = tr("An app heuristic, not game data")
+            val DISCLOSURE_TITLE: String get() = tr("How this is estimated")
+            val DISCLOSURE_TEXT: String
+                get() = tr("This is an app heuristic, not game data. Each staircase counts as one floor. Each bomb counts as a number of cherry bombs, and a day's luck sets how many cherry bombs one floor takes; the total is rounded down. Food is a rule of thumb too: about one serving for every ten floors. Ladders, shafts and monsters are not counted, so a real run can go deeper or stop sooner.")
         }
     }
 
@@ -272,12 +271,17 @@ class SkullCavernModel(
     private fun card(kit: RunKit, estimate: RunEstimate = planner.estimate(kit)): EstimateCard = EstimateCard(
         title = EstimateCard.TITLE,
         caption = EstimateCard.CAPTION,
-        floorText = "Floor ${estimate.estimatedFloor}",
+        floorText = tr("Floor %@", estimate.estimatedFloor),
         estimatedFloor = estimate.estimatedFloor,
         breakdown = breakdown(estimate.breakdown, kit, constants, rules),
         // N is at most 450 at the 0…999 clamp: no grouping separator to match (ticket Decisions).
         foodWarning = if (estimate.foodWarning) {
-            "Pack at least ${estimate.recommendedFoodServings} servings of food for this depth"
+            // The English stays as it was, "1 servings" included; the other languages take their own count forms.
+            trn(
+                estimate.recommendedFoodServings,
+                "Pack at least %lld servings of food for this depth",
+                "Pack at least %lld servings of food for this depth",
+            )
         } else {
             null
         },
@@ -289,23 +293,23 @@ class SkullCavernModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R4). */
         const val LIST_ID: String = "caveGuide.qiTargets"
 
-        const val PLACEHOLDER: String = "Search targets"
+        val PLACEHOLDER: String get() = tr("Search targets")
 
-        const val SCREEN_NAME: String = "Skull Cavern"
+        val SCREEN_NAME: String get() = tr("Skull Cavern")
 
-        const val LOCKED_BANNER_TEXT: String = "Reach the bottom of the Mines for the Skull Key"
+        val LOCKED_BANNER_TEXT: String get() = tr("Reach the bottom of the Mines for the Skull Key")
 
         /** What a count can be set to: one inventory stack at most. */
         val COUNT_RANGE: LongRange = 0L..999L
 
-        const val LUCK_TITLE: String = "Luck today"
+        val LUCK_TITLE: String get() = tr("Luck today")
 
-        const val QI_TARGETS_TITLE: String = "Qi targets"
+        val QI_TARGETS_TITLE: String get() = tr("Qi targets")
 
-        const val FACTS_TITLE: String = "Facts"
+        val FACTS_TITLE: String get() = tr("Facts")
 
         /** The food row's title: food servings name no single item. */
-        const val FOOD_SERVINGS_TITLE: String = "Food servings"
+        val FOOD_SERVINGS_TITLE: String get() = tr("Food servings")
 
         /** The kit's item ids in the item graph: the staircase and the three bombs. */
         val ITEM_IDS: Map<Count, String> = mapOf(
@@ -316,9 +320,9 @@ class SkullCavernModel(
         )
 
         fun badge(verdict: QiVerdict): String = when (verdict) {
-            QiVerdict.ON_TRACK -> "On track"
-            QiVerdict.STRETCH -> "Stretch"
-            QiVerdict.SHORT -> "Short"
+            QiVerdict.ON_TRACK -> tr("On track")
+            QiVerdict.STRETCH -> tr("Stretch")
+            QiVerdict.SHORT -> tr("Short")
         }
 
         /** The rules table's label for [tier]; its raw name without the table. */
@@ -380,14 +384,14 @@ class SkullCavernModel(
         fun qiRow(verdict: QiTargetVerdict): QiRow {
             val target = verdict.target
             val source = when (target.source) {
-                QiFloorTarget.Source.QUEST -> "Quest"
-                QiFloorTarget.Source.SPECIAL_ORDER -> "Special order"
+                QiFloorTarget.Source.QUEST -> tr("Quest")
+                QiFloorTarget.Source.SPECIAL_ORDER -> tr("Special order")
             }
             val parts = buildList {
-                add("Floor ${target.targetFloor}")
+                add(tr("Floor %@", target.targetFloor))
                 add(source)
-                if (target.dangerous) add("Dangerous")
-                target.timeLimitDays?.let { add("$it days") }
+                if (target.dangerous) add(tr("Dangerous"))
+                target.timeLimitDays?.let { add(tr("%@ days", it)) }
                 add(target.reward)
             }
             return QiRow(
