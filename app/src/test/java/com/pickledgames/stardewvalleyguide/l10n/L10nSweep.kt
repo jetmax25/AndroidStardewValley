@@ -46,19 +46,28 @@ class L10nSweep(
     private val content = mutableStateOf<(@Composable () -> Unit)?>(null)
     private var isSet = false
 
-    private val allowed: List<String> by lazy {
-        (L10nAllow.of(*groups).filterNot { it.isSourceOnly }.map { it.literal } + seeded + guideStrings)
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .sortedByDescending { it.length }
+    /** The sweep-only files of the screen now swept, on top of [groups]. */
+    private var also: List<String> = emptyList()
+
+    private val base: List<String> by lazy {
+        L10nAllow.of(*groups).filterNot { it.isSourceOnly }.map { it.literal } + seeded + guideStrings
     }
+
+    private val allowed: List<String>
+        get() {
+            val more = if (also.isEmpty()) emptyList() else {
+                L10nAllow.of(*also.toTypedArray()).filterNot { it.isSourceOnly }.map { it.literal }
+            }
+            return (base + more).filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }
+        }
 
     /**
      * Sweeps one screen. [open] runs after every pass's draw: open the dialog, sheet or menu to check, or wait for the
      * data. It may find nodes by test tag, or by text written with `tr(…)`, which gives the pass's own words.
-     * Call it again for the next screen.
+     * Call it again for the next screen. [also] names sweep-only allow files for this screen alone.
      */
-    fun screen(open: () -> Unit = {}, content: @Composable () -> Unit) {
+    fun screen(open: () -> Unit = {}, also: List<String> = emptyList(), content: @Composable () -> Unit) {
+        this.also = also
         L10n.use("en", null)
         L10n.pseudo = false
         show(content, open)
@@ -102,13 +111,15 @@ class L10nSweep(
     fun assertAllTranslated() {
         val texts = texts()
         assertTrue("nothing with text on screen: the sweep would pass vacuously", texts.isNotEmpty())
-        val left = texts.filter { it !in LIBRARY_WORDS && residue(it).any(Char::isLetter) }
-        assertEquals("not translated (left over: ${left.map(::residue)})", emptyList<String>(), left)
+        val words = allowed
+        val left = texts.filter { it !in LIBRARY_WORDS && residue(it, words).any(Char::isLetter) }
+        assertEquals("not translated (left over: ${left.map { residue(it, words) }})", emptyList<String>(), left)
     }
 
     /** Pass 3's check: no key missing from the catalog, but an allowed one. */
     fun assertNoMisses() {
-        assertEquals("keys with no translation", emptyList<String>(), L10n.misses.filter { it !in allowed })
+        val words = allowed.toSet()
+        assertEquals("keys with no translation", emptyList<String>(), L10n.misses.filter { it !in words })
     }
 
     /** Every drawn and spoken string of every window (dialogs, sheets and menus are their own roots). */
@@ -131,14 +142,14 @@ class L10nSweep(
         return out.filter { it.isNotBlank() }
     }
 
-    private fun residue(text: String): String {
+    private fun residue(text: String, words: List<String>): String {
         var left = text
         while (true) {
             val next = SPAN.replace(left, " ")
             if (next == left) break
             left = next
         }
-        for (word in allowed) left = remove(left, word)
+        for (word in words) left = remove(left, word)
         return left
     }
 

@@ -209,6 +209,13 @@ class ReminderScheduler(
         private val DELIVERY_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
         private val LOCK = Any()
 
+        /** Gives the channel its name in the language now; none is created where none exists. */
+        @Synchronized
+        fun renameChannel(context: Context) {
+            val notifications = context.getSystemService(NotificationManager::class.java)
+            if (notifications.getNotificationChannel(CHANNEL_ID) != null) createChannel(context)
+        }
+
         /**
          * Creates the reminders channel; a channel that exists keeps the user's settings and takes its name in the
          * language now.

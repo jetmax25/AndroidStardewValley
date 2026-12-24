@@ -1,10 +1,14 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import com.pickledgames.stardewvalleyguide.ui.quests.ActiveOrdersMetric
+import com.pickledgames.stardewvalleyguide.quests.specialOrderRows
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -343,12 +347,55 @@ class ChecklistsL10nTest {
         screen("ectoplasm") { QuestDetailScreen(deps, ShellTab.Checklists, "a-curious-substance") }
     }
 
+    /** An order under way: the card with Complete and Remove, the row's "Active" badge, and the order's page. */
+    @Test
+    fun quests_anOrderUnderWay() {
+        val id = "a-curious-substance"
+        runBlocking {
+            val order = guideData.specialOrderRows().single { it.id == id }
+            QuestsProgress(store, farmId).start(order, FarmDate(day = 2, season = Season.SPRING))
+        }
+        val town = @Composable { SpecialOrdersListScreen(deps, ShellTab.Checklists, SpecialOrderBoard.TOWN) }
+        fun waitForTag(tag: String) = compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        screen("ectoplasm", { waitForTag(ActiveOrdersMetric.removeTag(id)) }, content = town)
+        screen("ectoplasm", { waitForTag(ActiveOrdersMetric.removeTag(id)) }) {
+            QuestDetailScreen(deps, ShellTab.Checklists, id)
+        }
+    }
+
     @Test
     fun secretNotes_listAndDetail() {
         val notes = @Composable { SecretNotesListScreen(deps, ShellTab.Checklists) }
         screen("villager's favourite things", content = notes)
         screen("villager's favourite things", ::openFilterSheet, content = notes)
         screen("diary page") { SecretNoteDetailScreen(deps, ShellTab.Checklists, "note-1") }
+    }
+
+    /**
+     * "Secret Note" is a guide word, so a sweep excuses "Secret Note #1": the row and the page's title are read here.
+     */
+    @Test
+    fun secretNoteTitlesAreGermanOnTheListAndThePage() {
+        L10nTestAssets.use("de")
+        var page by androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            Host {
+                if (page) {
+                    SecretNoteDetailScreen(deps, ShellTab.Checklists, "note-1")
+                } else {
+                    SecretNotesListScreen(deps, ShellTab.Checklists)
+                }
+            }
+        }
+        waitForText("Geheime Notiz #1")
+        compose.runOnUiThread { page = true }
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasTestTag(SecretNoteDetailMetric.FOUND_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+        assertTrue(sweep.texts().toString(), sweep.texts().any { it == "Geheime Notiz #1" })
     }
 
     @Test

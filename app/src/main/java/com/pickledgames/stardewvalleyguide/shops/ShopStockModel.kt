@@ -201,7 +201,8 @@ class ShopStockModel internal constructor(
             val lines = mutableListOf(
                 tr("Run by %@, %@", shop.ownerName, shop.location),
                 tr("Hours: %@ to %@", ShopTime.text(shop.open), ShopTime.text(shop.close)),
-                tr("Open %@", ShopsText.days(days)),
+                // A key of its own: iOS's "Open %@" is the verb ("to open"). `%1$@` keeps the two apart and reads the same.
+                tr("Open %1\$@", ShopsText.days(days)),
                 tr("At %@: %@", ShopTime.text(time), status.text),
             )
             closure?.note?.let(lines::add)

@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import com.pickledgames.stardewvalleyguide.skills.SkillsText
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentCatalog
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentTables
 import android.app.Activity
 import android.app.Application
 import android.content.ActivityNotFoundException
@@ -221,7 +224,7 @@ class ProgressL10nTest {
 
     @Test
     fun compareWeapons() {
-        allowFiles += listOf("progress-names", "progress-island")
+        allowFiles += "progress-names"
         val deps = deps()
         screen(deps, waitFor = { hasTextNow("Rusty Sword") }) { CompareWeaponsScreen(deps) }
         screen(
@@ -247,6 +250,15 @@ class ProgressL10nTest {
         screen(deps, waitFor = { hasTextNow(tr("Can be had once Ginger Island is unlocked.")) }) {
             EquipmentPageScreen(deps, ShellTab.Checklists, EquipmentPageTarget.Row("dragontooth-club"))
         }
+    }
+
+    /** "Level" is a guide word, so a sweep excuses "Level 3" left in English: the two lines are read here. */
+    @Test
+    fun levelLinesAreGerman() {
+        L10nTestAssets.use("de")
+        val sword = runBlocking { EquipmentTables(guideData).weapons() }.first { it.id == "rusty-sword" }
+        assertEquals("Stufe ${sword.level}", EquipmentCatalog.summary(sword).split(" · ")[1])
+        assertEquals("Stufe 3 · Noch kein Beruf", SkillsText.summary(3, emptyList()))
     }
 
     // Monsters
@@ -312,6 +324,9 @@ class ProgressL10nTest {
         val screens: List<Triple<String, () -> String, @Composable (ChecklistsDependencies) -> Unit>> = listOf(
             Triple("Skills", { tr("Skills could not be loaded.") }, { SkillsRootScreen(it) }),
             Triple("PerfectionCategories", { tr("Perfection could not be loaded.") }, { PerfectionScreen(it) }),
+            // With no item table the tables still load, but the category counts fail. The page also reads the item
+            // graph itself, to link the next step: that read must not crash it.
+            Triple("Items", { tr("Perfection could not be loaded.") }, { PerfectionScreen(it) }),
             Triple("Achievements", { tr("Achievements could not be loaded.") }, {
                 AchievementsListScreen(it, ShellTab.Checklists)
             }),

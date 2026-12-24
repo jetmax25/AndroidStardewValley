@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.saveimport
 
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -163,6 +164,7 @@ sealed interface SaveImportPhase {
         private val messageWords: () -> String,
     ) : SaveImportPhase {
         /** Fixed words. */
+        @VisibleForTesting
         constructor(title: String, message: String) : this({ title }, { message })
 
         val title: String get() = titleWords()
@@ -186,6 +188,7 @@ sealed interface SaveImportPhase {
         private val lineWords: () -> List<String>,
     ) : SaveImportPhase {
         /** Fixed words. */
+        @VisibleForTesting
         constructor(title: String, lines: List<String>) : this({ title }, { lines })
 
         val title: String get() = titleWords()

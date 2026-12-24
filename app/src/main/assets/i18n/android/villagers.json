@@ -1,4 +1,13 @@
 {
+ "Open %1$@": {
+  "es": "Abre %1$@",
+  "pt-BR": "Abre %1$@",
+  "de": "Geöffnet: %1$@",
+  "fr": "Ouvert : %1$@",
+  "zh-Hans": "营业日：%1$@",
+  "ja": "営業日：%1$@",
+  "state": "needs_review"
+ },
  "Dismiss bottom sheet": {
   "es": "Cerrar el panel inferior",
   "pt-BR": "Fechar o painel inferior",
@@ -28,11 +37,11 @@
  },
  "No villager named %@": {
   "es": "No hay ningún aldeano llamado %@",
-  "pt-BR": "Não há nenhum morador chamado %@",
+  "pt-BR": "Não há nenhum aldeão chamado %@",
   "de": "Kein Dorfbewohner namens %@",
   "fr": "Aucun villageois nommé %@",
   "zh-Hans": "没有名叫%@的村民",
-  "ja": "%@という村人はいません",
+  "ja": "%@という住人はいません",
   "state": "needs_review"
  }
 }

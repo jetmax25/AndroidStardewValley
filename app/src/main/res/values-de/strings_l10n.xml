@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
 <resources>
-    <string name="app_name">SV Guide</string>
     <string name="widget_birthdays_label">Geburtstage heute</string>
     <string name="widget_birthdays_description">Dorfbewohner mit Geburtstag am Tag deiner Farm und ein Geschenk, das sie lieben.</string>
     <string name="widget_locator_label">Dorfbewohner-Finder</string>

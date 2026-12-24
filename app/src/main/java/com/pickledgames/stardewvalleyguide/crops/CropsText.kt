@@ -47,8 +47,10 @@ object CropsText {
     /** The "My plantings" row's subtitle: every planting not marked Harvested. */
     fun growing(count: Int): String = tr("%@ growing", count)
 
-    /** "Spring": iOS `rawValue.capitalized`, which is [Season.displayName] (ASV-441). */
-    /** English in every language, as iOS's crop screens (`season.rawValue.capitalized`, ASV-660 rule 6). */
+    /**
+     * "Spring": iOS `rawValue.capitalized`, which is [Season.displayName] (ASV-441). English in every language, as
+     * iOS's crop screens (ASV-660 rule 6).
+     */
     fun seasonTitle(season: Season): String = season.displayName
 
     /** "Spring, Summer". */

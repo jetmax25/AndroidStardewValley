@@ -69,7 +69,7 @@ The full validate command was not run locally; CI runs it.
 
 | Broken | Failing test and message |
 |---|---|
-| `tr` removed: "Details" | `communityCenter_bundlesAndShoppingList`: left over `Details` |
+| `tr` removed: "Details" | `communityCenter_listAndBundle` (named `communityCenter_bundlesAndShoppingList` then): left over `Details` |
 | "Remixed bundles — change in Farm Settings" | `communityCenter_remixed` |
 | Joja "Search projects" | `communityCenter_joja` |
 | Museum "Description" | `museum_listAndDetails` |
@@ -99,7 +99,7 @@ The full validate command was not run locally; CI runs it.
 | "Summer" unwrapped in the shopping list | `L10nSourceTest` |
 | Coming soon handed the translated title | `inSpanish_anUnknownOrdersBoardIsComingSoonWithItsTitleTranslatedOnce` |
 
-**Sweep limits:** each sweep waits for something only the loaded body draws (a bar title is drawn before the body), and the special orders boards are swept both empty and with their rows. A UI word that is also a drawn guide-data name ("Fish", "Ocean", "Lost Book") is excused by the sweep; those are asserted directly.
+**Sweep limits:** each sweep waits for something only the loaded body draws (a bar title is drawn before the body), and the special orders boards are swept both empty and with their rows. A UI word that is also a drawn guide-data name ("Fish", "Ocean", "Lost Book") is excused by the sweep; those are asserted directly. "Secret Note" is such a word: its titles are asserted by `secretNoteTitlesAreGermanOnTheListAndThePage` (ASV-674).
 
 **Allow entries:** the plain entries left in `allow/checklists.txt` ("AM", "PM", "checked", "not checked", "g", and the temporary "Add to to-do", "Added") are not translated text anywhere in these packages.
 
@@ -107,4 +107,4 @@ The full validate command was not run locally; CI runs it.
 
 - German, French and other layouts were not looked at for fit (ASV-673).
 - Strings these screens draw from other packages: `notes/TodoLink.kt:32,35` (ASV-664); hub row titles (`ui/shell/ShellHubs.kt`, ASV-661).
-- Search results keep "Secret Note #N" in English (`search/providers/ProgressSearchRows.kt`, `SecretNoteSearchRow.title`): it is matched by search. The notes screens translate at `secretnotes/SecretNotesData.kt`.
+- Corrected by ASV-674: search results draw the translated title (`SecretNotesSearchProvider.drawnTitle`). Only `SecretNoteSearchRow.title`, which search matches, stays English. The notes screens translate at `secretnotes/SecretNotesData.kt`.

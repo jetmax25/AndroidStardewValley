@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
 <resources>
-    <string name="app_name">SV Guide</string>
     <string name="widget_birthdays_label">今日の誕生日</string>
     <string name="widget_birthdays_description">牧場の今日が誕生日の住人と、その大好きなプレゼント。</string>
     <string name="widget_locator_label">住人ロケーター</string>
