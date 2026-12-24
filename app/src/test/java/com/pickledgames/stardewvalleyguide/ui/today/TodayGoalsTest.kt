@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ui.today
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -13,7 +14,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.checklists.CoopTestPlayers
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -36,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.island.IslandTables
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
+import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.FarmTodayDataSource
 import com.pickledgames.stardewvalleyguide.today.TodayGoalItem
@@ -43,6 +47,9 @@ import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
+import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -257,6 +264,46 @@ class TodayGoalsTest {
         blocking {
             assertEquals(setOf(theirs, next), done(PerfectionTrackers.SHIPPED, player.forWrite(farmId)))
             assertEquals(setOf(hostsOnly), done(PerfectionTrackers.SHIPPED))
+        }
+    }
+
+    /** [TodayRoute] itself, over the shell's environment and the saved Pro flag: the farmhand's goal items. */
+    @Test
+    fun theRouteShowsAndTicksTheViewedFarmhandsGoalItemsWithPro() {
+        val appPreferences = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+        appPreferences.edit().putBoolean(ProEntitlement.KEY, true).commit()
+        try {
+            val coop = CoopTestPlayers(store, preferences, room.scope())
+            val player = coop.farmhandViewed(farmId, "farmhand")
+            plan(GoalKind.PERFECTION)
+            val (hostsOnly, theirs, next) = blocking {
+                val rows = todays(GoalKind.PERFECTION).filter { it.id.startsWith("produceShipped|") }.take(3)
+                val (first, second, third) = rows.map { it.id.substringAfter('|') }
+                store.setCompleted(farmId, PerfectionTrackers.SHIPPED, first, true)
+                store.setCompleted(farmId, PerfectionTrackers.SHIPPED, second, true, player.forWrite(farmId))
+                Triple(first, second, third)
+            }
+            val environment = shellTestEnvironment(guideData, store, coop.coop)
+            compose.setContent {
+                val navController = rememberNavController()
+                CompositionLocalProvider(LocalShellEnvironment provides environment) {
+                    StardewTheme(darkTheme = false, language = "en") { TodayRoute(ShellNavigator(navController)) }
+                }
+            }
+
+            waitFor(TodayTags.goal("perfection", "produceShipped|$hostsOnly"))
+            assertTrue(nodes(TodayTags.goal("perfection", "produceShipped|$theirs")).isEmpty())
+
+            val row = TodayTags.goal("perfection", "produceShipped|$next")
+            tapBox(row)
+
+            waitGone(row)
+            blocking {
+                assertEquals(setOf(theirs, next), done(PerfectionTrackers.SHIPPED, player.forWrite(farmId)))
+                assertEquals(setOf(hostsOnly), done(PerfectionTrackers.SHIPPED))
+            }
+        } finally {
+            appPreferences.edit().clear().commit()
         }
     }
 

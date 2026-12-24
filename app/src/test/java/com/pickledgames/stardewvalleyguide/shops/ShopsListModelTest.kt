@@ -384,7 +384,8 @@ class ShopsListModelTest {
 
     /**
      * Conformance row 10, R21: stepping the time, choosing A–Z, "Show all" on a stock, opening a stock item and a cart
-     * item leave every tracker row of the farm unchanged (Android has no ad hook until S8).
+     * item leave every tracker row of the farm unchanged (an ad hook would hear only a check-off report,
+     * ASV-603, and none of these writes a row).
      */
     @Test
     fun nothingOnTheShopsScreensIsACompletionOrAStoreWrite() {

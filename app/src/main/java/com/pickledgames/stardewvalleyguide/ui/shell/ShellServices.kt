@@ -34,11 +34,12 @@ class ShellServices(
     activity: ComponentActivity,
     store: FarmStore,
     checkSound: CheckSoundPlayer = CheckSoundPlayer.create(activity),
+    launches: LaunchCounter = LaunchCounter.process,
     /** The activity's ads; null where the application has none. */
     val ads: AdHost? = AdHost.create(activity),
 ) {
     /** This launch's number, from 1 on a fresh install ([LaunchCounter]). */
-    val session: Int = LaunchCounter.process.session(
+    val session: Int = launches.session(
         activity.applicationContext.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE),
     )
 

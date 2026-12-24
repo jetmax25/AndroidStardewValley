@@ -640,7 +640,7 @@ class AdHostTest {
             override fun release() = Unit
         }
         val checkSound = CheckSoundPlayer(flowOf(true), { false }, silent)
-        return if (ads == null) ShellServices(activity, store, checkSound) else ShellServices(activity, store, checkSound, ads)
+        return if (ads == null) ShellServices(activity, store, checkSound) else ShellServices(activity, store, checkSound, ads = ads)
     }
 
     @Test
