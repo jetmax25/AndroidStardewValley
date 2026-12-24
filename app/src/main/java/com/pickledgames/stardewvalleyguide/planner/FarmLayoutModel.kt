@@ -111,6 +111,11 @@ class FarmLayoutModel(
 
     fun showPaywall() = onShowPaywall()
 
+    /** Makes the rows' words again after a language change (the model outlives the screen); writes nothing. */
+    fun retranslate() {
+        if (mutableState.value.isLoaded) apply(mutableState.value)
+    }
+
     /** Returns once every read and write already asked for has run; at once after [scope] is cancelled. */
     internal suspend fun awaitWrites() {
         val done = CompletableDeferred<Unit>()

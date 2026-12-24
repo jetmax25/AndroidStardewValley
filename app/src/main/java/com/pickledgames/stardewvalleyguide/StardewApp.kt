@@ -13,6 +13,7 @@ import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
+import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
@@ -43,7 +44,10 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
     /** The device or per-app language changed while the process lives. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        val before = L10n.language
         L10n.install(this)
+        // Also here, not only in the manifest's receiver: whichever runs first redraws the widgets (ASV-668).
+        if (L10n.language != before) WidgetRefresher.languageChanged(this)
     }
 
     /**

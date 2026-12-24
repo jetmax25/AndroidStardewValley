@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.reminders
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
+import com.pickledgames.stardewvalleyguide.l10n.trn
 import com.pickledgames.stardewvalleyguide.today.TodayCart
 import com.pickledgames.stardewvalleyguide.today.TodayFestival
 import com.pickledgames.stardewvalleyguide.today.TodayItemRef
@@ -114,45 +117,53 @@ data class ReminderRequest(val facts: ReminderFacts) {
         get() = ReminderStrings.render(facts).body
 }
 
-/** The reminders' words. English constants for now: S9 moves them to string resources (decision D9). */
+/**
+ * The reminders' words (iOS `ReminderPlanner.swift` and `TodayFeature`'s catalog), made when a reminder is posted, so
+ * they follow the language then. The joins "; " and " and " stay English, as iOS's (`ReminderPlanner.swift:130,135`).
+ */
 object ReminderStrings {
 
     fun categoryTitle(category: ReminderCategory): String = when (category) {
-        ReminderCategory.BIRTHDAYS -> "Birthdays"
-        ReminderCategory.FESTIVALS -> "Festivals"
-        ReminderCategory.TRAVELING_CART -> "Traveling Cart"
-        ReminderCategory.QUEEN_OF_SAUCE -> "Queen of Sauce"
-        ReminderCategory.TODOS -> "To-dos due"
+        ReminderCategory.BIRTHDAYS -> tr("Birthdays")
+        ReminderCategory.FESTIVALS -> tr("Festivals")
+        ReminderCategory.TRAVELING_CART -> tr("Traveling Cart")
+        ReminderCategory.QUEEN_OF_SAUCE -> tr("Queen of Sauce")
+        ReminderCategory.TODOS -> tr("To-dos due")
     }
 
     /** The one place a reminder's title and body are written. */
     fun render(facts: ReminderFacts): ReminderText = when (facts) {
         is ReminderFacts.Birthdays -> ReminderText(
-                title = if (facts.rows.size == 1) "Birthday" else "Birthdays",
-                body = "Tomorrow: " + facts.rows.joinToString("; ") { birthday ->
-                    val name = "${birthday.name}'s birthday"
-                    birthday.gift?.let { "$name — loves ${it.name}" } ?: name
-                },
+                title = if (facts.rows.size == 1) tr("Birthday") else tr("Birthdays"),
+                body = tr("Tomorrow: %@", facts.rows.joinToString("; ") { birthday ->
+                    val name = trc("TodayFeature", "%@'s birthday", birthday.name)
+                    birthday.gift?.let { tr("%@ — loves %@", name, it.name) } ?: name
+                }),
         )
         is ReminderFacts.Festivals ->
-            ReminderText("Festival", "Tomorrow: " + facts.rows.joinToString(" and ") { it.name })
-        is ReminderFacts.TravelingCart -> ReminderText("Traveling Cart", cartBody(facts.stillNeededItemCount))
+            ReminderText(tr("Festival"), tr("Tomorrow: %@", facts.rows.joinToString(" and ") { it.name }))
+        is ReminderFacts.TravelingCart -> ReminderText(tr("Traveling Cart"), cartBody(facts.stillNeededItemCount))
         is ReminderFacts.QueenOfSauce -> {
-            val what = facts.recipe?.name ?: if (facts.isRerun) "a rerun" else "a new recipe"
-            ReminderText("Queen of Sauce", "Queen of Sauce tomorrow: $what")
+            val what = facts.recipe?.name ?: if (facts.isRerun) tr("a rerun") else tr("a new recipe")
+            ReminderText(tr("Queen of Sauce"), tr("Queen of Sauce tomorrow: %@", what))
         }
         is ReminderFacts.Todos -> ReminderText(
-                "To-dos",
-                if (facts.count == 1) "To-do due tomorrow: ${facts.firstTitle}"
-                else "${facts.count} to-dos due tomorrow: ${facts.firstTitle}, and more",
+                tr("To-dos"),
+                if (facts.count == 1) tr("To-do due tomorrow: %@", facts.firstTitle)
+                else tr("%lld to-dos due tomorrow: %@, and more", facts.count, facts.firstTitle),
         )
     }
 
     /** The cart's stock is random, so still-needed items "may be in stock", never that the cart has them. */
     private fun cartBody(count: Int): String = when (count) {
-        0 -> "Traveling Cart tomorrow"
-        1 -> "Traveling Cart tomorrow — 1 bundle item you still need ${TodayCart.STOCK_LABEL}"
-        else -> "Traveling Cart tomorrow — $count bundle items you still need ${TodayCart.STOCK_LABEL}"
+        0 -> tr("Traveling Cart tomorrow")
+        else -> trn(
+                count,
+                "Traveling Cart tomorrow — %lld bundle item you still need %@",
+                "Traveling Cart tomorrow — %lld bundle items you still need %@",
+                count,
+                TodayCart.STOCK_LABEL,
+        )
     }
 }
 

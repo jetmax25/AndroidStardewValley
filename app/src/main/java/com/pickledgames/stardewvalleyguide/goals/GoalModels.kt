@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.goals
 
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
 
@@ -8,15 +11,19 @@ import com.pickledgames.stardewvalleyguide.farm.Season
  *
  * [raw] is persisted ([GoalStore] stores it as the record's `kind`): never change one.
  */
-enum class GoalKind(val raw: String, val title: String) {
+enum class GoalKind(
+        val raw: String,
+        /** English, as Today carries it ([com.pickledgames.stardewvalleyguide.today.TodayGoalItem]): draw with `tr`. */
+        val title: String,
+) {
     /** Every open bundle item of the farm's Community Center. */
-    COMMUNITY_CENTER("communityCenter", "Community Center"),
+    COMMUNITY_CENTER("communityCenter", L("Community Center")),
 
     /** The item-based Perfection categories; the others are milestones. */
-    PERFECTION("perfection", "Perfection"),
+    PERFECTION("perfection", L("Perfection")),
 
     /** The walnut sources not found yet. */
-    WALNUT_ROOM("walnutRoom", "Qi's Walnut Room");
+    WALNUT_ROOM("walnutRoom", L("Qi's Walnut Room"));
 
     /** The deadline a new goal of this kind starts with: Winter 28, Year 1 for the Community Center, else none. */
     val defaultDeadline: GoalDeadline?
@@ -39,7 +46,7 @@ class GoalDeadline(val season: Season, year: Int) {
     val lastDay: FarmDate get() = FarmDate(day = FarmDate.DAYS_PER_SEASON, season = season, year = year)
 
     /** "Winter 28, Year 1". */
-    val text: String get() = "${GoalText.season(season)} ${FarmDate.DAYS_PER_SEASON}, Year $year"
+    val text: String get() = tr("%@ %@, Year %@", GoalText.season(season), FarmDate.DAYS_PER_SEASON, year)
 
     override fun equals(other: Any?): Boolean = other is GoalDeadline && other.season == season && other.year == year
     override fun hashCode(): Int = 31 * season.hashCode() + year
@@ -81,7 +88,10 @@ data class GoalMilestone(val id: String, val title: String, val completed: Int, 
 /** The open requirements planned into one in-game season. */
 data class SeasonBucket(val season: Season, val year: Int, val items: List<GoalRequirement>) {
     /** "Summer, Year 1". */
-    val title: String get() = "${GoalText.season(season)}, Year $year"
+    val title: String get() = trc("GoalPlannerFeature", "%@, Year %@", GoalText.season(season), year)
+
+    /** The English of [title]: the section's stable key (iOS `GoalPlanSection.key`). */
+    val key: String get() = "${GoalText.season(season)}, Year $year"
 }
 
 /** A requirement whose sources are in no season left before the deadline. */
@@ -106,7 +116,7 @@ data class GoalPlan(
         val milestones: List<GoalMilestone>
 )
 
-/** The planner's words. */
+/** The planner's words. Season names stay English, as on iOS (`GoalModels.swift:186`). */
 object GoalText {
     /** "Spring". */
     fun season(season: Season): String = season.displayName
@@ -116,16 +126,16 @@ object GoalText {
         val names = seasons.map(::season)
         val last = names.lastOrNull() ?: return ""
         if (names.size == 1) return last
-        return "${names.dropLast(1).joinToString(", ")} and $last"
+        return trc("GoalPlannerFeature", "%@ and %@", names.dropLast(1).joinToString(", "), last)
     }
 
     /** The At-risk reason when the requirement's seasons fall outside the plan's window. */
     fun onlyIn(seasons: List<Season>, deadline: GoalDeadline): String =
-            "Only in ${seasons(seasons)}; deadline is ${deadline.text}."
+            tr("Only in %@; deadline is %@.", seasons(seasons), deadline.text)
 
     /** The At-risk reason with no deadline. */
-    fun onlyIn(seasons: List<Season>): String = "Only in ${seasons(seasons)}."
+    fun onlyIn(seasons: List<Season>): String = tr("Only in %@.", seasons(seasons))
 
     /** The At-risk reason when the deadline is already behind the farm's date. */
-    fun deadlinePassed(deadline: GoalDeadline): String = "The deadline, ${deadline.text}, has passed."
+    fun deadlinePassed(deadline: GoalDeadline): String = tr("The deadline, %@, has passed.", deadline.text)
 }

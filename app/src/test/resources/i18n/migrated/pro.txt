@@ -1,0 +1,15 @@
+# Packages ASV-668 translated (L10nSourceTest).
+ads
+backup
+checkoff
+day
+goals
+planner
+pro
+reminders
+review
+ui/goals
+ui/planner
+ui/pro
+ui/reminders
+widgets

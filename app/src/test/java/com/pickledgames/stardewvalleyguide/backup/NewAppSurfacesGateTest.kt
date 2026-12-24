@@ -13,6 +13,7 @@ class NewAppSurfacesGateTest {
     private val added = setOf(
         ".reminders.ReminderAlarmReceiver",
         ".reminders.ReminderRescheduleReceiver",
+        ".widgets.LocaleChangedReceiver",
         ".widgets.BirthdaysWidgetReceiver",
         ".widgets.LocatorWidgetReceiver",
         ".widgets.PerfectionWidgetReceiver",

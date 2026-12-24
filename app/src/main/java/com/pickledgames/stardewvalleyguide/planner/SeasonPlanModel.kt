@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.planner
 
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
@@ -103,7 +104,10 @@ class SeasonPlanModel(
 
     private val visit = MutableStateFlow(Visit())
 
-    val state: StateFlow<SeasonPlanState> = combine(visit, isPro) { v, pro -> render(v, pro) }
+    /** The language the rows were made in. */
+    private val language = MutableStateFlow(L10n.language)
+
+    val state: StateFlow<SeasonPlanState> = combine(visit, isPro, language) { v, pro, _ -> render(v, pro) }
         .stateIn(scope, SharingStarted.Eagerly, SeasonPlanState(isPro = isPro.value))
 
     /** The fertilizers the picker offers after [PlanText.NO_FERTILIZER], in table order. */
@@ -114,6 +118,11 @@ class SeasonPlanModel(
     }
 
     fun showPaywall() = onShowPaywall()
+
+    /** Makes the rows' words again after a language change (the model outlives the screen). */
+    fun retranslate() {
+        language.value = L10n.language
+    }
 
     /** Starts a new plan for [season]: next year's when it comes before the farm's season. */
     fun setSeason(season: Season) = visit.update { v ->

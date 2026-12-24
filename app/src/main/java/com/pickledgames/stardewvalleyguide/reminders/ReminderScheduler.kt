@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.reminders
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import android.annotation.SuppressLint
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -208,10 +209,13 @@ class ReminderScheduler(
         private val DELIVERY_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
         private val LOCK = Any()
 
-        /** Creates the reminders channel; a channel that exists keeps the user's settings. */
+        /**
+         * Creates the reminders channel; a channel that exists keeps the user's settings and takes its name in the
+         * language now.
+         */
         fun createChannel(context: Context) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                    NotificationChannel(CHANNEL_ID, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
+                    NotificationChannel(CHANNEL_ID, tr("Reminders"), NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 }

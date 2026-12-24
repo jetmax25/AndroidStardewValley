@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.pro
 
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import android.app.Activity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -10,28 +12,28 @@ import kotlinx.coroutines.launch
 
 /** The Pro page's words (iOS `PurchasesFeature`'s catalog, `034ccf35`), with Google Play for the App Store and iTunes. */
 object ProStrings {
-    const val TITLE = "Pro"
-    const val TITLE_ART = "Lifetime Pro Pass"
-    const val PRO_TITLE = "Stardew Guide Pro"
-    const val YOU_HAVE_PRO = "You have Pro"
-    const val PURCHASE = "Purchase"
-    const val RESTORE = "Restore"
-    const val GRANDFATHERING = "Already bought Ad-Free? You already have Pro — tap Restore."
-    const val FREE_FOOTNOTE = "Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import."
-    const val OK = "OK"
+    val TITLE: String get() = tr("Pro")
+    val TITLE_ART: String get() = tr("Lifetime Pro Pass")
+    val PRO_TITLE: String get() = tr("Stardew Guide Pro")
+    val YOU_HAVE_PRO: String get() = tr("You have Pro")
+    val PURCHASE: String get() = tr("Purchase")
+    val RESTORE: String get() = tr("Restore")
+    val GRANDFATHERING: String get() = tr("Already bought Ad-Free? You already have Pro — tap Restore.")
+    val FREE_FOOTNOTE: String get() = tr("Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import.")
+    val OK: String get() = tr("OK")
 
     /** The price's TalkBack name. */
-    fun price(price: String): String = "Price $price"
+    fun price(price: String): String = tr("Price %@", price)
 }
 
-/** One of the page's alerts, each with "OK". */
+/** One of the page's alerts, each with "OK". [title] and [message] are English: draw them with `tr`. */
 enum class ProAlert(val title: String, val message: String) {
-    Purchased("Thank You", "You have Pro. Thanks for supporting the guide."),
-    Pending("Purchase Pending", "Pro turns on as soon as the purchase is approved."),
-    Restored("Purchases Restored", "Your previous purchase has been restored."),
-    RestoreFailed("Restore Failed", "Could not reach Google Play. Please try again."),
-    PurchaseFailed("Error With Purchase", "Check your Google Play account and try again."),
-    NothingToRestore("No Purchases To Restore", "It appears you have no previous purchases."),
+    Purchased(L("Thank You"), L("You have Pro. Thanks for supporting the guide.")),
+    Pending(L("Purchase Pending"), L("Pro turns on as soon as the purchase is approved.")),
+    Restored(L("Purchases Restored"), L("Your previous purchase has been restored.")),
+    RestoreFailed(L("Restore Failed"), L("Could not reach Google Play. Please try again.")),
+    PurchaseFailed(L("Error With Purchase"), L("Check your Google Play account and try again.")),
+    NothingToRestore(L("No Purchases To Restore"), L("It appears you have no previous purchases.")),
 }
 
 /**
