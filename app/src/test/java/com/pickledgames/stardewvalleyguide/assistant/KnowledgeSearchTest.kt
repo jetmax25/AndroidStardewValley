@@ -178,6 +178,48 @@ class KnowledgeSearchTest {
         assertNull(answer("iron mine\u200d"))
     }
 
+    // The rows below are what the iOS Swift prints for these chunks and this question (ASV-681).
+
+    @Test
+    fun aMineQuestionWithNoOreWordIsNotAboutOre() {
+        val search = KnowledgeSearch(
+            listOf(chunk("m", "the mine is deep"), chunk("g", "gold ore 101-109", dataType = "walkthrough")),
+            emptyList(),
+        )
+        assertEquals(listOf("m" to 2.8), search.search("how deep is the mine").map { it.chunk.id to it.score })
+        val found = service.search("how deep is the mine", limit = 6)
+        assertEquals(
+            listOf(
+                "stardewvalleywiki_com/guides/the_mines#the_mines_overview",
+                "stardewvalleywiki_com/guides/skull_cavern#skull_cavern_overview",
+                "stardewvalleywiki_com/minerals#minerals_foraged_minerals",
+                "stardewvalleywiki_com/fish#fish_fish_types_fishing_pole_fish",
+                "stardewvalleywiki_com/lost_books#lost_books",
+                "stardewvalleywiki_com/guides/mining_ore_floors#mining_ore_floors_the_mines",
+            ),
+            found.map { it.chunk.id },
+        )
+        assertEquals(92.2081, found.first().score, 5e-5)
+    }
+
+    @Test
+    fun theLengthBoostStopsAtTenCharacters() {
+        for (term in listOf("abcdefghij", "abcdefghijklmnop")) {
+            val search = KnowledgeSearch(listOf(chunk("a", term)), emptyList())
+            assertEquals(term, 2.0, search.search(term).single().score, 1e-12)
+        }
+    }
+
+    @Test
+    fun theDataTypeIsSearched() {
+        val search = KnowledgeSearch(
+            listOf(chunk("a", "nothing", dataType = "quokka"), chunk("b", "nothing")), emptyList(),
+        )
+        val found = search.search("quokka").single()
+        assertEquals("a", found.chunk.id)
+        assertEquals(2.2487441729730633, found.score, 1e-12)
+    }
+
     private companion object {
         val GOLDEN = listOf(
             "What does Abigail love?" to listOf(
