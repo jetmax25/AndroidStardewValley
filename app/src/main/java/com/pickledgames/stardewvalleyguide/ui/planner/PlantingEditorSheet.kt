@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuOption
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPromoButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 
 /** What the editor's controls call. */
@@ -70,7 +72,7 @@ internal fun PlantingEditorContent(
     val draft = state.draft
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.s),
-        modifier = modifier.fillMaxWidth().padding(StardewSpace.m),
+        modifier = modifier.fillMaxWidth().background(StardewTheme.colors.surfaceOnArt).padding(StardewSpace.m),
     ) {
         PlanMenu(
             title = PlanText.CROP_TITLE,

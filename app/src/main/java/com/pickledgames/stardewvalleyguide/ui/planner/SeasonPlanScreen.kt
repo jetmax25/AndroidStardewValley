@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.paneTitle
@@ -232,9 +231,7 @@ internal fun SeasonPlanContent(
         PlanButton(
             PlanText.COMMIT_TITLE,
             actions.commit,
-            Modifier
-                .testTag(SeasonPlanTags.COMMIT)
-                .then(if (state.canCommit) Modifier else Modifier.semantics { disabled() }),
+            Modifier.testTag(SeasonPlanTags.COMMIT),
             enabled = state.canCommit,
         )
         state.committedText?.let {

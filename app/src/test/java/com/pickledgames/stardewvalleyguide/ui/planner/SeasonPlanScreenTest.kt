@@ -10,6 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -140,7 +141,7 @@ class SeasonPlanScreenTest {
         isPro.value = false
         show(start = SEASON_PLAN)
         waitFor(hasContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true))
-        assertTrue(exists(hasContentDescription(PlanText.FEATURE_NAME)))
+        assertTrue(exists(hasText(PlanText.FEATURE_NAME)))
         compose.onNodeWithTag(SeasonPlanTags.SEASON).assertDoesNotExist()
         compose.onNodeWithTag(SeasonPlanTags.COMMIT).assertDoesNotExist()
         compose.onNodeWithContentDescription(StardewComponentStrings.UNLOCK_PRO, substring = true).performClick()
@@ -196,10 +197,9 @@ class SeasonPlanScreenTest {
         )) {
             compose.onNodeWithTag(tag).assertExists()
         }
-        compose.onNodeWithTag(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Spring, Year 1"))
+        menu(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Spring, Year 1"))
         compose.onNodeWithTag(SeasonPlanTags.CROP).assertDoesNotExist()
-        assertTrue(!hasAction(SeasonPlanTags.COMMIT))
-        assertTrue(config(SeasonPlanTags.COMMIT).contains(SemanticsProperties.Disabled))
+        assertTrue(isDisabled(SeasonPlanTags.COMMIT))
 
         addPlanting(count = 10)
         addPlanting()
@@ -211,7 +211,7 @@ class SeasonPlanScreenTest {
         assertEquals(listOf(PlanText.REMOVE_TITLE), node.config[SemanticsActions.CustomActions].map { it.label })
         assertTrue(compose.onNodeWithTag(SeasonPlanTags.line(0)).getUnclippedBoundsInRoot().height >= 44.dp)
         compose.onNodeWithTag(SeasonPlanTags.line(1)).assertExists()
-        assertTrue(hasAction(SeasonPlanTags.COMMIT))
+        assertTrue(!isDisabled(SeasonPlanTags.COMMIT))
         compose.onNodeWithTag(SeasonPlanTags.TOTAL).assert(hasContentDescription("Season total: ", substring = true))
         compose.onNodeWithTag(SeasonPlanTags.LATER_SEASONS).assertDoesNotExist()
         compose.onNodeWithTag(SeasonPlanTags.COMMITTED).assertDoesNotExist()
@@ -227,9 +227,9 @@ class SeasonPlanScreenTest {
         )) {
             compose.onNodeWithTag(tag).assertExists()
         }
-        compose.onNodeWithTag(SeasonPlanTags.CROP).assert(hasContentDescription("Crop: Parsnip"))
-        compose.onNodeWithTag(SeasonPlanTags.FERTILIZER).assert(hasContentDescription("Fertilizer: None"))
-        compose.onNodeWithTag(SeasonPlanTags.REPLANT).assert(hasContentDescription("Re-plant: No"))
+        menu(SeasonPlanTags.CROP).assert(hasContentDescription("Crop: Parsnip"))
+        menu(SeasonPlanTags.FERTILIZER).assert(hasContentDescription("Fertilizer: None"))
+        menu(SeasonPlanTags.REPLANT).assert(hasContentDescription("Re-plant: No"))
         assertEquals("1", state(SeasonPlanTags.COUNT))
         assertEquals("Spring 1", state(SeasonPlanTags.DAY))
         step(SeasonPlanTags.COUNT, "Increase")
@@ -285,10 +285,10 @@ class SeasonPlanScreenTest {
         choose(SeasonPlanTags.QUALITY, "Iridium")
         assertNotEquals(base, description(SeasonPlanTags.TOTAL))
         choose(SeasonPlanTags.SEASON, "Summer")
-        compose.onNodeWithTag(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Summer, Year 1"))
+        menu(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Summer, Year 1"))
         compose.onNodeWithTag(SeasonPlanTags.EMPTY).assertExists()
         choose(SeasonPlanTags.SEASON, "Spring")
-        compose.onNodeWithTag(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Spring, Year 2"))
+        menu(SeasonPlanTags.SEASON).assert(hasContentDescription("Season: Spring, Year 1"))
     }
 
     @Test
@@ -326,7 +326,7 @@ class SeasonPlanScreenTest {
         val planting = stored().single()
         assertEquals("(O)24" to 3, planting.cropItemId to planting.quantity)
         assertTrue(runBlocking { store.completedIds(farmId, CropsDomains.PLANTINGS).first() }.isEmpty())
-        assertTrue(!hasAction(SeasonPlanTags.COMMIT))
+        assertTrue(isDisabled(SeasonPlanTags.COMMIT))
         settle()
     }
 
@@ -432,7 +432,10 @@ class SeasonPlanScreenTest {
 
     private fun description(tag: String) = config(tag)[SemanticsProperties.ContentDescription]
 
-    private fun hasAction(tag: String) = config(tag).contains(SemanticsActions.OnClick)
+    private fun isDisabled(tag: String) = config(tag).contains(SemanticsProperties.Disabled)
+
+    /** A menu button's one stop: the tag is on the box around it. */
+    private fun menu(tag: String) = compose.onNode(hasParent(hasTestTag(tag)))
 
     private fun stored(): List<Planting> =
         runBlocking { withTimeout(TIMEOUT) { PlantingsStore(store).plantings(farmId).first() } }

@@ -55,6 +55,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.pro.ProStrings
 import com.pickledgames.stardewvalleyguide.pro.PurchasesManagerTest
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
+import com.pickledgames.stardewvalleyguide.ui.planner.CropPlannerTags
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
@@ -187,11 +188,11 @@ class ShellActivityTest {
     }
 
     @Test
-    fun hubRow_opensComingSoonNamingTheFeature_andBackReturnsToTheHub() {
-        // ASV-612: the Farm hub's "Crop Planner", Coming soon until ASV-616 (the Goal Planner has its screen).
+    fun aRowsComingSoon_namesTheFeature_andBackReturnsToTheHub() {
+        // ASV-616: every hub row has its screen now, so the row's Coming soon route is pushed directly.
         tab(ShellTab.Farm).performClick()
         compose.onNodeWithTag(hubTestTag(ShellTab.Farm)).assertIsDisplayed()
-        compose.onNodeWithContentDescription("Crop Planner").performScrollTo().performClick()
+        compose.runOnUiThread { navigator().push(ShellTab.Farm.comingSoonRoute(10)) }
         compose.onNodeWithText(ShellStrings.comingSoon("Crop Planner")).assertIsDisplayed()
         compose.onNodeWithContentDescription("Crop Planner").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -219,9 +220,9 @@ class ShellActivityTest {
         compose.onNodeWithContentDescription("Pro").performClick()
         compose.onNodeWithText(ProStrings.PRO_TITLE).assertIsDisplayed()
         tab(ShellTab.Farm).performClick()
-        // ASV-400: "Crop Planner", Coming soon through sprint 6 (S8); Notes & To-dos gets its screen in ASV-428.
+        // ASV-616: a page pushed on Farm, the Crop Planner's root.
         compose.onNodeWithContentDescription("Crop Planner").performScrollTo().performClick()
-        compose.onNodeWithText(ShellStrings.comingSoon("Crop Planner")).assertIsDisplayed()
+        compose.onNodeWithTag(CropPlannerTags.SEASON_PLAN).assertIsDisplayed()
         // Back on Explore: still on its Pro page, with the debug store's price.
         tab(ShellTab.Explore).performClick()
         tab(ShellTab.Explore).assertIsSelected()
