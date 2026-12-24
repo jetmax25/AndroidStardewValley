@@ -139,7 +139,8 @@ internal fun QuestDetailContent(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .verticalScroll(rememberScrollState())
+                // ASV-693: no scroll until the progress is read, so the title alone never clamps the restored position.
+                .then(if (state.isLoaded) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                 .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l)
                 .testTag(QuestDetailMetric.SCREEN),
         ) {

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.notes
 
+import com.pickledgames.stardewvalleyguide.utils.Iso8601
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
 import kotlinx.coroutines.flow.Flow
@@ -9,9 +10,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 
 /**
  * One note of a farm (iOS `NoteRecord`, `NotesTodos.swift` at `034ccf35`). Its timestamps are real dates (a note is
@@ -91,9 +89,6 @@ class NotesStore(
         /** The domain's raw value. Persisted: never change it. Shared (one list per farm, `ProgressScope.of`). */
         const val DOMAIN = "note"
 
-        /** Swift's `.iso8601` strategy reads `yyyy-MM-ddTHH:mm:ss` and a `Z` or `±hh:mm` offset; no fraction. */
-        private val ISO_8601 = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})""")
-
         /** The readable notes of one read of the domain, in index order; an undecodable one is skipped. */
         fun records(rows: Map<String, TrackerSlots>): List<NoteRecord> =
                 TrackerDomainIndex.union(rows).mapNotNull { id ->
@@ -109,8 +104,8 @@ class NotesStore(
         /** [payload] as Swift's `JSONEncoder` with `.sortedKeys` and `.iso8601` writes it. */
         internal fun encode(payload: Payload): String = IosJsonObject.write(
                 listOf(
-                        "created" to IosJson.quote(iso(payload.created)),
-                        "edited" to IosJson.quote(iso(payload.edited)),
+                        "created" to IosJson.quote(Iso8601.format(payload.created)),
+                        "edited" to IosJson.quote(Iso8601.format(payload.edited)),
                         "text" to IosJson.quote(payload.text)
                 )
         )
@@ -119,21 +114,10 @@ class NotesStore(
         internal fun decode(text: String?): Payload? {
             val fields = IosJsonObject.read(text) ?: return null
             val body = fields["text"] as? String ?: return null
-            val created = (fields["created"] as? String)?.let(::parseIso) ?: return null
-            val edited = (fields["edited"] as? String)?.let(::parseIso) ?: return null
+            val created = (fields["created"] as? String)?.let(Iso8601::parse) ?: return null
+            val edited = (fields["edited"] as? String)?.let(Iso8601::parse) ?: return null
             return Payload(body, created, edited)
         }
 
-        /** `2027-01-15T08:00:00Z`: UTC, whole seconds (Swift's `ISO8601DateFormatter` default). */
-        private fun iso(instant: Instant): String = DateTimeFormatter.ISO_INSTANT.format(wholeSecond(instant))
-
-        private fun parseIso(text: String): Instant? {
-            if (!ISO_8601.matches(text)) return null
-            return try {
-                OffsetDateTime.parse(text).toInstant()
-            } catch (_: DateTimeParseException) {
-                null
-            }
-        }
     }
 }

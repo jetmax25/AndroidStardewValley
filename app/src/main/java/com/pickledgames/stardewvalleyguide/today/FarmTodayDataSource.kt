@@ -19,7 +19,7 @@ import com.pickledgames.stardewvalleyguide.farmcalc.FarmCalcCatalog
 import com.pickledgames.stardewvalleyguide.goals.GoalData
 import com.pickledgames.stardewvalleyguide.goals.GoalPlanner
 import com.pickledgames.stardewvalleyguide.goals.GoalStore
-import com.pickledgames.stardewvalleyguide.goals.storedGoalPlans
+import com.pickledgames.stardewvalleyguide.goals.todayGoalPlans
 import com.pickledgames.stardewvalleyguide.guidedata.Birthday
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
  * - To-dos are the [TodoStore] to-dos that read open on the day, ranked ([openTodoEntries]); the farm's own day is the
  *   store's today.
  * - Goal: today, only with [isPro] and a goal: each stored goal's [GoalPlanner.todayItems] of its plan for the day,
- *   goals oldest first ([storedGoalPlans], the Goal Planner screen's own loop), read and planned on [buildDispatcher].
+ *   goals oldest first ([todayGoalPlans], the Goal Planner screen's loop without milestones), read and planned on [buildDispatcher].
  *   Without Pro, or with no goal, no requirement is read.
  * - [day] reads the stores once ([gather], suspend), then [build]s the day on [buildDispatcher] (default
  *   [Dispatchers.Default]): seasons, "where is everyone" at all 121 slider times, the aggregator's rules.
@@ -291,7 +291,7 @@ class FarmTodayDataSource(
     override suspend fun goalItems(day: FarmDate): List<TodayGoalItem> = safely("goal items", emptyList()) {
         if (!isPro) return@safely emptyList()
         withContext(buildDispatcher) {
-            val plans = storedGoalPlans(GoalStore(store, farm.id), GoalData(store, guideData, farm, player), day) {
+            val plans = todayGoalPlans(GoalStore(store, farm.id), GoalData(store, guideData, farm, player), day) {
                 goalProbe?.invoke(Looper.myLooper() == Looper.getMainLooper())
             }
             plans.flatMap { plan ->

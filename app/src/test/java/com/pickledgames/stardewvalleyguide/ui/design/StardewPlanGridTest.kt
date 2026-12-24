@@ -132,6 +132,18 @@ class StardewPlanGridTest {
         }
     }
 
+    /** ASV-693 18.1.10: 30 wide on a 360 dp phone is about 12 dp a tile; the outline is thin, the letter tall. */
+    @Test
+    fun aScarecrowLetterIsSevenDpTallAtATwelveDpTile() {
+        for (dp in listOf(1f, 2f, 3f)) {
+            val side = 12 * dp
+            val mark = planOutlinedMark(side, dp)
+            val gap = (side - 2 * dp - 2 * mark.margin - 2 * mark.line - mark.letterHeight) / 2
+            assertTrue("$mark at $dp", mark.letterHeight >= 7 * dp - 0.01f)
+            assertTrue("$mark at $dp", gap >= dp - 0.01f)
+        }
+    }
+
     /** iOS `StardewContrastTests`: the grid's states are graphics, 3:1 on the ground and on a watered fill. */
     @Test
     fun planColoursContrast() {

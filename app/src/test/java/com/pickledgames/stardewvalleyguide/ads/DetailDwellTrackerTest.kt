@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ads
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.DisposableEffect
@@ -35,6 +36,7 @@ class DetailDwellTrackerTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    private val restoration by lazy { StateRestorationTester(compose) }
     private lateinit var nav: NavHostController
     private var time = 0L
     private val reports = mutableListOf<Pair<DetailKind, Long>>()
@@ -52,7 +54,7 @@ class DetailDwellTrackerTest {
 
     @Before
     fun setUp() {
-        compose.setContent {
+        restoration.setContent {
             val controller = rememberNavController()
             nav = controller
             NavHost(controller, startDestination = today.route) {
@@ -265,6 +267,37 @@ class DetailDwellTrackerTest {
         // Nor later, when the screen popped onto is at last on top again.
         back()
         assertReports()
+    }
+
+    /** ASV-693 18.2.3: the screen popped onto is covered before it resumes, in a later frame than the pop. */
+    @Test
+    fun aChangeOfTopWhileAReportIsPendingDropsIt() {
+        select(villagers)
+        go(list, abigail)
+        wait(30)
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { nav.popBackStack() }
+        compose.mainClock.advanceTimeByFrame()
+        assertReports()
+        compose.runOnUiThread { nav.navigate(events) }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+
+        back()
+        assertReports()
+    }
+
+    /** ASV-693 18.2.3: a rotation builds the shell again, and the detail page's dwell starts over. */
+    @Test
+    fun aRotatedDetailPageRestartsItsDwell() {
+        select(villagers)
+        go(list, abigail)
+        wait(30)
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        wait(4)
+        back()
+        assertReports(VillagerPage to 4)
     }
 
     @Test

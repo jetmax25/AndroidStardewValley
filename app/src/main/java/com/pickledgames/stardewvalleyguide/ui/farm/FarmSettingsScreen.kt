@@ -363,7 +363,7 @@ private fun SettingsSwitch(title: String, checked: Boolean, tag: String, onCheck
  * A row that opens a menu (iOS `FarmSettingsMenuRow`): the design system's [StardewMenuButton], full width, titled
  * "<title>: <chosen>" (as the farm editor's farm-type choice, `FarmEditorScreen`), whose drop-down lists [choices]
  * with the [chosen] one checked (iOS's menu `Picker` marks the selection); picking one calls [onChoose]. One TalkBack
- * stop, a button named by its title with the chosen choice as its state.
+ * stop, a button named by its title, which says the chosen choice.
  */
 @Composable
 private fun <T> SettingsMenuRow(
@@ -379,7 +379,8 @@ private fun <T> SettingsMenuRow(
         options = choices.mapIndexed { index, (choice, choiceTitle) ->
             StardewMenuOption(index.toString(), choiceTitle, isChosen = choice == chosen)
         },
-        value = value,
+        // The title says the value, so TalkBack gets no state as well.
+        value = null,
         onChoose = { id -> id.toIntOrNull()?.let { choices.getOrNull(it) }?.let { onChoose(it.first) } },
         modifier = Modifier
             .stardewRowInset()

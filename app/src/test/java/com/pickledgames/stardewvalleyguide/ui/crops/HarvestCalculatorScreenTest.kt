@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.crops
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.assert
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -202,6 +205,10 @@ class HarvestCalculatorScreenTest {
     }
 
     private fun chooseSpeedGro() {
+        // ASV-693 18.1.5: each menu's name says its value; no state says it again.
+        listOf(
+            HarvestCalculatorMetric.SEASON_TAG, HarvestCalculatorMetric.FERTILIZER_TAG, HarvestCalculatorMetric.WHERE_TAG,
+        ).forEach { compose.onNode(hasParent(hasTestTag(it)) and hasClickAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)) }
         choose(HarvestCalculatorMetric.FERTILIZER_TAG, "Speed-Gro")
         waitFor(hasContentDescription("Fertilizer: Speed-Gro"))
     }

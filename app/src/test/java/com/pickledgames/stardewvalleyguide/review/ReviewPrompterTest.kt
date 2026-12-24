@@ -300,6 +300,23 @@ class ReviewPrompterTest {
         assertNull("the version's ask is not used up", policy.lastAskedVersion)
     }
 
+    /** ASV-693 18.1.3: leave and return before Play answers. */
+    @Test
+    fun aReviewAskedForBeforeThePlayerLeftIsDroppedEvenWhenTheyAreBack() {
+        harness.play.held = true
+        checkOn()
+        prompter.paused(harness.screen, leaving = true)
+        prompter.resumed(harness.screen)
+        harness.play.answer()
+        prompter.launch(Activity())
+        assertEquals(0, harness.requests)
+        assertNull("the version's ask is not used up", policy.lastAskedVersion)
+
+        harness.play.held = false
+        checkOn()
+        assertEquals("the next check-on asks again", 1, harness.requests)
+    }
+
     @Test
     fun aReviewWaitingWhenThePlayerLeavesIsDropped() {
         prompter.onWrite(checkOff(milestone = true))

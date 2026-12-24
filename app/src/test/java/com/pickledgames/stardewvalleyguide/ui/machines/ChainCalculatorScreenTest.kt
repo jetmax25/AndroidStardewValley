@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.machines
 
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.assert
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -239,6 +241,8 @@ class ChainCalculatorScreenTest {
 
     /** Opens the Quality menu and picks [option]; the button then reads "Quality: [option]". */
     private fun chooseQuality(option: String) {
+        // ASV-693 18.1.5: the name says the quality; no state says it again.
+        compose.onNode(hasParent(hasTestTag(ChainCalculatorMetric.QUALITY_TAG)) and hasClickAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
         compose.onNodeWithTag(ChainCalculatorMetric.QUALITY_TAG).performClick()
         compose.onNodeWithText(option).performClick()
         waitFor(quality(option))

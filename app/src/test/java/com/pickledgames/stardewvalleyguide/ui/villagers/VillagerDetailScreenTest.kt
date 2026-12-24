@@ -1,5 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
@@ -280,6 +288,49 @@ class VillagerDetailScreenTest {
 
         /** How long a read that must not come is given to appear. */
         const val GRACE_MS = 1_500L
+    }
+
+    /**
+     * ASV-693 E2: "Show on map" and the Friendship and Marriage rows arrive above the gifts after a restore; the scroll
+     * comes back to the same gifts.
+     */
+    @Test
+    @Config(qualifiers = "w410dp-h600dp-xhdpi")
+    fun theScrollSurvivesARestoreWhoseRowsArriveAboveIt() {
+        farm()
+        var gate = CompletableDeferred<Unit>().apply { complete(Unit) }
+        val restoration = StateRestorationTester(compose)
+        val deps = VillagersDependencies(
+            farmStore = store, guideData = guideData, listDisplayOptions = listOptions, sprite = { 0 }, openItem = {},
+            showOnMap = {
+                gate.await()
+                VillagerMapLink("Show on map (9:00 AM)") {}
+            },
+        )
+        restoration.setContent {
+            if (composed) {
+                StardewTheme(darkTheme = false, language = "en") {
+                    VillagerDetailScreen("Abigail", deps, onOpenSchedule = {}, onOpenEvents = {}, onOpenChildren = {})
+                }
+            }
+        }
+        fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+        // The last gift plank drawn, found by scrolling, stands for the player's place.
+        compose.waitUntil(WAIT_MS) { exists(VillagerDetailMetric.SHOW_ON_MAP_TAG) && exists(VillagerRelationshipTags.HEARTS) }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(8)
+        compose.waitForIdle()
+        fun drawn() = compose.onAllNodes(isHeading()).fetchSemanticsNodes()
+            .map { it.boundsInRoot.top to it.config.getOrNull(SemanticsProperties.ContentDescription) }
+        val before = drawn()
+
+        gate = CompletableDeferred()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        compose.runOnIdle { gate.complete(Unit) }
+        settle { drawn() == before }
+
+        assertEquals(before, drawn())
     }
 
     @Test

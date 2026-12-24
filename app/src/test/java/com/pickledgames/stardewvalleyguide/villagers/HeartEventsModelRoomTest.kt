@@ -102,7 +102,7 @@ class HeartEventsModelRoomTest {
         friendship.setHearts(7, "Krobus")
         // A value above the cap (stored while someone else was the spouse): read clamped to 10 by both.
         store.setValue(farmId, TrackerDomains.FRIENDSHIP_HEARTS, "Sebastian", 13)
-        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
+        val events = HeartEventProgress(store, farmId, ProgressScope.HOST) { ProgressScope.HOST }
         events.setSeen(133, true)
         events.setSeen(18, true)
         store.setCompleted(farmId, TrackerDomains.VILLAGER_EVENT_IDS, "legacy-key", true) // not a number: ignored
@@ -132,7 +132,7 @@ class HeartEventsModelRoomTest {
         repeat(ROUNDS) { round ->
             val taps = List(2) { async { model.toggle(event) } }.awaitAll()
             assertEquals(listOf(true, true), taps)
-            assertFalse("round $round", HeartEventProgress.readOnly(store, farmId).isSeen(133).first())
+            assertFalse("round $round", HeartEventProgress.readOnly(store, farmId, ProgressScope.HOST).isSeen(133).first())
         }
         assertEquals(emptyList<Any>(), db.getTrackerProgressDao().allRows(farmId))
     }
@@ -155,7 +155,7 @@ class HeartEventsModelRoomTest {
      */
     @Test
     fun twoConcurrentTogglesEndWhereTheyBegan() = runBlocking {
-        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
+        val events = HeartEventProgress(store, farmId, ProgressScope.HOST) { ProgressScope.HOST }
         repeat(ROUNDS) { round ->
             val results = List(2) { async { events.toggle(133) } }.awaitAll()
             assertEquals("round $round", setOf(true, false), results.toSet())
@@ -193,7 +193,7 @@ class HeartEventsModelRoomTest {
             val racingStore = FarmStore(
                 racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, io.asCoroutineDispatcher(),
             )
-            val events = HeartEventProgress(racingStore, farm) { ProgressScope.HOST }
+            val events = HeartEventProgress(racingStore, farm, ProgressScope.HOST) { ProgressScope.HOST }
             val start = CountDownLatch(1)
             val calls = List(2) {
                 pool.submit<Boolean> {
@@ -256,7 +256,7 @@ class HeartEventsModelRoomTest {
         val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         val event = model.state.first().villagers.flatMap { it.events }
                 .first { it.villagerId == "Abigail" && it.spouseOnly }
-        val seen = HeartEventProgress.readOnly(store, farmId)
+        val seen = HeartEventProgress.readOnly(store, farmId, ProgressScope.HOST)
 
         assertEquals(HeartEventsModel.PARTNER_LOCK, model.state.first().lockReason(event))
         assertFalse(model.toggle(event))
@@ -295,7 +295,7 @@ class HeartEventsModelRoomTest {
 
     /** The model as [HeartEventsModel.forFarm] built it before ASV-347: one stored-hearts read per villager. */
     private fun perVillagerModel(villager: String?): HeartEventsModel {
-        val events = HeartEventProgress(store, farmId) { ProgressScope.HOST }
+        val events = HeartEventProgress(store, farmId, ProgressScope.HOST) { ProgressScope.HOST }
         val friendship = FriendshipProgress(store, farmId) { ProgressScope.HOST }
         val rows: List<VillagerRow> = runBlocking { guideData.villagers().rows }
         val ids = rows.filter { it.events.isNotEmpty() }.map { it.id }

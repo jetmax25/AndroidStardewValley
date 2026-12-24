@@ -90,6 +90,22 @@ class CheckSoundPlayerTest {
         assertEquals(listOf(CheckSound.Check, CheckSound.Uncheck), played)
     }
 
+    /** ASV-693 18.2.8: the check sound's window is 100 ms (the file is 32; the rest is the output's latency). */
+    @Test
+    fun aSecondCheckPlaysFromOneHundredMillisecondsOn() {
+        feed(2) {
+            set(true)
+            set(false)
+        }
+        clock = 99
+        feed(1) { set(true) }
+        assertEquals("inside the window", 1, played.count { it == CheckSound.Check })
+        feed(1) { set(false) }
+        clock = 100
+        feed(1) { set(true) }
+        assertEquals(2, played.count { it == CheckSound.Check })
+    }
+
     @Test
     fun aWriteThatChangesNothingIsSilent() {
         feed(1) { set(true) }
