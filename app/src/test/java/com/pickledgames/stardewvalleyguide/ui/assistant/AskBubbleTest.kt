@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -384,6 +385,8 @@ class AskBubbleTest {
         assertEquals(0, sheets())
         openChat()
         assertEquals(1, sheets())
+        // At half height the composer is on screen, not below it.
+        compose.onNodeWithTag(AssistantTags.SEND).assertIsDisplayed()
         ask("q")
         compose.onNodeWithText("Close").performClick()
         compose.waitForIdle()
