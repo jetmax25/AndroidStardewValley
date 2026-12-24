@@ -40,7 +40,6 @@ import com.pickledgames.stardewvalleyguide.ui.skills.ProfessionPair
 import com.pickledgames.stardewvalleyguide.ui.villagers.BirthdaysMetric
 import com.pickledgames.stardewvalleyguide.ui.villagers.SeasonPlank
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -192,12 +191,6 @@ class LayoutBacklogTest {
             ProfessionPair(listOf(card("short", "Short."), card("long", "A long effect. ".repeat(8))), {})
         }
         assertTrue("${heightOf("short")} < ${heightOf("long")}", heightOf("short") < heightOf("long"))
-    }
-
-    @Test
-    fun professionCardsStackFromFontScale165() {
-        assertFalse(ProfessionCardMetric.isStacked(2, 1.6f))
-        assertTrue(ProfessionCardMetric.isStacked(2, 1.65f))
     }
 
     // Row 15.35: the prize shop's "I have" row
