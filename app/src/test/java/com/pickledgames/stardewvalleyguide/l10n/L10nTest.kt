@@ -78,6 +78,8 @@ class L10nTest {
     @Test
     fun trnWithArgumentsChoosesByTheCount() {
         assertEquals("1 Tier", trn(1, "%lld animal", "%lld animals", 1))
+        // The count picks the form even where the argument drawn is another number.
+        assertEquals("5 Tier", trn(1, "%lld animal", "%lld animals", 5))
         assertEquals("1 chore left today", run {
             L10n.use("en", null)
             trn(1, "1 chore left today", "%lld chores left today")
