@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ads-iap | ASV-605 (`ads/AdHost.kt`, `ui/shell/ShellServices.kt`), ASV-602 (`openPro()`), ASV-603, ASV-604 (`LaunchCounter`) |
+| done (#409) | ads-iap | ASV-605 (`ads/AdHost.kt`, `ui/shell/ShellServices.kt`), ASV-602 (`openPro()`), ASV-603, ASV-604 (`LaunchCounter`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/AdManager.swift`, `Ads/AdHostController.swift:87-105`, `Packages/AppShell/Sources/AppShell/DetailDwellTracker.swift`; tests `AdFrequencyPolicyTests`, `AdHostControllerTests`.
@@ -32,7 +32,7 @@ Carried from ASV-623's review (tests): `test/…/reminders/{LatestOnlyTest,Remin
 - [x] `InterstitialAdsTest` (seeded random): under 7 s never, 7 s attempts; Pro never; placements map; upsell cap 2; a check-off starts the quiet period. Fails if a free user's fourth launch never attempts an ad or a Pro user's does.
 - [x] `InterstitialAdsTest.recreatingTheActivityKeepsTheCapsAndTheQuietPeriod`. Fails if a rotation lets a fourth ad through.
 - [x] `DetailDwellTrackerTest` with a real `NavHost`: each pop rule above.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (the Mac is shared and loaded); CI runs it on the pull request.
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51505672222 passed on `7adac3e6`, the head merged as #409 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

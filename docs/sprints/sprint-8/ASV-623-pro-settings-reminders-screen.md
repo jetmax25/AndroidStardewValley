@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-622 (`ReminderRefresher`, `FarmDayHook`), ASV-621 (`ReminderPreferences`), ASV-600 (Pro entitlement `StateFlow<Boolean>`), ASV-602 (`ShellNavigator.openPro()`) |
+| done (#401) | ui | ASV-622 (`ReminderRefresher`, `FarmDayHook`), ASV-621 (`ReminderPreferences`), ASV-600 (Pro entitlement `StateFlow<Boolean>`), ASV-602 (`ShellNavigator.openPro()`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Reminders (notifications)
 **iOS reference (at `034ccf35`):** `Packages/MoreFeature/Sources/MoreFeature/ProSettingsView.swift` (whole file; the iCloud section is not ported), `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` (`setRemindersEnabled`, `reminderRows`, `makeProSettingsScreen`); tests `Packages/MoreFeature/Tests/MoreFeatureTests/ProSettingsViewTests.swift`, `Packages/AppShell/Tests/AppShellTests/RemindersWiringTests.swift` (permission and settings cases).
@@ -33,7 +33,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - [x] A test on API 32 (`@Config(sdk=…)` only if that Robolectric jar is added; otherwise the permission check is injected and tested both ways) shows no dialog is launched below 33.
 - [x] `ProSettingsRouteTest`: Explore → More → "Pro settings" makes `ShellNavigator.currentRoute()` `tab/Explore/proSettings`, and one other tab.
 - [x] Goldens committed.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51464877202 passed on `1b83c837`, the head merged as #401 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ads-iap | ASV-604 (`ui/shell/ShellServices.kt`), ASV-601 (`ProPurchases.refresh`), ASV-620 (`app/build.gradle`, `gradle/libs.versions.toml`), ASV-623 (`ui/more/MoreRoutes.kt`) |
+| done (#403) | ads-iap | ASV-604 (`ui/shell/ShellServices.kt`), ASV-601 (`ProPurchases.refresh`), ASV-620 (`app/build.gradle`, `gradle/libs.versions.toml`), ASV-623 (`ui/more/MoreRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/Ads/AdHostController.swift`, `Ads/PrivacyOptions.swift`; tests `StardewValleyGuideTests` `AdHostControllerTests`.
@@ -35,7 +35,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - [x] `AdHostTest` (fake `AdSdk`) ports: Pro does no ad work but Play is still asked once, and an unacknowledged purchase is acknowledged; entitlement check completes before any ad work; an owned entitlement never reaches consent; buying during consent stops the SDK; buying while the SDK starts loads no banner; consent runs once; a consent error still follows `canRequestAds`; no ad leaves no gap; content ends at the banner top; removing twice or with no banner is safe; a test purchase removes the banner and the next start skips ads. Split-view, UIKit inset and layout-pass cases are listed as not applicable. Fails if an ad is requested before consent or for a Pro user.
 - [x] `UmpPrivacyOptionsTest` and `MoreScreenTest`: the Privacy section shows only when required; a double tap presents once.
 - [x] `grep -rn 'MobileAds.initialize' app/src/main` finds only `StardewApp.initializeAds` and `AdSdk.kt`.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51494694034 passed on `93ae5186`, the head merged as #403 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | — |
+| done (#384) | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Auto Backup (build groundwork for Reminders (notifications) and Widgets (Glance))
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/ICloudSyncPreference.swift`, `SwiftData/StorageCoordinator.swift:150-163` (what iCloud carried: only the SwiftData store of farms and progress, never `UserDefaults`); `Packages/WidgetSupport/Sources/WidgetSupport/WidgetTimelineLogic.swift` (`WidgetKind`, the free/Pro split); `StardewValleyGuide/StardewGuideWidgets/StardewGuideWidgets.swift` (widget names, descriptions, sizes).
@@ -62,7 +62,7 @@ Auto Backup (include-only rules, so anything not listed, such as `ads_settings`,
 - [x] `NewAppSurfacesGateTest`: the main `bools.xml` value is `false`; every receiver this ticket adds has `android:enabled="@bool/new_app_surfaces_enabled"`; neither manifest names an exact-alarm permission.
 - [x] `./gradlew assembleRelease lintDebug` succeeds (release is left unsigned without `keystore.properties`).
 - [x] Manual, emulator (close-out, not blocking a JVM-only environment): `adb shell bmgr backupnow com.pickledgames.stardewvalleyguide.debug`, uninstall, reinstall: the farm and its ticks are back.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51403041006 passed on `34641812`, the head merged as #384 (ticked at the sprint close). It passed on its second attempt.
 
 ## Decisions taken by agents
 

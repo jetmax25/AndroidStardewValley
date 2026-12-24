@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-600, ASV-611, ASV-602 (`ShellNavigator.openPro()`; `ShellHubsTest.kt`, `ShellActivityTest.kt`) |
+| done (#400) | ui | ASV-600, ASV-611, ASV-602 (`ShellNavigator.openPro()`; `ShellHubsTest.kt`, `ShellActivityTest.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 
@@ -31,7 +31,7 @@
 - [x] `GoalPlannerScreenTest` ports the 4 cases of `GoalPlannerScreenTests.swift` (title; free player sees the lock naming Goal planner and Unlock Pro calls `onShowPaywall`; new goal offers deadline and Plan it; every part composes, controls act, rows ≥ 44 dp) and, over a real farm, `plannedParsnipBoxLeavesTheScreen`, which fails if the route, model or check-off is unwired.
 - [x] `GoalPlannerScreenTest.aPurchaseUnlocksTheOpenScreen`.
 - [x] Goldens committed: locked, not planned, planned with all section kinds (light only per the existing golden convention), and 200% font size.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run in full locally; CI runs it on the PR head and the PR body quotes the run.
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51467976757 passed on `59603238`, the head merged as #400 (ticked at the sprint close). It passed on its second attempt.
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | — |
+| done (#385) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -34,7 +34,7 @@ In `…/planner/`, over the ported `farmcalc/` (`HarvestPlanner`, `ProfitCalcula
 - [x] `ReplantTerminationTest` ports both cases (Fiber replant; every crop × replant option ends, ≤ `HarvestPlanner.MAX_REPLANTINGS`, sorted, unique).
 - [x] `SeasonPlanModelTest` ports all 12 `SeasonPlanViewModelTests` (including "Includes harvests after Summer: Corn until Fall 27.").
 - [x] `CropPlanCommitTest` ports `CropPlanCommitTests` (plantings returned by `PlantingsStore`; one per planting day; not a check-off; reaches Today's crops ready).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51384368702 passed on `e202d957`, the head merged as #385 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

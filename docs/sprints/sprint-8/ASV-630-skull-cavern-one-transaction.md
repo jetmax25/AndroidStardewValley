@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-603 (edits `caveguide/SkullCavernProgress.kt` and `farm/FarmStore.kt`) |
+| done (#391) | logic | ASV-603 (edits `caveguide/SkullCavernProgress.kt` and `farm/FarmStore.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Cave guide
 **iOS reference (at `034ccf35`):** `Packages/CaveGuideFeature/Sources/CaveGuideFeature/SkullCavernProgress.swift:47-91` (`luckToday`, `lastKit`, `clear`: synchronous on the main actor, so no reader sees a half write)

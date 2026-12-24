@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-603 (`farm/FarmWrite.kt`), ASV-622 (edits `ShellActivity.kt` first) |
+| done (#398) | logic | ASV-603 (`farm/FarmWrite.kt`), ASV-622 (edits `ShellActivity.kt` first) |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (the sound is stored, played now)
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/ShellHostViewController.swift` (`CheckSound`, `CheckSoundHook`); `StardewValleyGuide/StardewValleyGuide/Assets/Sounds/{Check,Uncheck}.m4a`; `AppDelegate.swift` (`updateLogins`); tests `ShellHostViewControllerTests.swift`.
@@ -28,7 +28,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - [x] `bothSoundFilesShip`: both raw resources open; the player requests no audio focus.
 - [x] `LaunchCounterTest`: one increment per process, existing value kept.
 - [x] A `ShellActivity` test: ticking a box in the running shell reaches the player.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51456941255 passed on `9a9e0bb3`, the head merged as #398 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

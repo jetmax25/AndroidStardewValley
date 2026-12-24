@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ads-iap | ASV-605 (`activities/MainActivity.kt`), ASV-601 (`dagger/AppModule.kt`) |
+| done (#408) | ads-iap | ASV-605 (`activities/MainActivity.kt`), ASV-601 (`dagger/AppModule.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/AdManager.swift` (`attemptAd`, `deactivateForAdFree`).
@@ -25,7 +25,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 - [x] `AdsManagerProTest.anAdThatLoadsAfterProTurnsOnIsNotShown`. Fails if a new owner sees the pending interstitial.
 - [x] `grep -r 'AdsService\|ads_settings' app/src/main app/src/debug` finds nothing.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51500071437 passed on `f5c7039e`, the head merged as #408 (ticked at the sprint close).
 
 ## Decisions taken by agents
 

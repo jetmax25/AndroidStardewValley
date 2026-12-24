@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-620 (provider XML, intent filter), ASV-624 (snapshot, store, `WidgetTimelineLogic`, `WidgetDeepLink`; `WidgetReceivers.kt`), ASV-622 and ASV-604 (`ShellActivity.kt`, edited there first), ASV-602 (`openPro()`) |
+| done (#404) | ui | ASV-620 (provider XML, intent filter), ASV-624 (snapshot, store, `WidgetTimelineLogic`, `WidgetDeepLink`; `WidgetReceivers.kt`), ASV-622 and ASV-604 (`ShellActivity.kt`, edited there first), ASV-602 (`openPro()`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Widgets (Glance)
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewGuideWidgets/SnapshotEntryView.swift` (whole), `StardewGuideWidgets.swift` (whole), `StardewValleyGuide/StardewValleyGuide/SceneDelegate.swift:40-100` (cold and warm launch), `Packages/AppShell/Sources/AppShell/AppShellRoute.swift`; tests `Packages/AppShell/Tests/AppShellTests/WidgetSnapshotWiringTests.swift` (routing cases).
@@ -39,7 +39,7 @@ Debug `ShellActivity`: read `intent.data` through `WidgetDeepLink.parse` in `onC
 - [x] `ShellDeepLinksTest` ports `todayAndPerfectionRoutesLandOnTheirScreens` (from a pushed screen: Today at its root; Perfection over the Checklists hub) and `aStardewguideLinkGoesToTheRouter` (paywall → the Pro route on Explore).
 - [x] `ShellActivityDeepLinkTest`: a cold start with `stardewguide://perfection` lands on Perfection; `onNewIntent` with `stardewguide://today` returns to Today; a recreation does not replay the link; a `stardewguide` view intent with the package set resolves to `ShellActivity`.
 - [x] Goldens: each widget state rendered through `GlanceRemoteViews` → `RemoteViews.apply` under Robolectric, light (Birthdays with a name, Locator, Perfection 42%, placeholder, needs-app). If this cannot render the same on Mac and Linux CI, record why, drop the goldens and keep the semantics tests; the exit demo then holds the screenshots.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run in full locally (the Mac is shared and loaded); CI runs it.
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51484936385 passed on `7ac5ff9d`, the head merged as #404 (ticked at the sprint close).
 
 ## Decisions taken by agents
 
@@ -94,4 +94,4 @@ Close-out fixes from the reviews (each changed or new test seen failing with its
 - The free Birthdays content test now runs with no live entitlement; broken: the live flag gating every kind.
 - `aPurchase_redrawsARunningWidget`: a purchase redraws a running widget; broken: `isPro.value` in place of `isPro.collectAsState()`.
 - `WidgetSizeTest` uses the longest note ("Summer 28, Year 999" at "12:00 AM"): all four rows stay whole up to font scale 1.15, so no size changed. Broken: a 160 dp minimum (the large-font case fails).
-- The two running-session tests wait past empty first frames (`firstFrame`). Glance 1.2.0 `runSession` can read the recomposer as idle before `setContent` when its coroutines run on several threads (the tests collect on `Dispatchers.Default`); `SessionWorker` runs them in order on `Dispatchers.Main`, so a placed widget does not publish the empty root.
+- The two running-session tests wait past empty first frames (`firstFrame`). Glance 1.2.0 `runSession` can read the recomposer as idle before `setContent` when its coroutines run on several threads (the tests collect on `Dispatchers.Default`); `SessionWorker` runs them in order on `Dispatchers.Main`, so a placed widget does not publish the empty root. (A later review of #407 disputes this explanation: BACKLOG 18.2.5.)
