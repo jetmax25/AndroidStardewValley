@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.today.TodayFestival
 import com.pickledgames.stardewvalleyguide.today.TodayItemRef
 import java.io.File
@@ -28,8 +29,9 @@ import org.json.JSONObject
  * From API 31 the alarm is inexact (no exact-alarm permission is asked for). Below it, where exact alarms need no
  * permission, it is exact: an inexact one may be hours late there.
  *
- * The plan is `noBackupFilesDir/reminders/plan.json`: the delivery as local `yyyy-MM-ddTHH:mm`, whether it means the
- * second of a repeated time, and each request's [ReminderFacts], never rendered text (the words are written at
+ * The delivery is due at the first occurrence of a repeated time; a time the clocks skip moves forward by the gap.
+ *
+ * The plan is `noBackupFilesDir/reminders/plan.json`: the delivery as local `yyyy-MM-ddTHH:mm` and each request's [ReminderFacts], never rendered text (the words are written at
  * delivery, [ReminderStrings.render]).
  *
  * Every method is serialized across instances: the receivers and the refresh run on different threads.
@@ -52,7 +54,7 @@ class ReminderScheduler(
         drop()
         if (plan.isEmpty()) return@synchronized
         createChannel(context)
-        val stored = StoredPlan(delivery, meansSecond(delivery), plan)
+        val stored = StoredPlan(delivery, plan)
         write(stored)
         arm(stored)
     }
@@ -75,6 +77,29 @@ class ReminderScheduler(
         if (!isStale(stored, asOf)) post(stored.plan)
     }
 
+    /**
+     * [deliver] then [replace] with the next delivery of [minutesAfterMidnight], as one step over one reading of the
+     * clock taken inside it: an alarm that fired before the step has posted and the delivery is computed after it; one
+     * that fires during the step waits and finds the new plan. Either way nothing is posted twice.
+     */
+    fun deliverThenReplace(
+            post: (List<ReminderRequest>) -> Unit,
+            plan: List<ReminderRequest>,
+            minutesAfterMidnight: Int,
+    ) = synchronized(LOCK) {
+        val time = now()
+        deliver(time, post)
+        betweenDeliverAndReplace()
+        replace(plan, ReminderPlanner.deliveryTime(time, zone(), minutesAfterMidnight))
+    }
+
+    /** Cancels the pending alarm and deletes the stored plan; a due one is not posted. */
+    fun clear() = synchronized(LOCK) { drop() }
+
+    /** Test seam: runs inside [deliverThenReplace]'s step, between its two halves. */
+    @VisibleForTesting
+    internal var betweenDeliverAndReplace: () -> Unit = {}
+
     private fun drop() {
         alarms.cancel(alarmIntent())
         planFile.delete()
@@ -91,24 +116,8 @@ class ReminderScheduler(
         }
     }
 
-    /**
-     * Whether [delivery], set now, means the second of the two times it names: the clocks are repeating it and the first
-     * has gone by.
-     */
-    private fun meansSecond(delivery: LocalDateTime): Boolean {
-        val zoned = delivery.atZone(zone())
-        val time = now()
-        return !zoned.toInstant().isAfter(time) && zoned.withLaterOffsetAtOverlap().toInstant().isAfter(time)
-    }
-
-    /**
-     * The instant [stored] is due in the current zone. A repeated time is its first occurrence unless the plan means the
-     * second; a time the clocks skip moves forward by the gap (`atZone`).
-     */
-    private fun dueAt(stored: StoredPlan): Instant {
-        val zoned = stored.delivery.atZone(zone())
-        return (if (stored.second) zoned.withLaterOffsetAtOverlap() else zoned).toInstant()
-    }
+    /** The instant [stored] is due in the current zone (`atZone`: the first of a repeated time, a skipped one later). */
+    private fun dueAt(stored: StoredPlan): Instant = stored.delivery.atZone(zone()).toInstant()
 
     private fun isStale(stored: StoredPlan, at: Instant) = Duration.between(dueAt(stored), at) > STALE_AFTER
 
@@ -119,12 +128,11 @@ class ReminderScheduler(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    private class StoredPlan(val delivery: LocalDateTime, val second: Boolean, val plan: List<ReminderRequest>)
+    private class StoredPlan(val delivery: LocalDateTime, val plan: List<ReminderRequest>)
 
     private fun write(stored: StoredPlan) {
         val json = JSONObject()
                 .put(DELIVERY, DELIVERY_FORMAT.format(stored.delivery))
-                .put(SECOND, stored.second)
                 .put(REQUESTS, JSONArray(stored.plan.map { encode(it.facts) }))
         planFile.parentFile?.mkdirs()
         val temporary = File(planFile.path + ".tmp")
@@ -140,7 +148,6 @@ class ReminderScheduler(
             val requests = json.getJSONArray(REQUESTS)
             StoredPlan(
                     LocalDateTime.parse(json.getString(DELIVERY), DELIVERY_FORMAT),
-                    json.optBoolean(SECOND),
                     (0 until requests.length()).map { ReminderRequest(decode(requests.getJSONObject(it))) },
             )
         } catch (e: Exception) {
@@ -196,7 +203,6 @@ class ReminderScheduler(
 
         private const val TAG = "ReminderScheduler"
         private const val DELIVERY = "delivery"
-        private const val SECOND = "secondOccurrence"
         private const val REQUESTS = "requests"
         private const val CATEGORY = "category"
         private val DELIVERY_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")

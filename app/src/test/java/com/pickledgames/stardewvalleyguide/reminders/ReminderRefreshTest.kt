@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.reminders
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
 import android.content.Context
@@ -18,7 +19,11 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
+import com.pickledgames.stardewvalleyguide.today.TodayDay
+import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoRepeat
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
@@ -75,16 +80,19 @@ class ReminderRefreshTest {
     private val posted = mutableListOf<List<ReminderRequest>>()
     private val refresher by lazy { newRefresher() }
 
-    private fun newRefresher() = ReminderRefresher(
+    private fun newRefresher(
+            guideData: GuideData = GuideDataTestFiles.guideData(),
+            coop: CoopPlayers? = null,
+            loadDay: suspend (FarmStore, GuideData, FarmDate, String) -> TodayDay = ::loadTodayDay,
+    ) = ReminderRefresher(
             store = store,
-            guideData = GuideDataTestFiles.guideData(),
-            coop = null,
+            guideData = guideData,
+            coop = coop,
+            loadDay = loadDay,
             preferences = preferences,
             isPro = { pro },
             scheduler = ReminderScheduler(context, { now }, { newYork }),
             post = { posted += it },
-            now = { now },
-            zone = { newYork },
     )
 
     @Before
@@ -335,10 +343,82 @@ class ReminderRefreshTest {
         ReminderPreferences.create(context).save(ReminderSettings(isEnabled = true))
         setFarm(Season.SPRING, 4)
 
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        // An earlier plan, due and not yet posted: the created refresher posts it through the alarm receiver's `post`.
+        ReminderScheduler(context).replace(
+                listOf(ReminderRequest(ReminderFacts.TravelingCart(0))), LocalDateTime.now().minusMinutes(1))
+
         runBlocking { ReminderRefresher.create(context, store).refresh() }
 
+        assertEquals(1, shadowOf(context.getSystemService(NotificationManager::class.java)).size())
         assertEquals(1, alarms().size)
         assertTrue(takePlan().any { it.category == ReminderCategory.TRAVELING_CART })
+    }
+
+    /** The farm's content packs reach the reminders: the fixture pack's villager has a birthday on Summer 9. */
+    @Test
+    fun theFarmsContentPacksApply() {
+        turnOn()
+        setFarm(Season.SUMMER, 8)
+        runBlocking {
+            store.updateContext(farmId, FarmContext(day = 8, season = Season.SUMMER, year = 1, enabledPacks = listOf("test")))
+        }
+        val withPacks = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), includeFixturePacks = true)
+
+        runBlocking { newRefresher(guideData = withPacks).refresh() }
+
+        val body = takePlan().of(ReminderCategory.BIRTHDAYS)?.body
+        assertTrue("$body", "Pack Fixture's birthday" in body.orEmpty())
+    }
+
+    @Test
+    fun theViewedPlayersDayIsRead() = runBlocking {
+        turnOn()
+        setFarm(Season.FALL, 12)
+        val coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope())
+        val farmhand = coop.addPlayer(farmId, "Robin")
+        coop.setViewedPlayer(farmId, farmhand.id)
+        val read = mutableListOf<String>()
+
+        newRefresher(coop = coop, loadDay = { farms, data, date, player ->
+            read += player
+            loadTodayDay(farms, data, date, player)
+        }).refresh()
+
+        assertEquals(listOf(farmhand.id), read)
+    }
+
+    /** New York's clocks skip 02:00–03:00 on 2027-03-14, so a 02:30 reminder is due at 03:30. */
+    @Test
+    fun aRefreshAfterASpringClockChangeKeepsTodaysReminder() {
+        turnOn(minutes = 150)
+        setFarm(Season.FALL, 12)
+        now = Instant.parse("2027-03-14T06:00:00Z") // 01:00
+        refresh()
+        now = Instant.parse("2027-03-14T07:10:00Z") // 03:10
+
+        refresh()
+
+        assertEquals(Instant.parse("2027-03-14T07:30:00Z"), alarmAt())
+        assertTrue(posted.isEmpty())
+    }
+
+    /** New York's clocks repeat 01:00–02:00 on 2026-11-01: a 01:30 reminder posts once. */
+    @Test
+    fun aReminderPostedInTheRepeatedHourIsNotScheduledAgain() {
+        turnOn(minutes = 90)
+        setFarm(Season.FALL, 12)
+        now = Instant.parse("2026-11-01T04:00:00Z") // 00:00
+        refresh()
+        now = Instant.parse("2026-11-01T05:30:00Z") // 01:30, the first
+        ReminderScheduler(context, { now }, { newYork }).deliver { posted += it }
+        assertEquals(1, posted.size)
+        now = Instant.parse("2026-11-01T06:10:00Z") // 01:10, the second time
+
+        refresh()
+
+        assertEquals(Instant.parse("2026-11-02T06:30:00Z"), alarmAt())
+        assertEquals(1, posted.size)
     }
 
     /** The created refresher has its own co-op service and still follows a switch made through another. */
