@@ -1,0 +1,15 @@
+# literal<TAB>reason. A reason starting "id:" names a matched or internal literal: the source test accepts it,
+# and a sweep does not treat it as allowed text.
+Gold ore in the Mines first appears on floors 81-89 (you reach the lava section after floor 80). The best floors to farm gold ore are 101-109, where it spawns in abundance. Use the elevator every 5 floors to reach depth quickly. For iridium, Skull Cavern (unlocked with the Skull Key from floor 120) is the main endgame source, though gold ore can still appear there.	mining answer: iOS leaves it English (GuideKnowledgeFacts.swift:14-37)
+Copper ore is most common in the Mines on floors 1-39. Floors 31-39 have copper ore and geodes in abundance.	mining answer: iOS leaves it English (GuideKnowledgeFacts.swift:14-37)
+Iron ore appears in the Mines from floor 41 onward. Good iron farming floors include 41-49 and 71-79.	mining answer: iOS leaves it English (GuideKnowledgeFacts.swift:14-37)
+Iridium ore is primarily found in the Skull Cavern in the Desert (unlock with the Skull Key from Mines floor 120). Iridium node chance increases steadily as you descend, especially from floor 10 to 100.	mining answer: iOS leaves it English (GuideKnowledgeFacts.swift:14-37)
+skull cavern	id: matched in a question, never drawn
+gold ore	id: search term and corpus phrase, never drawn
+gold ore in abundance	id: corpus phrase, never drawn
+golden scroll	id: corpus phrase, never drawn
+golden light	id: corpus phrase, never drawn
+gold quality	id: corpus phrase, never drawn
+gold star	id: corpus phrase, never drawn
+legendary fish	id: corpus phrase, never drawn
+loved gift	id: corpus phrase, never drawn

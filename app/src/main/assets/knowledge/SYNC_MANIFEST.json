@@ -1,0 +1,13 @@
+{
+  "iosCommit": "034ccf355785dc53e3db5ba3481b3dd7e5b65d1c",
+  "excludedSources": [
+    "walkthroughs/htonyn_achievement_guide.md",
+    "walkthroughs/steam_achievement_guide.md",
+    "walkthroughs/steam_first_year_spring.md"
+  ],
+  "files": {
+    "entity_routes.json": "af6ad5538f4ced131ae590454e01ab0b7ee487dc8a888215739d70341b85bf2e",
+    "knowledge_chunks.json": "8a4f391b21c153ac96f133b5fc2b70c785ba601194a29f10d491530f7c141aae",
+    "manifest.json": "7dda9f8a53403540e41b6b08eb5ed3e6062c98bfcecad4e22e09d99700c5ebd7"
+  }
+}
