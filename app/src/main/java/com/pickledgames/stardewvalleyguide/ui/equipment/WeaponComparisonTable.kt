@@ -23,13 +23,14 @@ import com.pickledgames.stardewvalleyguide.equipment.CompareCell
 import com.pickledgames.stardewvalleyguide.equipment.CompareStatLine
 import com.pickledgames.stardewvalleyguide.equipment.CompareWeaponsModel
 import com.pickledgames.stardewvalleyguide.equipment.WeaponComparison
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 
-/** The comparison table's test tags and spoken words (iOS accessibility identifiers; English until S9, D9). */
+/** The comparison table's test tags and spoken words (iOS accessibility identifiers; only the spoken word is translated). */
 object WeaponComparisonTableTags {
     /** The table card. */
     const val TABLE: String = "equipment.compare.table"
@@ -38,7 +39,7 @@ object WeaponComparisonTableTags {
     fun cell(stat: WeaponComparison.Stat, weaponId: String): String = "equipment.compare.${stat.key}.$weaponId"
 
     /** What a best cell's state reads (iOS `accessibilityValue` "best"). */
-    const val BEST_VALUE: String = "best"
+    val BEST_VALUE: String get() = tr("best")
 
     /**
      * A cell's one TalkBack label, as iOS `WeaponComparisonCell.label`: "Galaxy Sword, Damage 60–80, best" ("Rusty

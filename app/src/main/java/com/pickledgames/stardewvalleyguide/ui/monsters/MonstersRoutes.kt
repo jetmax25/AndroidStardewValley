@@ -18,6 +18,7 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.caveguide.CaveGuideRoutes
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
@@ -101,25 +102,25 @@ fun NavGraphBuilder.monstersDestinations(tab: ShellTab, deps: ChecklistsDependen
     }
 }
 
-/** The words the Monsters screens say beyond their models'. English only until the languages ticket (S9, D9). */
+/** The words the Monsters screens say beyond their models', read through the catalog. */
 object MonstersStrings {
     /** The hub row's title and the root's bar title (iOS `MonstersFeatureFactory.title`). */
-    val TITLE: String get() = ChecklistsHubRoute.Monsters.title
+    val TITLE: String get() = tr("Monsters")
 
     /** The Set kills dialog's field label (iOS "Kills"). */
-    const val KILLS: String = "Kills"
+    val KILLS: String get() = tr("Kills")
 
     /** The Set kills dialog's confirm button (iOS "Set"). */
-    const val SET: String = "Set"
+    val SET: String get() = tr("Set")
 
     /** The Set kills dialog's cancel button (iOS "Cancel"). */
-    const val CANCEL: String = "Cancel"
+    val CANCEL: String get() = tr("Cancel")
 
     /** The item reward's lead-in before its chip (iOS "Reward:"). */
-    const val REWARD: String = "Reward:"
+    val REWARD: String get() = tr("Reward:")
 
     /** The row drawn under the root's bar when the Monsters tables failed to load (Android only; ASV-537, 13.4.3). */
-    const val LOAD_FAILED: String = "Monsters could not be loaded."
+    val LOAD_FAILED: String get() = tr("Monsters could not be loaded.")
 }
 
 /**

@@ -3,23 +3,24 @@ package com.pickledgames.stardewvalleyguide.feedback
 import android.net.Uri
 import android.os.Build
 import com.pickledgames.stardewvalleyguide.BuildConfig
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
  * What the player is writing to us about. Drives the subject line and the body's prompt.
  *
- * English only for now (as [com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings]):
- * the languages ticket (S9, D9) moves the words to string resources with the iOS translations.
+ * The prompt is translated; the subject and the diagnostics lines stay English, as iOS sends them (ASV-665).
  *
  * iOS source (`034ccf35`): `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift` (`FeedbackKind`).
  */
 enum class FeedbackKind(val subject: String, val prompt: String) {
     GENERAL(
         subject = "Stardew Guide Feedback",
-        prompt = "Tell us what's on your mind — bugs, ideas, or questions:",
+        prompt = L("Tell us what's on your mind — bugs, ideas, or questions:"),
     ),
     DATA_ISSUE(
         subject = "Stardew Guide: Missing/Incorrect Info",
-        prompt = "Which screen or item is missing or incorrect, and what should it say?",
+        prompt = L("Which screen or item is missing or incorrect, and what should it say?"),
     ),
 }
 
@@ -62,10 +63,10 @@ class FeedbackMessage(
     val subject: String = reportedItem?.let { INCORRECT_INFO_SUBJECT_PREFIX + it } ?: kind.subject
 
     val body: String = (reportedItem?.let { "$REPORTED_ITEM_LINE_PREFIX$it\n\n" } ?: "") +
-        "${kind.prompt}\n\n\n\n" +
+        "${tr(kind.prompt)}\n\n\n\n" +
         "----\n" +
-        "App Version: ${diagnostics.appVersion}\n" +
-        "Android Version: ${diagnostics.osVersion}\n" +
+        "App Version: ${diagnostics.appVersion}" + "\n" +
+        "Android Version: ${diagnostics.osVersion}" + "\n" +
         "Device: ${diagnostics.deviceModel}"
 
     /** The diagnostics block from the body, without the free-text prompt. iOS: `diagnosticsSummary`. */

@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -215,13 +217,13 @@ object PerfectionListModels {
     internal val toggleLock = Mutex()
 
     /** A computed stardrop's badge (as Achievements' computed rows say it). */
-    const val COMPUTED_BADGE: String = "Computed"
+    val COMPUTED_BADGE: String get() = tr("Computed")
 
     /** A computed stardrop's trailing word: it is done, with no box. */
-    const val DONE_TEXT: String = "Done"
+    val DONE_TEXT: String get() = trc("PerfectionFeature", "Done")
 
-    const val ISLAND_TEXT: String = "Ginger Island"
-    const val ANY_FLAVOR_TEXT: String = "Any flavour"
+    val ISLAND_TEXT: String get() = tr("Ginger Island")
+    val ANY_FLAVOR_TEXT: String get() = tr("Any flavour")
 
     /** iOS `stardropRows`, in-game order. */
     fun stardropRows(data: PerfectionListData, snapshot: PerfectionListSnapshot): List<StardropTrackerRow> {
@@ -336,12 +338,12 @@ class StardropsListModel(
         /** The saved list id. Persisted: never change it (iOS R24). */
         const val LIST_ID: String = "perfection.stardrops"
 
-        const val PLACEHOLDER: String = "Search stardrops"
+        val PLACEHOLDER: String get() = tr("Search stardrops")
 
-        const val SCREEN_TITLE: String = "Stardrops"
+        val SCREEN_TITLE: String get() = tr("Stardrops")
 
         /** The progress plank: "Stardrops, 3 of 7". */
-        const val PROGRESS_TITLE: String = "Stardrops"
+        val PROGRESS_TITLE: String get() = tr("Stardrops")
     }
 }
 
@@ -398,11 +400,11 @@ class ShippingListModel(
         /** The saved list id. Persisted: never change it (iOS R24). */
         const val LIST_ID: String = "perfection.shipping"
 
-        const val PLACEHOLDER: String = "Search shipped items"
+        val PLACEHOLDER: String get() = tr("Search shipped items")
 
-        const val SCREEN_TITLE: String = "Shipping Collection"
+        val SCREEN_TITLE: String get() = tr("Shipping Collection")
 
         /** The progress plank: "Shipped, 3 of 154". */
-        const val PROGRESS_TITLE: String = "Shipped"
+        val PROGRESS_TITLE: String get() = trc("PerfectionFeature", "Shipped")
     }
 }

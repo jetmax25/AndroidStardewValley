@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.skills
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -105,15 +106,15 @@ class MasteryListModel(
         /** The saved list id. Persisted: never change it (iOS R17). */
         const val LIST_ID: String = "skills.mastery"
 
-        const val PLACEHOLDER: String = "Search mastery perks"
+        val PLACEHOLDER: String get() = tr("Search mastery perks")
 
-        const val SCREEN_TITLE: String = "Mastery"
+        val SCREEN_TITLE: String get() = tr("Mastery")
 
         /** The progress plank: "Claimed, 1 of 5". */
-        const val PROGRESS_TITLE: String = "Claimed"
+        val PROGRESS_TITLE: String get() = tr("Claimed")
 
         /** " Gives the Iridium Scythe." after the effect. */
-        fun givesTool(toolName: String): String = "Gives the $toolName."
+        fun givesTool(toolName: String): String = tr("Gives the %@.", toolName)
 
         /**
          * Whether the Mastery Cave is open: every skill at `SkillRules.masteryRequiredSkillLevel` (10 without the

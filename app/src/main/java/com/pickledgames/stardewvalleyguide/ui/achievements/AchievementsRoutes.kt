@@ -19,6 +19,7 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.achievements.AchievementsSource
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
@@ -74,10 +75,10 @@ object AchievementsRoutes {
 
 /** The Achievements list's bar title, equal to the hub row's title (iOS `AchievementsFeatureFactory.title`). */
 object AchievementsScreenStrings {
-    const val TITLE: String = "Achievements"
+    val TITLE: String get() = tr("Achievements")
 
     /** The row drawn under the list's bar when the Achievements table failed to load (Android only; ASV-537). */
-    const val LOAD_FAILED: String = "Achievements could not be loaded."
+    val LOAD_FAILED: String get() = tr("Achievements could not be loaded.")
 }
 
 /** The Achievements list's test tags. */

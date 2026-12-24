@@ -1,9 +1,11 @@
 package com.pickledgames.stardewvalleyguide.equipment
 
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlin.math.roundToLong
 
 // ASV-314: iOS `WeaponComparison.swift` (`Packages/EquipmentFeature/Sources/EquipmentFeature/WeaponComparison.swift:8-86`
-// at `034ccf35`). English constants for now: S9 moves the words to string resources (decision D9).
+// at `034ccf35`). The words are read through the catalog (ASV-665).
 
 /**
  * The weapon comparison's arithmetic (gate G3): which weapons hold the best value of a stat, and what each cell says.
@@ -16,14 +18,17 @@ object WeaponComparison {
         /** The stable English name a comparison cell's test tag is built from: never localized (iOS SVG-538, R51). */
         val key: String,
         /** The row's label. */
-        val title: String,
+        private val titleKey: String,
     ) {
-        DAMAGE("Damage", "Damage"),
-        SPEED("Speed", "Speed"),
-        CRIT_CHANCE("Crit. chance", "Crit. chance"),
-        CRIT_POWER("Crit. power", "Crit. power"),
-        DEFENSE("Defense", "Defense"),
-        PRECISION("Precision", "Precision"),
+        DAMAGE("Damage", L("Damage")),
+        SPEED("Speed", L("Speed")),
+        CRIT_CHANCE("Crit. chance", L("Crit. chance")),
+        CRIT_POWER("Crit. power", L("Crit. power")),
+        DEFENSE("Defense", L("Defense")),
+        PRECISION("Precision", L("Precision")),
+        ;
+
+        val title: String get() = tr(titleKey)
     }
 
     /** What a cell with no value says. */

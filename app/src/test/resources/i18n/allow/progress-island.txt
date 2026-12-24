@@ -1,0 +1,2 @@
+# Sweep-only: named by the equipment sweeps, which draw the island badge.
+Ginger Island	iOS leaves the equipment badge English (EquipmentRows.swift:91)
