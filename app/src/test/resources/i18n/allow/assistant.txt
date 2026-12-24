@@ -13,3 +13,6 @@ gold quality	id: corpus phrase, never drawn
 gold star	id: corpus phrase, never drawn
 legendary fish	id: corpus phrase, never drawn
 loved gift	id: corpus phrase, never drawn
+Item	id: destination nav arg key, never drawn
+Villager	id: destination nav arg key, never drawn
+${} ${}, Year ${}	the farm date in the today answer: iOS leaves it English (AssistantTodayContext.swift:87)
