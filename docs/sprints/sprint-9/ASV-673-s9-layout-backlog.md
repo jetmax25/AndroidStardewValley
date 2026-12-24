@@ -70,4 +70,30 @@ Not taken: 11.2.3 (U+2212 is a fallback glyph, as on iOS), 11.6.4 (iOS has both 
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Tests: `LB` = `ui/design/LayoutBacklogTest.kt`. Each was seen to fail with its fix removed.
+
+| Row / point | Result | Evidence |
+|---|---|---|
+| 10.5.2 | Done | `VillagerDetailScreenTest` (`atTheAccessibilityTextSizesScheduleAndEventsStack`, `atLargeTextNoGiftPillStandsAlone`); `LB` (arrows, pill lines); goldens `villager_detail_*`, `heart_events_*` |
+| 11.2.4 | Done | `MonsterListScreenTest.aGapSeparatesTheSections` |
+| 11.3.2 | Done | `LB.professionCardsAreEachAsTallAsTheirOwnWords`, `SkillsScreenTest.theCardsStack_atFourOrAtLargeText` (existing test, threshold 1.3 → 1.65); goldens `skill_page_*` |
+| 11.4.2 | Done | golden `equipment_page_weapon_light` |
+| 11.6.3 | Done | goldens `perfection_*` |
+| 11.7.1 | Done | `LB.aLongNameInTheDetailHeaderIsNeverBrokenInsideAWord` |
+| 11.8.3 | ROW_1183 |
+| 11.8.6 | Done | `MuseumDetailScreenTest.theBarIs44DpHigh_andItsTitleOneLine`, `BundleScreenTest.aLongBarTitleIsOneLine`; golden `museum_detail_lost_book_light` |
+| 13.5.6 | Done | `LB.withTheNameAbove_…`; goldens `crop_page_*`, `fruit_tree_page_light` |
+| 14.1.12 | Done | `SaveImportPreviewTest`, `SaveImportModelTest`, `SaveimportL10nTest.noTranslationSaysIPhone` |
+| 15.15 | Done | goldens `calendar_root_*` |
+| 15.35 | Done | `LB` (half of the spare width at font scale 2; right-to-left order) |
+| 16.1.5 | Done | `LB.aShortPillIsAtLeast44DpWide`; pill-row goldens of the lists (a short pill such as "All" is 1 px wider) |
+| A | ROW_A |
+| B | Done | `LB` (button, plank, row title, katakana, Japanese phrases); goldens `l10n_paywall_ja`, `l10n_save_import_preview_ja` |
+| C | Holds at font scale 1.0, no code change | `LB.theLocatorNoteFitsItsTwoLinesInEveryLanguage` (250 dp; at scale 1.15 pt-BR, fr and ja need a third line) |
+| D | Done | `ListScrollRestoreTest.readyBeforeTheListIsMeasured_findsTheRowInItsColumns` |
+| E | Done | `PerfectionScreenTest.onAWideWindowTheOtherChecklistsStandInColumns` |
+| F | Done, test-only | `ShellL10nSweepTest.noMarkerShowsWhileAPageLoads`; no break test (the change is the test itself) |
+| G | Done | `L10nTest.aBrokenCatalogIsEnglish_andNothingIsThrown` |
+| H | Done | `ListScrollRestoreTest.aShorterItem_keepsItsShareAboveTheTopEdge` |
+
+Commands (local): touched test classes and every `ui.*`, `l10n.*`, `widgets.*` package, `verifyRoborazziDebug` on the screenshot classes, `assembleDebug lintDebug` (BUILD SUCCESSFUL) and the five Python checks (exit 0). Full validate runs in CI only.

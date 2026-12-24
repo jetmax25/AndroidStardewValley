@@ -20,9 +20,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** A forage row (iOS `TodayViewModel.ForageRow`). [isDone] is the item's Community Center record; null draws no box. */
 data class TodayForageRow(val id: String, val name: String, val isDone: Boolean? = null)
@@ -59,6 +62,11 @@ class TodayDependencies(
                 { farm, ids -> ids.associateWith { forageCheckOff(farm, it) } },
         /** A to-do's box: the Notes & To-dos screen's write. */
         val toggleTodo: suspend (String) -> Unit,
+        /**
+         * Whether to-do [id] is stored as done now. Today draws only open to-dos, so a tap on one done elsewhere since
+         * (ASV-671) writes nothing.
+         */
+        val isTodoDone: suspend (String) -> Boolean = { false },
         /** A "Goal: today" item's box (goal kind raw value, requirement id): the write to the item's own tracker. */
         val toggleGoalItem: suspend (goalKind: String, id: String) -> Unit,
         val openVillager: (String) -> Unit,
@@ -81,6 +89,11 @@ class TodayDependencies(
         val viewedPlayer: Flow<String> = flowOf(ProgressScope.HOST),
         /** Whether the user has Pro (ASV-600): a change re-reads the day, so a purchase shows "Goal: today" at once. */
         val isPro: Flow<Boolean> = flowOf(false),
+        /**
+         * One element after each stored write that is not a [farm] change (ASV-671: a detail page beside Today writes
+         * while Today stays resumed): each reads the day again, keeping what is shown until the new read lands.
+         */
+        val changes: Flow<Unit> = emptyFlow(),
 )
 
 /** Everything the Today screen shows, as text and counts. */
@@ -168,6 +181,8 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
     private var dayGeneration = 0
 
     private var advancing = false
+    /** One box tap at a time: each reads what is stored, then writes only if that is not what was asked. */
+    private val boxTaps = Mutex()
     private val actionJobs = LinkedHashSet<Job>()
 
     init {
@@ -224,6 +239,17 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         reload()
     }
 
+    /**
+     * Reads the day again on every [TodayDependencies.changes] element, until cancelled: the screen follows only while it
+     * is shown, and its resume reload covers what was written while it was not. A failing watch costs the live update
+     * only.
+     */
+    suspend fun followChanges() {
+        dependencies.changes
+                .catch { e -> if (e is CancellationException) throw e }
+                .collect { reload() }
+    }
+
     /** Waits until every load and action in flight has finished (tests, and the screen's first paint). */
     suspend fun waitForLoad() {
         while (true) {
@@ -261,14 +287,25 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
 
     fun toggleForageExpanded() = setForageExpanded(!mutableState.value.isForageExpanded)
 
-    /** A forage row's box: the host's write, then the rows are read again, so the box shows what was stored. */
+    /**
+     * A forage row's box: sets the opposite of what the row shows (ASV-671: never a blind flip, so a box that has not
+     * caught up with a write made elsewhere cannot undo it), then the rows are read again.
+     */
     fun toggleForage(id: String) {
         val farm = farm ?: return
-        writeThenReload { dependencies.forageCheckOff(farm, id)?.toggle?.invoke() }
+        val shown = mutableState.value.forage.firstOrNull { it.id == id }?.isDone
+        writeThenReload {
+            boxTaps.withLock {
+                val box = dependencies.forageCheckOff(farm, id) ?: return@withLock
+                if (shown == null || box.isDone == shown) box.toggle()
+            }
+        }
     }
 
-    /** A to-do's box: the host's write, then the day is read again. */
-    fun toggleTodo(id: String) = writeThenReload { dependencies.toggleTodo(id) }
+    /** A to-do's box (drawn unchecked, so it asks for a tick): the host's write, then the day is read again. */
+    fun toggleTodo(id: String) = writeThenReload {
+        boxTaps.withLock { if (!dependencies.isTodoDone(id)) dependencies.toggleTodo(id) }
+    }
 
     /** A goal item's box: the host's write to the item's tracker, then the day is read again, so it leaves. */
     fun toggleGoalItem(item: TodayGoalItem) = writeThenReload { dependencies.toggleGoalItem(item.goalKind, item.id) }

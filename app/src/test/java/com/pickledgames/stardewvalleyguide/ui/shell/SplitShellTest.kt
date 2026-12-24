@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.captureToImage
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowKeyCharacterMap
@@ -11,10 +16,12 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.view.InputEvent
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import androidx.compose.ui.test.performTextInput
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,6 +107,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlayerSwitcherMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
+import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.today.TodayTags
@@ -127,6 +135,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 
@@ -426,6 +435,30 @@ class SplitShellTest {
         }
     }
 
+    /** BACKLOG 11.8.3: the hub's "Cancel" is drawn as the bar's Report: `callout`, its word dimmed while pressed. */
+    @Test
+    fun theHubSearchsCancelIsStyledAsTheReportButton() {
+        showShell()
+        tapRow(ShellTab.Villagers)
+        press(KeyEvent.KEYCODE_F)
+        val cancel = compose.onNodeWithText(ShellStrings.CANCEL_SEARCH)
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        assertEquals(StardewTextStyle.Callout.defaultSize.sp, results.single().layoutInput.style.fontSize)
+
+        fun brightest(): Int {
+            val image = cancel.captureToImage()
+            val pixels = IntArray(image.width * image.height).also { image.readPixels(it) }
+            return pixels.sumOf { (it shr 16 and 0xFF) + (it shr 8 and 0xFF) + (it and 0xFF) }
+        }
+        val rest = brightest()
+        cancel.performTouchInput { down(center) }
+        compose.waitForIdle()
+        assertNotEquals("pressed, the word dims", rest, brightest())
+        cancel.performTouchInput { cancel() }
+    }
+
     /** iOS `testFocusingTheHubSearchPopsToTheHubAndActivatesIt`; the text field keeps its own keys meanwhile. */
     @Test
     fun ctrlFPopsToTheHubAndFocusesItsSearch() {
@@ -490,6 +523,85 @@ class SplitShellTest {
         compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
         press(KeyEvent.KEYCODE_2)
         assertEquals("heard again once it is gone", ShellTab.Villagers.rootRoute, route())
+    }
+
+    /** The Farms sheet over its two farms, the second tapped: returns the Farms route under it. */
+    private fun openFarmsSheet(route: () -> String?, open: (String) -> Unit): String? {
+        tapRow(ShellTab.Farm)
+        open(FarmRoutes.farms(ShellTab.Farm))
+        val farms = route()
+        val other = hasContentDescription("Beach Farm, Beach Farm")
+        compose.waitUntil(TIMEOUT) { exists(other) }
+        compose.onNode(other).performClick()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertExists()
+        return farms
+    }
+
+    private fun twoFarms() {
+        val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
+        room.db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
+        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+    }
+
+    /** ASV-670's review: Back closes the sheet, in its own window or handed to the activity, never the screen. */
+    @Test
+    fun backClosesTheFarmsSheetAndKeepsTheScreen() {
+        twoFarms()
+        showShell()
+        val farms = openFarmsSheet(::route, ::push)
+        // Back in the sheet's own window: its dialog's dispatcher.
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        assertEquals(farms, route())
+        compose.onNode(hasContentDescription("Beach Farm, Beach Farm")).performClick()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertExists()
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        assertEquals(farms, route())
+    }
+
+    @Test
+    fun anOutsideTapClosesTheFarmsSheet() {
+        twoFarms()
+        showShell()
+        val farms = openFarmsSheet(::route, ::push)
+        // The scrim's top corner, in the sheet's own window.
+        scenario!!.onActivity {
+            val window = WindowInspector.getGlobalWindowViews().last()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(0L, 0L, action, 20f, 200f, 0)
+                window.dispatchTouchEvent(event)
+                event.recycle()
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        assertEquals(farms, route())
+        press(KeyEvent.KEYCODE_2)
+        assertEquals(ShellTab.Villagers.rootRoute, route())
+    }
+
+    @Test
+    fun theFarmsSheetSurvivesReCreation() {
+        twoFarms()
+        useShellActivity()
+        val launched = ActivityScenario.launch(ShellActivity::class.java)
+        scenario = launched
+        compose.waitForIdle()
+        val farms = openFarmsSheet({ shellRoute(launched) }) { route ->
+            launched.onActivity { it.navigator!!.push(route) }
+            compose.waitForIdle()
+        }
+        launched.recreate()
+        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { exists(hasTestTag(FarmsMetric.SHEET_TAG)) }
+        assertEquals(farms, shellRoute(launched))
+        compose.onNodeWithText(FarmsStrings.CANCEL).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        assertEquals(farms, shellRoute(launched))
     }
 
     /**
@@ -562,6 +674,8 @@ class SplitShellTest {
         time += ReviewSuppression.QUIET_PERIOD_MS
         compose.waitForIdle()
         assertFalse(suppression.isSuppressed)
+        press(KeyEvent.KEYCODE_5)
+        assertEquals("Explore still holds the Pro page", ProRoutes.pro(ShellTab.Explore), route())
 
         compose.runOnUiThread { ShellNavigator(nav).openPro() }
         compose.waitForIdle()
@@ -672,6 +786,7 @@ class SplitShellTest {
         launched.onActivity { it.navigator!!.push(left) }
         compose.waitForIdle()
         val leftRoute = shellRoute(launched)
+        assertEquals("on the pushed screen before leaving it", left, leftRoute)
         tapRow(ShellTab.Villagers)
         val hubRow = hasContentDescription("Villagers") and hasClickAction() and
             hasAnyAncestor(hasTestTag(hubTestTag(ShellTab.Villagers)))
@@ -682,9 +797,15 @@ class SplitShellTest {
         compose.waitForIdle()
         val grid = seen()
         val gridRoute = shellRoute(launched)
+        // ASV-671: on a tablet a tile opens beside the grid. Tapped on the phone the page is pushed on the content
+        // stack, and stays there when the window widens.
+        launched.resizeWindow(WideWindows.PHONE_LANDSCAPE)
+        compose.waitUntil(TIMEOUT) { exists(tiles) }
         val tile = nodes(tiles).map { it.config[SemanticsProperties.ContentDescription].first() }[1]
         compose.onNode(tiles and hasContentDescription(tile)).performClick()
         compose.waitUntil(TIMEOUT) { shellRoute(launched) != gridRoute }
+        launched.resizeWindow(WideWindows.TABLET)
+        compose.waitForIdle()
         val page = shellRoute(launched)
         // The page's late rows ("Show on map" among them) are in before anything is measured.
         compose.waitUntil(TIMEOUT) { exists(hasTestTag(VillagerDetailMetric.SHOW_ON_MAP_TAG)) }
