@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.island
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -40,10 +41,10 @@ data class FieldOfficeSlotRow(
     val quantityText: String? get() = if (quantity > 1) "×$quantity" else null
 
     /** The chip's custom-action name: "Open Fossilized Leg". */
-    val actionName: String get() = "Open $name"
+    val actionName: String get() = tr("Open %@", name)
 
     /** "Fossilized Leg, 2 to donate", or the name alone for one. */
-    val accessibilityLabel: String get() = if (quantity > 1) "$name, $quantity to donate" else name
+    val accessibilityLabel: String get() = if (quantity > 1) tr("%@, %@ to donate", name, quantity) else name
 }
 
 /** One collection under its plank (iOS `FieldOfficeSection`): "Large Animal", 2 of 5 donated. */
@@ -127,15 +128,15 @@ class FieldOfficeModel(
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID: String = "island.fieldOffice"
 
-        const val PLACEHOLDER: String = "Search fossils"
-        const val SCREEN_NAME: String = "Field Office"
-        const val EARNED_TEXT: String = "Earned"
+        val PLACEHOLDER: String get() = tr("Search fossils")
+        val SCREEN_NAME: String get() = tr("Field Office")
+        val EARNED_TEXT: String get() = tr("Earned")
 
         /** The reward line's "1 of 2 donated". */
-        fun donatedText(donated: Int, total: Int): String = "$donated of $total donated"
+        fun donatedText(donated: Int, total: Int): String = tr("%@ of %@ donated", donated, total)
 
         /** "Earned 7 of 11 walnuts". */
-        fun rewardTotalText(earned: Int, total: Int): String = "Earned $earned of $total walnuts"
+        fun rewardTotalText(earned: Int, total: Int): String = tr("Earned %@ of %@ walnuts", earned, total)
 
         /** The list as [donatedIds], [options] and [searchText] leave it: iOS `reload()`. */
         internal fun state(

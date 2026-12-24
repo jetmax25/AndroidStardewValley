@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextDecoration
 import com.pickledgames.stardewvalleyguide.caveguide.MinesFloorRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPortraitArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
@@ -95,7 +97,7 @@ fun MinesFloorRowView(
                     MinesItemIconButton(
                         name = icon.name,
                         sprite = sprite(icon.itemId, icon.name),
-                        onClick = { perform(MinesFloorRow.Action("Open ${icon.name}", MinesFloorRow.Action.Target.Item(icon.itemId))) },
+                        onClick = { perform(MinesFloorRow.Action(tr("Open %@", icon.name), MinesFloorRow.Action.Target.Item(icon.itemId))) },
                     )
                 }
             }
@@ -110,7 +112,7 @@ fun MinesFloorRowView(
                         MinesMonsterNameButton(
                             name = monster.name,
                             onClick = {
-                                perform(MinesFloorRow.Action("Show ${monster.name}", MinesFloorRow.Action.Target.Monster(monster.id)))
+                                perform(MinesFloorRow.Action(trc("CaveGuideFeature", "Show %@", monster.name), MinesFloorRow.Action.Target.Monster(monster.id)))
                             },
                         )
                     }

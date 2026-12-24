@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.caveguide
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -29,23 +30,23 @@ data class CaveAreaAction(val name: String, val target: Target) {
 /** Words the cave-area screens share. No raw enum value reaches the screen (iOS `CaveAreasText`). */
 object CaveAreasText {
     fun featureName(feature: VolcanoFeature): String = when (feature) {
-        VolcanoFeature.DWARF_SHOP -> "Dwarf shop"
-        VolcanoFeature.PARROT_EXIT -> "Parrot exit"
-        VolcanoFeature.CHEST -> "Chest"
-        VolcanoFeature.FORGE -> "Forge"
-        VolcanoFeature.CALDERA -> "Caldera"
+        VolcanoFeature.DWARF_SHOP -> tr("Dwarf shop")
+        VolcanoFeature.PARROT_EXIT -> tr("Parrot exit")
+        VolcanoFeature.CHEST -> tr("Chest")
+        VolcanoFeature.FORGE -> tr("Forge")
+        VolcanoFeature.CALDERA -> tr("Caldera")
     }
 
     fun targetName(target: ForgeTarget): String = when (target) {
-        ForgeTarget.WEAPON -> "Weapons"
-        ForgeTarget.INNATE -> "Innate"
-        ForgeTarget.RING_COMBINE -> "Rings"
-        ForgeTarget.AXE -> "Axe"
-        ForgeTarget.FISHING_ROD -> "Fishing rod"
-        ForgeTarget.HOE -> "Hoe"
-        ForgeTarget.PICKAXE -> "Pickaxe"
-        ForgeTarget.WATERING_CAN -> "Watering can"
-        ForgeTarget.PAN -> "Pan"
+        ForgeTarget.WEAPON -> tr("Weapons")
+        ForgeTarget.INNATE -> tr("Innate")
+        ForgeTarget.RING_COMBINE -> tr("Rings")
+        ForgeTarget.AXE -> tr("Axe")
+        ForgeTarget.FISHING_ROD -> tr("Fishing rod")
+        ForgeTarget.HOE -> tr("Hoe")
+        ForgeTarget.PICKAXE -> tr("Pickaxe")
+        ForgeTarget.WATERING_CAN -> tr("Watering can")
+        ForgeTarget.PAN -> tr("Pan")
     }
 
     /**

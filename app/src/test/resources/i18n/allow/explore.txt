@@ -1,0 +1,40 @@
+# literal<TAB>reason. A reason starting "id:" is an identity or asset literal: the source test accepts it, a sweep does not.
+SkullCavernRules	id: guide table name
+QiFloorTargets	id: guide table name
+SkullCavernPlannerConstants	id: guide table name
+VolcanoFloors	id: guide table name
+VolcanoDwarfShop	id: guide table name
+ForgeEnchantments	id: guide table name
+CaveSecretAreas	id: guide table name
+MineFloors	id: guide table name
+GuildShopUnlocks	id: guide table name
+MinePrepItems	id: guide table name
+MinesRules	id: guide table name
+Walnuts	id: guide table name
+ParrotUnlocks	id: guide table name
+IslandTraderTrades	id: guide table name
+FieldOfficeCollections	id: guide table name
+JournalScraps	id: guide table name
+Applies to	id: the Forge's section key, matched by the header's pill row
+Group by	id: the walnut list's section key, matched by the header's pill row
+Solutions	id: a walnut list section key
+Locked areas	id: a walnut list section key
+MinesState(deepestFloor=${}, dangerousMode=${}, treasureCollected=${})	id: a debug toString, never drawn
+WalnutRowTitleLines	id: a test-only semantics property name
+Island East	iOS leaves this area name English (IslandText.swift:12)
+Island West	iOS leaves this area name English (IslandText.swift:13)
+Island North	iOS leaves this area name English (IslandText.swift:14)
+Island South	iOS leaves this area name English (IslandText.swift:15)
+Island Southeast	iOS leaves this area name English (IslandText.swift:16)
+Pirate Cove	iOS leaves this area name English (IslandText.swift:17)
+Volcano Dungeon	iOS leaves this area name English in the walnut list (IslandText.swift:18)
+cherry bombs	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:97)
+mega bombs	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:99)
+Staircases: ${} → ${} floors	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:113)
+Explosives: ${} = ${} cherry-bomb equivalents	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:114)
+${} ÷ ${} per floor on ${} luck → ${} floors (rounded down)	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:115)
+Estimate: ${} + ${} = floor ${}	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:116)
+Food (app heuristic, 1 serving per ${} floors): ${} recommended, ${} packed	iOS leaves the breakdown lines English (SkullCavernRunPlanner.swift:117)
+Explosives:	id: matches the planner's English breakdown line (iOS SkullCavernViewModel.swift:289)
+ per floor on ${} luck	id: matches the planner's English breakdown line (iOS SkullCavernViewModel.swift:287)
+ per floor (${})	iOS leaves the rewritten breakdown line English (SkullCavernViewModel.swift:292)

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `CaveGuideFeature`, `IslandFeature`
@@ -26,11 +26,11 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/explore.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
-- [ ] `ExploreL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
-- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
-- [ ] Test: in `de` walnut group ids and the Skull Cavern breakdown's lines equal the English run's ids and count.
-- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [x] `i18n/migrated/explore.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [x] `ExploreL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [x] Test: in `de` walnut group ids and the Skull Cavern breakdown's lines equal the English run's ids and count.
+- [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -38,7 +38,44 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+| Island area names except "Anywhere" and "Field Office" stay English | iOS `IslandText.swift:12-18`; they are in `allow/explore.txt`. |
+| The Skull Cavern breakdown lines stay English; only the luck label inside one follows the language | iOS `SkullCavernRunPlanner.swift:113-117`, `SkullCavernViewModel.swift:287-292`; the match stays on the English line. |
+| Walnut sections are grouped and identified by the English area or method name; the title is translated at build | `WalnutSection.id` must not follow the language. |
+| Season in the Mines date stays English | iOS `MinesViewModel.swift:133` (`season.rawValue.capitalized`). |
+| The food warning is counted with `trn`, English "servings" in both forms | English output unchanged; other languages get their own singular. |
+| Two overlay keys: "Deepest floor reached" (stepper name) and "Ginger Island could not be loaded." | iOS has neither; the wording follows iOS's "Deepest floor reached: %@" and "Ginger Island". `needs_review`. |
+| Out of the listed files: `ui/caveguide/ForgeScreen.kt`, `ui/island/IslandTraderScreen.kt` | Same owned packages; their `remember` held translated words, so the language is now a key. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Added:** `l10n/ExploreL10nTest.kt` (15 tests), `i18n/android/explore.json`, `i18n/{migrated,allow}/explore.txt`.
+
+**Run (local):**
+
+| Command | Result |
+|---|---|
+| `testDebugUnitTest --tests '*.caveguide.*' --tests '*.island.*' --tests '*.l10n.*' assembleDebug lintDebug` | BUILD SUCCESSFUL |
+| `testDebugUnitTest --tests '*.l10n.ExploreL10nTest'` (final test file) | BUILD SUCCESSFUL |
+| `verifyRoborazziDebug --tests '*.ui.caveguide.*' --tests '*.ui.island.*' --tests '*.l10n.*'` | BUILD SUCCESSFUL, no golden changed |
+| the five Python checks | ok |
+
+The full validate command was not run locally; CI runs it.
+
+**Proven to fail** (all 15 tests, one run with these mutations, then reverted: `15 tests completed, 15 failed`):
+
+| Mutation | Fails |
+|---|---|
+| `tr(` removed from "Cave Guide" | `caveGuideRoot` |
+| … "Bottom reached" | `minesHome` |
+| … "Not reached yet" | `floorBrowserAndTreasure` |
+| … "Reachable now" | `resourceFinder` |
+| … "Your items" | `prepChecklist` |
+| … "How this is estimated" | `skullCavern` |
+| … "Dwarf shop" | `volcanoForgeAndSecretAreas` |
+| … "Island Trader" | `islandTrader`, `islandRoot`, `islandRootByMethodWithSolutions` |
+| … "Unlocks"; "1 walnut" | `islandChecklists`; `germanPluralsAndPositions` |
+| walnut sections identified by the drawn title | `walnutGroupIdsAreTheSameInGerman` |
+| a breakdown line dropped outside English | `theSkullCavernBreakdownHasTheSameLinesInGerman` |
+| a language suffix on the parrot unlock's stored id | `checkOffsMadeInGermanWriteTheSameRowsAsInEnglish` |
+
+**Left:** German layouts were not looked at on a screen (ASV-673); the overlay entries need a native review.

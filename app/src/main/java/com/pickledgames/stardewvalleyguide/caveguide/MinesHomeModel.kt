@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.caveguide
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -112,13 +113,13 @@ class MinesHomeModel(
             closedBanner = if (planner.isOpen(context) || open == null) {
                 null
             } else {
-                "The Mines open on ${MinesText.date(open.season, open.day, open.year)}"
+                tr("The Mines open on %@", MinesText.date(open.season, open.day, open.year))
             },
-            nextElevatorText = if (next != null) MinesText.nextElevator(next, planner.floorsToNextElevator) else "Bottom reached",
+            nextElevatorText = if (next != null) MinesText.nextElevator(next, planner.floorsToNextElevator) else tr("Bottom reached"),
             progressText = "${state.deepestFloor} / ${MinesState.MAX_FLOOR}",
             upcoming = planner.upcomingFloors().map { rows.row(it, state.deepestFloor) },
             newAreaWarning = planner.bandChangeAhead()?.let {
-                "New area ahead: ${MinesText.bandName(it.to)} from floor ${it.floor}"
+                tr("New area ahead: %@ from floor %@", MinesText.bandName(it.to), it.floor)
             },
             gear = planner.recommendedGear.guild.map(::gearLine),
             elevatorStops = planner.elevatorStops,
@@ -128,12 +129,12 @@ class MinesHomeModel(
 
     private fun gearLine(recommendation: MinesPlanner.GearRecommendation): GearLine {
         val category = MinesText.categoryName(recommendation.category)
-        val current = recommendation.current?.let { rows.name(it.itemId) } ?: "nothing yet"
-        val next = recommendation.next?.let { "Next unlocks at floor ${it.unlockFloor}: ${rows.name(it.itemId)}" }
+        val current = recommendation.current?.let { rows.name(it.itemId) } ?: tr("nothing yet")
+        val next = recommendation.next?.let { tr("Next unlocks at floor %@: %@", it.unlockFloor, rows.name(it.itemId)) }
         return GearLine(
             category = recommendation.category,
             title = "$category: $current",
-            subtitle = next ?: "Nothing more to unlock",
+            subtitle = next ?: tr("Nothing more to unlock"),
             itemId = recommendation.current?.itemId,
         )
     }
@@ -187,17 +188,17 @@ class MinesHomeModel(
 
     companion object {
         /** iOS `screenName`. */
-        const val SCREEN_NAME = "The Mines"
+        val SCREEN_NAME: String get() = tr("The Mines")
 
         /**
          * The "Browse" rows on the Mines home, in order: each row's title (its screen's name, iOS `browseRows`) and
          * where it opens.
          */
-        val BROWSE_ROWS: List<BrowseRow> = listOf(
-            BrowseRow("Floor browser", Destination.FLOOR_BROWSER),
-            BrowseRow("Treasure", Destination.TREASURE),
-            BrowseRow("Resource finder", Destination.RESOURCE_FINDER),
-            BrowseRow("Prep checklist", Destination.PREP),
+        val BROWSE_ROWS: List<BrowseRow> get() = listOf(
+            BrowseRow(tr("Floor browser"), Destination.FLOOR_BROWSER),
+            BrowseRow(tr("Treasure"), Destination.TREASURE),
+            BrowseRow(tr("Resource finder"), Destination.RESOURCE_FINDER),
+            BrowseRow(tr("Prep checklist"), Destination.PREP),
         )
     }
 }

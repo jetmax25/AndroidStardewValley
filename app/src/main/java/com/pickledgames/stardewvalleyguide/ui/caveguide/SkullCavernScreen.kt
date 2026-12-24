@@ -50,6 +50,7 @@ import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernModel.Count
 import com.pickledgames.stardewvalleyguide.caveguide.SkullCavernState
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -125,18 +126,18 @@ object SkullCavernTags {
     fun qi(id: String): String = "caveGuide.qi.$id"
 }
 
-/** The words the Skull Cavern screen says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
+/** The words the Skull Cavern screen says beyond its model's (iOS string catalog keys). */
 object SkullCavernStrings {
-    const val YOUR_KIT: String = "Your kit"
+    val YOUR_KIT: String get() = tr("Your kit")
 
     /** The disclosure row's spoken value while it is open (iOS "Expanded"). */
-    const val EXPANDED: String = "Expanded"
+    val EXPANDED: String get() = tr("Expanded")
 
     /** The disclosure row's spoken value while it is closed (iOS "Collapsed"). */
-    const val COLLAPSED: String = "Collapsed"
+    val COLLAPSED: String get() = tr("Collapsed")
 
     /** The banner chip's and the banner action's name (iOS `"Open \(key.name)"`). */
-    fun open(name: String): String = "Open $name"
+    fun open(name: String): String = tr("Open %@", name)
 }
 
 /** The opener the model's constructor takes, set from composition and dropped on dispose (A22). */

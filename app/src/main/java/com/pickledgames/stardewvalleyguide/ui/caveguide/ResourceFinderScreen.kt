@@ -32,16 +32,17 @@ import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.MinesResourceIndex
 import com.pickledgames.stardewvalleyguide.caveguide.ResourceFinderModel
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
-import com.pickledgames.stardewvalleyguide.ui.design.StardewListScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
@@ -82,11 +83,11 @@ object ResourceFinderTags {
     fun drop(monsterId: String): String = "caveGuide.finder.drop.$monsterId"
 }
 
-/** The words the finder says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
+/** The words the finder says beyond its model's (iOS string catalog keys). */
 object ResourceFinderStrings {
-    const val BEST_FLOORS: String = "Best floors"
-    const val MONSTER_DROPS: String = "Monster drops"
-    const val NO_FLOOR: String = "No floor holds it: only monsters drop it"
+    val BEST_FLOORS: String get() = tr("Best floors")
+    val MONSTER_DROPS: String get() = tr("Monster drops")
+    val NO_FLOOR: String get() = tr("No floor holds it: only monsters drop it")
 }
 
 /** The openers the model's constructor takes, set from composition and dropped on dispose (A22). */
