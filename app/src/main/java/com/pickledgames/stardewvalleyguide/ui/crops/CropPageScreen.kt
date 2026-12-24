@@ -137,6 +137,7 @@ internal fun CropPage(crop: CropRow, sprite: String?, onCalculator: () -> Unit, 
             art = StardewDetailArt.Sprite(sprite),
             line = CropPageFacts.seasonLine(crop),
             lineIcon = CropPageFacts.seasonIcon(crop),
+            nameAbove = true,
         )
         if (stats.isNotEmpty()) StardewStatsBlock(stats, Modifier.testTag(CropPageMetric.STATS_TAG))
         if (figures.isNotEmpty()) FigureLines(figures, Modifier.testTag(CropPageMetric.FIGURES_TAG))

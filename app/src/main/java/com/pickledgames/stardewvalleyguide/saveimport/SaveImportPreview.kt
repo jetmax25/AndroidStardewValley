@@ -537,8 +537,9 @@ data class SaveImportPreview(
 
 /**
  * "Where are my saves?": where each platform keeps its saves (Stardew Valley Wiki, "Saves"), and the consoles' limit.
- * iOS `SaveImportHelp` (`SaveImportHelp.swift`, 1-39), verbatim in English (the iPhone words included: ASV-673 changes
- * them). The other languages say the Android words (`i18n/android/saveimport.json`).
+ * iOS `SaveImportHelp` (`SaveImportHelp.swift`, 1-39) in Android's words: where iOS says "iPhone", this says "this
+ * device" and names the other platform "iOS and iPadOS" (BACKLOG 14.1.12). The other languages say the same
+ * (`i18n/android/saveimport.json`).
  */
 object SaveImportHelp {
     val TITLE: String get() = tr("Where are my saves?")
@@ -550,7 +551,7 @@ object SaveImportHelp {
 
     val INTRO: String
         get() = tr(
-            "Each save is a folder named like Farmer_123456789. Copy it to your iPhone (for example with AirDrop or iCloud Drive), then choose that folder here.",
+            "Each save is a folder named like Farmer_123456789. Copy it to this device (for example with a USB cable or a cloud service), then choose that folder here.",
         )
 
     val locations: List<Location>
@@ -563,7 +564,7 @@ object SaveImportHelp {
                     "Android/data/com.chucklefish.stardewvalley/files/Saves (on Android 11 and later you may need a computer to reach this folder)",
                 ),
             ),
-            Location(platform = tr("iPhone and iPad"), path = tr("Files → On My iPhone → Stardew Valley")),
+            Location(platform = tr("iOS and iPadOS"), path = tr("Files → On My Device → Stardew Valley")),
         )
 
     val CONSOLES: String

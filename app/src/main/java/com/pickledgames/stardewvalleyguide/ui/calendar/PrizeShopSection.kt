@@ -158,7 +158,9 @@ fun PrizeShopSection(shop: PrizeShopModel, modifier: Modifier = Modifier, initia
  * "I have", the field, then the currency, [StardewSpace.xs] apart and centred on one line (iOS's `HStack`,
  * `FestivalViews.swift:227-240`). The field takes the spare width, as iOS's `TextField` does, but never less than
  * [PrizeShopMetric.fieldMinimumWidth] (iOS `frame(minWidth: target * 2)`): the words are measured first in the width
- * left after the field's minimum, so a long currency or a large font wraps the currency instead of squeezing the field.
+ * left after the field's minimum, then the currency in at most half of what the words leave (the `HStack` offers it and
+ * the field half each, BACKLOG 15.35), so a long currency or a large font wraps the currency instead of squeezing the
+ * field.
  * Intrinsic height is not implemented (the default is used): do not host this row under `IntrinsicSize`.
  */
 @Composable
@@ -175,7 +177,12 @@ internal fun PrizeShopHaveRow(
         val rowWidth = if (bounded) constraints.maxWidth else Constraints.Infinity
         val forWords = if (bounded) maxOf(0, rowWidth - fieldMinimum - 2 * gap) else Constraints.Infinity
         val wordsPlaced = measurables[0].first().measure(Constraints(maxWidth = forWords))
-        val forCurrency = if (bounded) maxOf(0, forWords - wordsPlaced.width) else Constraints.Infinity
+        val forCurrency = if (bounded) {
+            val left = maxOf(0, rowWidth - wordsPlaced.width - 2 * gap)
+            minOf(left / 2, maxOf(0, left - fieldMinimum))
+        } else {
+            Constraints.Infinity
+        }
         val currencyPlaced = measurables[2].first().measure(Constraints(maxWidth = forCurrency))
         val fieldWidth = if (bounded) {
             maxOf(fieldMinimum, rowWidth - wordsPlaced.width - currencyPlaced.width - 2 * gap)

@@ -338,6 +338,9 @@ class ShellL10nSweepTest {
         val early = mutableListOf<String>()
         val notUp = mutableListOf<String>()
         for (page in pages().filterNot { it.drawnWhole }) {
+            // Back on the start route and idle first, so a read of the page being left is not counted for this one.
+            compose.runOnUiThread { controller().popBackStack(controller().graph.findStartDestination().id, false) }
+            compose.waitForIdle()
             val before = asked.get()
             open(controller(), page)
             compose.waitForIdle()
@@ -501,7 +504,7 @@ class ShellL10nSweepTest {
         const val ENTRY = "E1"
         const val TREE = "(O)613"
 
-        /** The details that draw a bare background, without even a bar, until their row is found. */
+        /** The details that draw no bar until their row is found, so a read they ask for is what shows they are up. */
         val NO_BAR_UNTIL_LOADED = setOf(
             "tab/Villagers/item/(O)24",
             "tab/Villagers/event/1",

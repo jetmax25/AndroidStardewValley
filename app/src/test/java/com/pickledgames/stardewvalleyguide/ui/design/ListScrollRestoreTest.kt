@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyColumn
 import android.app.Application
 import android.content.Context
 import androidx.compose.foundation.layout.fillMaxSize
@@ -234,6 +239,48 @@ class ListScrollRestoreTest {
     fun rowsOnTheFirstFrame_shorterOnBack_thenGrowing_staysPut() {
         rowsOnFirstFrame = true
         backShorterThenGrow()
+    }
+
+    /**
+     * Rows that are ready at once wait for the list's first measure, when its columns are counted (ASV-673): else row 40
+     * of a wide window is looked for at lazy item 40, which holds row 120.
+     */
+    @Test
+    @Config(qualifiers = "w1194dp-h800dp")
+    fun readyBeforeTheListIsMeasured_findsTheRowInItsColumns() {
+        // Saved in one column: lazy item 40, row 40.
+        val state = StardewListScrollState(index = 40, offset = 0)
+        var drawn by mutableStateOf(false)
+        compose.setContent {
+            LaunchedEffect(state) { state.restoreOnceReady { true } }
+            if (drawn) {
+                StardewColumnsLazyColumn(state, Modifier.fillMaxSize()) {
+                    stardewColumnItems((0 until 200).toList(), "rows", key = { it }) { row, _ -> Text("Row $row") }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertTrue("held while the list is not measured", state.pending != null)
+        compose.runOnIdle { drawn = true }
+        compose.waitForIdle()
+        compose.onNodeWithText("Row 40").assertIsDisplayed()
+        compose.onNodeWithText("Row 30").assertDoesNotExist()
+    }
+
+    /** An item that wraps to half its height keeps the same share of itself above the top edge (ASV-673). */
+    @Test
+    fun aShorterItem_keepsItsShareAboveTheTopEdge() {
+        val state = StardewListScrollState(index = 2, offset = 150, unit = 2, height = 200)
+        compose.setContent {
+            LaunchedEffect(state) { state.restoreOnceReady { true } }
+            val side = with(LocalDensity.current) { 100.toDp() }
+            LazyColumn(state = state.list, modifier = Modifier.fillMaxSize()) {
+                items(100) { Box(Modifier.fillMaxWidth().height(side)) }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(2, state.list.firstVisibleItemIndex)
+        assertEquals(75, state.list.firstVisibleItemScrollOffset)
     }
 
     @Test

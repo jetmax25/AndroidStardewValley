@@ -44,7 +44,7 @@
   "ja": "このセーブは大きすぎて、アプリで読み込めません。",
   "state": "needs_review"
  },
- "Each save is a folder named like Farmer_123456789. Copy it to your iPhone (for example with AirDrop or iCloud Drive), then choose that folder here.": {
+ "Each save is a folder named like Farmer_123456789. Copy it to this device (for example with a USB cable or a cloud service), then choose that folder here.": {
   "es": "Cada partida es una carpeta con un nombre como Farmer_123456789. Cópiala a este dispositivo (por ejemplo, con un cable USB o un servicio en la nube) y luego elige esa carpeta aquí.",
   "pt-BR": "Cada save é uma pasta com nome como Farmer_123456789. Copie-a para este aparelho (por exemplo, por cabo USB ou um serviço na nuvem) e escolha essa pasta aqui.",
   "de": "Jeder Spielstand ist ein Ordner mit einem Namen wie Farmer_123456789. Kopiere ihn auf dieses Gerät (z. B. per USB-Kabel oder Cloud-Speicher) und wähle den Ordner dann hier aus.",
@@ -53,7 +53,7 @@
   "ja": "セーブはそれぞれ Farmer_123456789 のような名前のフォルダです。USBケーブルやクラウドストレージなどでこの端末にコピーしてから、ここでそのフォルダを選んでください。",
   "state": "needs_review"
  },
- "iPhone and iPad": {
+ "iOS and iPadOS": {
   "es": "iOS y iPadOS",
   "pt-BR": "iOS e iPadOS",
   "de": "iOS und iPadOS",
@@ -62,7 +62,7 @@
   "ja": "iOSとiPadOS",
   "state": "needs_review"
  },
- "Files → On My iPhone → Stardew Valley": {
+ "Files → On My Device → Stardew Valley": {
   "es": "Archivos → En mi dispositivo → Stardew Valley",
   "pt-BR": "Arquivos → No meu aparelho → Stardew Valley",
   "de": "Dateien → Auf meinem Gerät → Stardew Valley",

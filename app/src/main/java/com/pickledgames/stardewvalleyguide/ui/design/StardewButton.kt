@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -60,12 +59,12 @@ fun StardewButton(
         label = "buttonPressed",
     )
     val text: @Composable () -> Unit = {
-        Text(
+        StardewWholeWordsText(
             text = title,
             style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(
                 color = colors.textOnFill.copy(alpha = if (enabled) 1f else StardewNamedSize.Button.DISABLED_TEXT_ALPHA),
+                textAlign = TextAlign.Center,
             ),
-            textAlign = TextAlign.Center,
         )
     }
     val look = Modifier

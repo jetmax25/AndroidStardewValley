@@ -1,12 +1,17 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isHeading
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -20,11 +25,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.navigation.NavHostController
@@ -65,6 +68,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.robolectric.annotation.GraphicsMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -284,6 +288,17 @@ class BundleScreenTest {
 
         compose.waitUntil(TIMEOUT) { route() == "tab/Checklists/item/(O)24" }
         assertFalse(parsnipStored())
+    }
+
+    /** BACKLOG 11.8.6: a long title in the bar is cut to one line, as iOS's navigation bar. */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    @Config(qualifiers = "w180dp-h4000dp")
+    fun aLongBarTitleIsOneLine() {
+        show()
+        val bar = compose.onNode(hasContentDescription("$SPRING_CROPS, Test Farm") and isHeading()).getUnclippedBoundsInRoot()
+        // One title line over the farm line; a wrapped title adds a line of the section header's size.
+        assertTrue("${bar.bottom - bar.top}", bar.bottom - bar.top < 60.dp)
     }
 
     @Test

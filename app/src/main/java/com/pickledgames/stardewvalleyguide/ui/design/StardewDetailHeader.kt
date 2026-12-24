@@ -22,6 +22,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * What sits in a detail header's frame, by iOS asset name. A sprite is drawn small inside the
@@ -89,7 +91,12 @@ fun StardewTileFrame(modifier: Modifier = Modifier, content: @Composable () -> U
  * takes the width the frame leaves. The name is the screen's heading; the frame and art are hidden.
  * The frame grows with `title2` as the row sprite does. An optional [badge] sits after the name, at
  * the line icon's size and [StardewSpace.xs] from it, and is read after the name and before the line
- * (iOS `accessibilityElements`); a long name wraps and leaves the badge whole.
+ * (iOS `accessibilityElements`); a long name wraps and leaves the badge whole. A word of the name that is wider than
+ * its plate is never broken: the name is drawn smaller ([StardewWholeWordsText]).
+ *
+ * With [nameAbove] (iOS `nameAbove: true`, the crop and fruit-tree pages) the name sits on a plate of its own over the
+ * frame, centred across the whole header, so it has the header's width; the line keeps its plate beside the frame, and
+ * a header with no line centres the frame.
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewDetailHeader.swift`
  * (`StardewDetailHeaderView`, `DetailMetric`).
@@ -103,57 +110,82 @@ fun StardewDetailHeader(
     lineIcon: String? = null,
     nameRole: StardewTextRole = StardewTextRole.ScreenTitle,
     badge: StardewDetailBadge? = null,
+    nameAbove: Boolean = false,
 ) {
     val frameSide = scaledSize(StardewNamedSize.Detail.frame)
     val lineIconSide = scaledSize(StardewNamedSize.Detail.lineIcon)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.m),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(StardewSpace.s),
-    ) {
+    val plate = Modifier
+        .background(StardewTheme.colors.surfaceCard, RoundedCornerShape(StardewRadius.plate))
+        .padding(horizontal = StardewSpace.s, vertical = StardewSpace.xxs)
+    val nameStyle = StardewTheme.textStyle(nameRole)
+    val frame: @Composable () -> Unit = {
         StardewTileFrame(Modifier.size(frameSide)) {
             StardewPortraitArt(art.image, Modifier.fillMaxSize().padding(frameSide * art.inset))
         }
-        Column(
-            verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),
-            modifier = Modifier
-                .weight(1f)
-                .background(StardewTheme.colors.surfaceCard, RoundedCornerShape(StardewRadius.plate))
-                .padding(horizontal = StardewSpace.s, vertical = StardewSpace.xxs),
-        ) {
-            if (badge == null) {
-                Text(name, style = StardewTheme.textStyle(nameRole), modifier = Modifier.semantics { heading() })
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-                ) {
-                    Text(
-                        name,
-                        style = StardewTheme.textStyle(nameRole),
-                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                    )
-                    StardewArtImage(
-                        badge.image,
-                        Modifier
-                            .size(lineIconSide)
-                            .semantics {
-                                contentDescription = badge.label
-                                role = Role.Image
-                            },
-                    )
-                }
+    }
+    val named: @Composable (Modifier, TextStyle) -> Unit = { nameModifier, style ->
+        if (badge == null) {
+            StardewWholeWordsText(name, style, nameModifier.semantics { heading() })
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+            ) {
+                StardewWholeWordsText(name, style, Modifier.weight(1f, fill = false).semantics { heading() })
+                StardewArtImage(
+                    badge.image,
+                    Modifier
+                        .size(lineIconSide)
+                        .semantics {
+                            contentDescription = badge.label
+                            role = Role.Image
+                        },
+                )
             }
-            if (line != null || lineIcon != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-                ) {
-                    if (lineIcon != null) StardewArtImage(lineIcon, Modifier.size(lineIconSide))
-                    if (line != null) Text(line, style = StardewTheme.textStyle(StardewTextRole.RowTitle))
-                }
+        }
+    }
+    val hasLine = line != null || lineIcon != null
+    val lines: @Composable () -> Unit = {
+        if (hasLine) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+            ) {
+                if (lineIcon != null) StardewArtImage(lineIcon, Modifier.size(lineIconSide))
+                if (line != null) Text(line, style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+            }
+        }
+    }
+    val outer = modifier
+        .fillMaxWidth()
+        .padding(StardewSpace.s)
+    if (nameAbove) {
+        Column(outer, verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs)) {
+            Box(Modifier.fillMaxWidth().then(plate), contentAlignment = Alignment.Center) {
+                named(Modifier, nameStyle.copy(textAlign = TextAlign.Center))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(StardewSpace.m, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                frame()
+                if (hasLine) Column(Modifier.weight(1f).then(plate)) { lines() }
+            }
+        }
+    } else {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(StardewSpace.m),
+            modifier = outer,
+        ) {
+            frame()
+            Column(
+                verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),
+                modifier = Modifier.weight(1f).then(plate),
+            ) {
+                named(Modifier, nameStyle)
+                lines()
             }
         }
     }

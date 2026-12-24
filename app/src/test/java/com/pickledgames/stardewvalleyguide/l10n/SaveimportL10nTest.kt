@@ -259,11 +259,11 @@ class SaveimportL10nTest {
         }
     }
 
-    /** iOS says "iPhone" in the help; no translation does (the ticket). */
+    /** iOS says "iPhone" in the help; neither Android's English nor a translation does (BACKLOG 14.1.12). */
     @Test
     fun noTranslationSaysIPhone() {
-        for (language in L10n.LANGUAGES) {
-            L10nTestAssets.use(language)
+        for (language in L10n.LANGUAGES + "en") {
+            if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
             val words = listOf(SaveImportHelp.INTRO) + SaveImportHelp.lines
             assertTrue("$language: $words", words.none { "iPhone" in it })
         }
