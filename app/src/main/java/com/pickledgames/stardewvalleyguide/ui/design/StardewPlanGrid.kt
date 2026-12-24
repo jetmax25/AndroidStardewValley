@@ -200,6 +200,9 @@ private const val LETTER_HEIGHT = 0.7f
 /** Under this tile side, in dp, a scarecrow's outlined square takes the whole tile. */
 private const val COMPACT_SIDE_DP = 16f
 
+/** That square's outline width there, in dp: thin, so the letter is as tall as the tile allows. */
+private const val COMPACT_LINE_DP = 0.5f
+
 /** An outlined (scarecrow) mark's sizes in pixels, inside a tile's inner square. */
 internal data class OutlinedMark(val margin: Float, val line: Float, val letterHeight: Float)
 
@@ -212,7 +215,7 @@ internal fun planOutlinedMark(side: Float, dp: Float): OutlinedMark {
     val inner = max(0f, side - 2 * dp)
     val compact = side < COMPACT_SIDE_DP * dp
     val margin = if (compact) 0f else inner * MARK_INSET
-    val line = if (compact) dp else max(dp, side * OUTLINE)
+    val line = if (compact) COMPACT_LINE_DP * dp else max(dp, side * OUTLINE)
     val square = inner - 2 * margin
     val height = max(0f, minOf(square * LETTER_HEIGHT, square - 2 * line - 2 * dp))
     return OutlinedMark(margin, line, height)

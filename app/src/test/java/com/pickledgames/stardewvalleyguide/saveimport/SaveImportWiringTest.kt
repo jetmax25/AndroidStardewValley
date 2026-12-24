@@ -48,7 +48,7 @@ import java.util.concurrent.TimeUnit
  * the screen's (ASV-486); here each case drives what those deps call: [SaveImportApplier] for the current farm,
  * [SaveImportFarmCreator.createFarm], [SaveImportFarmState.currentState], [SaveImportMappingBuilder] and
  * ASV-491's [SaveImportDependencies.saveItemName]. `testDoneAndCancelLeaveTheScreen` is ASV-486's; the share-sheet
- * case is not ported (README decision 2). iOS's check-off counters have no Android hook to count: "no check-off" is that every write is one of
+ * case is not ported (README decision 2). iOS counts check-offs; here "no check-off" is that every write is one of
  * the apply's own sets ([Hooks] counts them) and a set applied again changes nothing.
  *
  * In-memory Room through [RoomTestDb] (A15); every wait is bounded ([withTimeout], a latch's timeout); a launched job is

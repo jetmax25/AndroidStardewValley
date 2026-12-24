@@ -23,6 +23,7 @@ import com.pickledgames.stardewvalleyguide.checkoff.CheckSoundPlayer
 import com.pickledgames.stardewvalleyguide.checkoff.CheckSounds
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
 import com.pickledgames.stardewvalleyguide.review.FakeReviewRequester
@@ -32,7 +33,9 @@ import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
+import com.pickledgames.stardewvalleyguide.ui.saveimport.rememberSaveImportModel
 import java.time.Duration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
@@ -181,9 +184,12 @@ class ShellReviewTest {
         val controller = host().setup()
         checkOn()
 
-        controller.recreate()
-        idle()
-        app.play.answer()
+        // One block on the main thread: the old activity's pause and the answer are not apart in the looper's queue,
+        // so an activity wrongly taken as leaving drops the request.
+        runBlocking(Dispatchers.Main.immediate) {
+            controller.recreate()
+            app.play.answer()
+        }
         idle()
 
         assertEquals(1, app.play.prepared)
@@ -265,6 +271,50 @@ class ShellReviewTest {
                 assertEquals("$route: the quiet minute", 0, app.play.prepared)
                 ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
             }
+            checkOn()
+            assertEquals(1, app.play.launches.size)
+        }
+    }
+
+    /** ASV-693 18.1.1: an import left open on the Farm tab holds the prompt while another tab is shown. */
+    @Test
+    fun anImportLeftOpenOnAnotherTabHoldsThePrompt() {
+        lateinit var navigator: NavHostController
+        lateinit var services: ShellServices
+        val guideData = GuideDataTestFiles.guideData()
+        ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                services = HostActivity.build(activity)
+                activity.setContent {
+                    val controller = rememberNavController()
+                    navigator = controller
+                    services.Provide(controller) {
+                        NavHost(controller, startDestination = "home") {
+                            composable("home") {}
+                            composable("explore") {}
+                            composable(SaveImportRoutes.saveImport(ShellTab.Farm)) {
+                                rememberSaveImportModel(store, guideData) {}
+                            }
+                        }
+                    }
+                }
+            }
+            compose.waitForIdle()
+            compose.runOnUiThread { navigator.navigate(SaveImportRoutes.saveImport(ShellTab.Farm)) }
+            compose.waitForIdle()
+            compose.runOnUiThread { navigator.navigate("explore") }
+            compose.waitForIdle()
+            // Past the quiet minute, so only the open import can hold the prompt.
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(120))
+            checkOn()
+            assertEquals(0, app.play.prepared)
+
+            // Cancel.
+            compose.runOnUiThread { navigator.popBackStack() }
+            compose.waitForIdle()
+            compose.runOnUiThread { navigator.popBackStack() }
+            compose.waitForIdle()
+            ShadowSystemClock.advanceBy(Duration.ofSeconds(60))
             checkOn()
             assertEquals(1, app.play.launches.size)
         }

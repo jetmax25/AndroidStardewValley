@@ -530,7 +530,7 @@ class CoopVillagersTest {
     @Test
     fun theHeartEventsListsBox_writesThePlayerViewedAtTapTime() {
         val sam = addSam()
-        timed { HeartEventProgress(store, home) { ProgressScope.HOST }.setSeen(134, true) }
+        timed { HeartEventProgress(store, home, ProgressScope.HOST) { ProgressScope.HOST }.setSeen(134, true) }
         show { HeartEventsScreen(deps, onOpenEvent = {}) }
         fun eventRow(hearts: Int) =
             hasTestTag(HeartEventsMetric.ROW_TAG) and hasContentDescription("Abigail, $hearts hearts")

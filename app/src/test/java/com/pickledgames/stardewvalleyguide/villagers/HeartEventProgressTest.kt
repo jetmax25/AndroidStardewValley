@@ -73,7 +73,7 @@ class HeartEventProgressTest {
 
     @Test
     fun tickingEvent133AsTheHostWritesOneCompletedRowAndUntickingClearsIt() = runBlocking {
-        val events = HeartEventProgress(store, farm) { ProgressScope.HOST }
+        val events = HeartEventProgress(store, farm, ProgressScope.HOST) { ProgressScope.HOST }
         events.setSeen(133, true)
         val row = trackerDao.allRows(farm).single()
         assertEquals(farm, row.farmId)
@@ -94,7 +94,7 @@ class HeartEventProgressTest {
     @Test
     fun aFarmhandsTickIsStoredUnderTheirPlayerIdAndTheHostDoesNotSeeIt() = runBlocking {
         val farmhand = HeartEventProgress(store, farm, "p2") { "p2" }
-        val host = HeartEventProgress.readOnly(store, farm)
+        val host = HeartEventProgress.readOnly(store, farm, ProgressScope.HOST)
         farmhand.setSeen(133, true)
         val row = trackerDao.allRows(farm).single()
         assertEquals("villagerEventIds", row.domain)
@@ -120,8 +120,8 @@ class HeartEventProgressTest {
     @Test
     fun aTickOnFarmAIsAbsentOnFarmB() = runBlocking {
         val other = farmDao.insertFarm(Farm("B", FarmType.Standard))
-        HeartEventProgress(store, farm) { ProgressScope.HOST }.setSeen(133, true)
-        assertEquals(emptySet<Int>(), HeartEventProgress.readOnly(store, other).seenIds().first())
+        HeartEventProgress(store, farm, ProgressScope.HOST) { ProgressScope.HOST }.setSeen(133, true)
+        assertEquals(emptySet<Int>(), HeartEventProgress.readOnly(store, other, ProgressScope.HOST).seenIds().first())
     }
 
     @Test

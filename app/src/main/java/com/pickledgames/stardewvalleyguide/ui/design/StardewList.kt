@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -487,6 +488,17 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
         pending = null
     }
 
+    /**
+     * Settles [pending] once [ready] says every row is there, for a page whose late rows can sit above the held position
+     * or arrive after rows the first measure already drew (ASV-693). A player's scroll before that drops it.
+     */
+    suspend fun restoreOnceReady(ready: () -> Boolean) {
+        val target = pending ?: return
+        val (scrolling, _) = snapshotFlow { list.isScrollInProgress to ready() }.first { (scrolling, done) -> scrolling || done }
+        if (!scrolling) list.scrollToItem(target.index, target.offset)
+        pending = null
+    }
+
     companion object {
         /** The items a [StardewListScreen] draws before its rows: its header. */
         private const val HEADER_ITEMS = 1
@@ -500,6 +512,18 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0) {
             restore = { StardewListScrollState(it[0], it[1]) },
         )
     }
+}
+
+/**
+ * The saved scroll position of a page's own `LazyColumn` (its `state` is the result's `list`) whose rows are read after
+ * the page is drawn: kept until [ready], then applied ([StardewListScrollState.restoreOnceReady]).
+ */
+@Composable
+internal fun rememberLateRowsScrollState(ready: Boolean): StardewListScrollState {
+    val state = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
+    val currentReady by rememberUpdatedState(ready)
+    LaunchedEffect(state) { state.restoreOnceReady { currentReady } }
+    return state
 }
 
 /** A row's place in a [StardewListScreen] or hub: `space.s` from each side (iOS `RowMetric.glassInset`). */

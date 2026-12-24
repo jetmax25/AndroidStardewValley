@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.l10n.L10n
+import org.junit.Assert.assertThrows
+import java.util.concurrent.TimeoutException
+import kotlinx.coroutines.withTimeoutOrNull
 import android.app.Application
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
@@ -96,6 +100,7 @@ class WidgetRefreshTest {
     private val defaultRedraw = WidgetRefresher.redrawWidgets
     private val defaultAdded = WidgetRefresher.onWidgetAdded
     private val defaultHook = FarmDayHook.create
+    private val defaultGuideSource = WidgetRefresher.guideSource
 
     private fun refresher(
         guideData: GuideData = GuideDataTestFiles.guideData(),
@@ -142,6 +147,7 @@ class WidgetRefreshTest {
         WidgetRefresher.redrawWidgets = defaultRedraw
         WidgetRefresher.onWidgetAdded = defaultAdded
         FarmDayHook.create = defaultHook
+        WidgetRefresher.guideSource = defaultGuideSource
     }
 
     private fun setFarm(season: Season, day: Int, year: Int = 1) = runBlocking {
@@ -373,12 +379,17 @@ class WidgetRefreshTest {
             refresher(
                 isPro = {
                     inside.countDown()
-                    release.await(5, TimeUnit.SECONDS)
+                    // Never timed out: a wait that ran out would let the older read land first and pass with no lock.
+                    release.await()
                     false
                 },
             ).refresh()
         }
-        assertTrue(inside.await(30, TimeUnit.SECONDS))
+        // A bound on a failure, not a wait the pass depends on: the gate is reached on another thread.
+        if (!inside.await(60, TimeUnit.SECONDS)) {
+            release.countDown()
+            throw AssertionError("the older refresh never reached its gate")
+        }
         var newerStarted = false
         val newer = launch(Dispatchers.Unconfined) {
             refresher(
@@ -396,6 +407,85 @@ class WidgetRefreshTest {
         newer.join()
         older.join()
         assertTrue("the newer read is the one kept", snapshots.read()!!.isPro)
+    }
+
+    /** ASV-693 18.1.8: a redraw draws the last write, so a slow one holds no newer write back. */
+    @Test
+    fun aRedrawStillUnderWayDoesNotHoldTheNextWrite() = runBlocking {
+        val redrawing = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        setFarm(Season.SPRING, 1)
+        val first = launch(Dispatchers.IO) {
+            refresher(
+                redraw = {
+                    redrawing.countDown()
+                    release.await()
+                },
+            ).refresh()
+        }
+        try {
+            assertTrue(redrawing.await(60, TimeUnit.SECONDS))
+            setFarm(Season.SPRING, 2)
+            val second = launch(Dispatchers.IO) { refresher().refresh() }
+            withTimeoutOrNull(20_000) { second.join() }
+            assertEquals("Spring 2, Year 1", snapshots.read()!!.dateLabel)
+        } finally {
+            release.countDown()
+        }
+        first.join()
+    }
+
+    /** ASV-693 18.1.8: the three widgets' start-up refreshes share one set of guide tables. */
+    @Test
+    fun theAppsRefreshersLoadTheGuideTablesOnce() {
+        val opened = CopyOnWriteArrayList<String>()
+        val files = defaultFiles()
+        WidgetRefresher.guideSource = {
+            GuideDataSource { path ->
+                opened += path
+                files.open(path)
+            }
+        }
+        WidgetRefresher.placed = { true }
+        WidgetRefresher.redrawWidgets = {}
+        repeat(3) { runBlocking { WidgetRefresher.create(context, store).refresh() } }
+        assertTrue("nothing was read", opened.isNotEmpty())
+        assertEquals(opened.distinct(), opened.toList())
+    }
+
+    private fun defaultFiles(): GuideDataSource = FileGuideDataSource(GuideDataTestFiles.assetsDir)
+
+    /** ASV-693 18.2.6: the app's own refresher is given the co-op service, so it reads the viewed player. */
+    @Test
+    fun theAppsRefresherReadsTheViewedPlayer() {
+        val app = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
+        val coop = CoopPlayers(store, ActivePlayerPreference(app), room.scope())
+        runBlocking {
+            val farmhand = coop.addPlayer(farmId, "Robin").id
+            assertTrue(coop.setViewedPlayer(farmId, farmhand))
+            FriendshipProgress(store, farmId) { "" }.setHearts(9, "Sam")
+            FriendshipProgress(store, farmId, farmhand) { farmhand }.setHearts(9, "Penny")
+        }
+        WidgetRefresher.placed = { true }
+        WidgetRefresher.redrawWidgets = {}
+        runBlocking { WidgetRefresher.create(context, store).refresh() }
+        assertEquals("Penny", snapshots.read()!!.locator.villagers.first().name)
+    }
+
+    /** ASV-693 E1: a session outlives its widget, so it follows the language with none placed. */
+    @Test
+    fun withNoWidgetPlacedTheRunningSessionsStillFollowTheLanguage() {
+        val before = SnapshotWidget.language.value
+        WidgetRefresher.placed = { false }
+        WidgetRefresher.redrawWidgets = { redraws.incrementAndGet() }
+        try {
+            SnapshotWidget.language.value = "stale"
+            runBlocking { WidgetRefresher.onLanguageChanged(context) }
+            assertEquals(L10n.language, SnapshotWidget.language.value)
+            assertEquals(0, redraws.get())
+        } finally {
+            SnapshotWidget.language.value = before
+        }
     }
 
     @Test
@@ -417,7 +507,8 @@ class WidgetRefreshTest {
         )
         receiver.onReceive(context, Intent(SnapshotWidgetReceiver.ACTION_REFRESH))
         val finished = Shadow.extract<ShadowBroadcastPendingResult>(pending).future
-        assertFalse("held while the refresh runs", finished.isDone)
+        // Held while the refresh runs: a receiver that did not join it would finish within this time.
+        assertThrows(TimeoutException::class.java) { finished.get(500, TimeUnit.MILLISECONDS) }
         gate.complete(Unit)
         await("the broadcast to be finished") { finished.isDone }
     }

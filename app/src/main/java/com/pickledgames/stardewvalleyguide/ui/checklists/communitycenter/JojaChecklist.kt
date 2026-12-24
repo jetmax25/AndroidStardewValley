@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -85,7 +86,8 @@ internal fun JojaChecklist(
                 farm = farmName,
                 coop = coop,
             )
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            val scroll = rememberLateRowsScrollState(ready = snapshot != null)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll.list) {
                 item(key = "stardew.list.header") {
                     StardewListHeader(
                         placeholder = CommunityCenterStrings.JOJA_SEARCH_PLACEHOLDER,

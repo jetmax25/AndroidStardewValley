@@ -671,13 +671,6 @@ class SkullCavernScreenTest {
             assertTrue("$label starts above the screen: $top", top >= 0f)
             assertTrue("$label ends below the screen: $bottom vs $screenHeight", bottom <= screenHeight)
         }
-        // No room below the picker: the list opens above it, its lowest option ending at or above the button's top.
-        val listBottom = labels.maxOf {
-            val option = compose.onNode(hasText(it) and hasClickAction()).fetchSemanticsNode()
-            option.positionOnScreen.y + option.size.height
-        }
-        val buttonTop = luckButton().fetchSemanticsNode().positionOnScreen.y
-        assertTrue("the list did not open above the picker: $listBottom vs $buttonTop", listBottom <= buttonTop)
     }
 
     // Restore

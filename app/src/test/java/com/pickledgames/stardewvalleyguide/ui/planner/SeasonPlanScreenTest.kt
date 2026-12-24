@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -333,6 +336,28 @@ class SeasonPlanScreenTest {
         compose.onNodeWithTag(SeasonPlanTags.line(0))
             .assert(hasContentDescription("2 Potato · Planted Spring 2", substring = true))
         compose.onNodeWithTag(SeasonPlanTags.line(0)).assert(hasContentDescription("re-planted", substring = true))
+    }
+
+    /** ASV-693 18.1.11: holding "+" steps again and again, as iOS's stepper does; a tap steps once. */
+    @Test
+    fun holdingPlusRepeatsAndATapStepsOnce() {
+        show(start = SEASON_PLAN)
+        openEditor()
+        val plus = compose.onNode(
+            hasTestTag(StardewStepperCard.PLUS_TAG) and hasAnyAncestor(hasTestTag(SeasonPlanTags.COUNT)),
+            useUnmergedTree = true,
+        )
+        plus.performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("2", state(SeasonPlanTags.COUNT))
+
+        compose.mainClock.autoAdvance = false
+        plus.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(2_000)
+        plus.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        // The line-up is computed off the main thread, so the value is waited for.
+        compose.waitUntil(TIMEOUT) { state(SeasonPlanTags.COUNT).toInt() > 3 }
     }
 
     /** Two taps before a redraw both count, and neither passes the ends. */

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -128,7 +129,8 @@ internal fun Birthdays(
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(BirthdaysStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            val scroll = rememberLateRowsScrollState(ready = rows != null && days != null)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll.list) {
                 item(key = BirthdaysMetric.HEADER_KEY) {
                     StardewListHeader(
                         placeholder = BirthdaysStrings.SEARCH_PLACEHOLDER,

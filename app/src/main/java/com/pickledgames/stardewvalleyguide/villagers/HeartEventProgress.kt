@@ -23,7 +23,7 @@ import kotlinx.coroutines.sync.withLock
 class HeartEventProgress(
         private val store: FarmStore,
         private val farmId: Long,
-        private val playerId: String = ProgressScope.HOST,
+        private val playerId: String,
         private val writePlayer: suspend () -> String
 ) {
 
@@ -74,7 +74,7 @@ class HeartEventProgress(
          * Farm [farmId]'s seen heart events as [playerId] sees them, for a caller that never writes (ASV-534): every
          * write throws [IllegalStateException] before it touches the store.
          */
-        fun readOnly(store: FarmStore, farmId: Long, playerId: String = ProgressScope.HOST): HeartEventProgress =
+        fun readOnly(store: FarmStore, farmId: Long, playerId: String): HeartEventProgress =
                 HeartEventProgress(store, farmId, playerId) { FriendshipProgress.readOnlyWrite("HeartEventProgress", farmId, playerId) }
 
         /** The seen event ids in one read of the domain's slots (as [seenIds] reads them). */

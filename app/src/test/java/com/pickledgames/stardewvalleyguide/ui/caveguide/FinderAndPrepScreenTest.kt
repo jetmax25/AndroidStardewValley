@@ -406,8 +406,13 @@ class FinderAndPrepScreenTest {
         addThroughTheAlert("  Torch ")
         waitFor("the trimmed line was not added") { prep().customItems == listOf("Torch") }
         addThroughTheAlert("Torch")
-        compose.waitForIdle()
-        assertEquals("a duplicate was added", listOf("Torch"), prep().customItems)
+        // An add asks Room for the farm before it takes the lock, and resumes on the screen's scope, which stops with
+        // the test: one still under way then kept the lock (seen in CI). Adds run in the order asked, so once a later
+        // line is stored and the lock is free, the duplicate has run too.
+        addThroughTheAlert("Rope")
+        waitFor("the later line was not added") { "Rope" in prep().customItems }
+        waitFor("the last add did not finish") { !MinesPrepChecklist.lockFor(farm).isLocked }
+        assertEquals("a duplicate or a blank line was added", listOf("Torch", "Rope"), prep().customItems)
     }
 
     private fun fieldValue(tag: String): String =
