@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `FarmCreationFeature`, `FarmStorage`, `CropsFeature`, `ArtisanFeature`, `AnimalsFeature`, `BuildingsFeature`, `NotesFeature`
@@ -38,7 +38,34 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+| The farm row's type line ("Standard Farm") is translated (`%@ Farm` over the translated type name) | Scope: farm type names drawn go through `tr`. iOS leaves that line English. |
+| `Day`, `Year`, `Hilltop`, `Planted` are new overlay words (`i18n/android/farm.json`, `needs_review`) | The iOS catalogs have no such key. |
+| Text iOS leaves English stays English and is in `i18n/allow/farm.txt` with its iOS `file:line` | ASV-660 rule 6. |
+| A crop page's one-season icon takes `Season.displayName` (the art name), no longer `CropsText.seasonTitle` | The title is now translated; an art name never is. |
+| `remember`s holding menu layouts or figure lines are keyed on the configuration | ASV-660 rule 4. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Added:** `FarmL10nTest` (12 tests): seven sweeps (farms; farm settings and co-op; crops, plantings, fruit tree and calculator; machines and chains; animals; buildings and planner; notes and to-dos), `de` counts, a farm saved in `ja`, a to-do written in `de`, a farm made in German read in English, a player added unnamed in German.
+
+**Each test seen failing** (behaviour removed, then restored):
+
+| Removed | Test that failed |
+|---|---|
+| `tr(` of "Submit" | `farmsListSheetAndEditor` (`not translated (left over: [Submit])`) |
+| `tr(` of "Year" (Farm Settings) | `farmSettingsWithPacksMenusAndCoop` |
+| `tr(` of "%@ gold a day" | `cropsListPagesCalculatorAndPlantings` |
+| `trn(` of the recipe count | `machinesListPageAndChainCalculator` |
+| `tr(` of "Mark all petted" | `animalChoresRosterEditorAndPages` |
+| `tr(` of "Clint's Blacksmith" | `buildingsUpgradePagesAndPlanner` |
+| `tr(` of "Add note" | `todosNotesAndEditors` |
+| `tr(` of "Day %@" (notes) | `germanCountsAndPlacedArguments` |
+| `FarmsListModel.save` stores the translated default name | `aFarmSavedInJapaneseStoresWhatEnglishStores`, `aFarmMadeInGermanReadsInEnglishAfterSwitching` |
+| `addPlayer` stores the translated default name | `aPlayerAddedUnnamedInGermanIsStoredBlankAndReadsInEnglishAfterSwitching` |
+| The editor stores a translated word in the to-do's title | `aToDoWrittenInGermanStoresTheRowEnglishStores` |
+
+No test covers the art-name fix or the configuration keys (the sweep draws each pass from scratch).
+
+**Commands:** RESULTS
+
+**Left:** the full validate command was not run locally (CI runs it). German layout was not checked by eye (ASV-673). The `ui/shell` hub rows ("Animals", "Machines", …) belong to another ticket.

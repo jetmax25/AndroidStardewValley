@@ -34,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.buildings.BuildingsProgress
 import com.pickledgames.stardewvalleyguide.buildings.UpgradeKind
 import com.pickledgames.stardewvalleyguide.buildings.UpgradePlannerModel
 import com.pickledgames.stardewvalleyguide.buildings.UpgradeRef
+import com.pickledgames.stardewvalleyguide.crops.CropsText
 import com.pickledgames.stardewvalleyguide.crops.Planting
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.crops.fruitTrees
@@ -282,6 +283,12 @@ class FarmL10nTest {
         val listed = { waitForTag(CropsListMetric.ROW_TAG) }
         sweep.screen(open = listed, content = list)
         sweep.screen(open = { listed(); sortAndFilter() }, content = list)
+        // Sorted by Gold/Day, each row draws and says its figure.
+        sweep.screen(open = {
+            listed()
+            sortAndFilter()
+            tap(hasContentDescription(CropsText.GOLD_PER_DAY_TITLE) and hasClickAction())
+        }, content = list)
         val tree = timed { guideData.fruitTrees().rows.first().id }
         sweep.screen(open = { waitForText(tr("Harvest calculator")) }) {
             Page { CropPageScreen(deps, ShellTab.Farm, "(O)188") }
@@ -299,7 +306,7 @@ class FarmL10nTest {
         }
         sweep.screen(open = { waitForText("12") }, content = empty)
         sweep.screen(open = { waitForText("12"); sortAndFilter() }, content = empty)
-        timed { listOf("A", "B", "C").forEach { PlantingsStore.lockFor(id).isLocked } }
+        compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
     }
 
     private fun planting(id: String, cropItemId: String, day: Int, quantity: Int) = Planting(
@@ -420,7 +427,7 @@ class FarmL10nTest {
         L10nTestAssets.use("de")
         assertEquals("1 Tag", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(1))
         assertEquals("4 Tage", com.pickledgames.stardewvalleyguide.crops.PlantingsText.dayCount(4))
-        assertEquals("Gepflanzt: Frühling 5", com.pickledgames.stardewvalleyguide.crops.CropsText.planted(Season.SPRING, 5))
+        assertEquals("Gepflanzt: Frühling 5", CropsText.planted(Season.SPRING, 5))
         assertEquals("Tag 3", com.pickledgames.stardewvalleyguide.notes.NotesText.day(3))
     }
 
