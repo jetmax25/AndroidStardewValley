@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.calendar
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import java.util.Locale
 
 // ASV-503: iOS `PrizeShopViewModel` (`Packages/CalendarFeature/Sources/CalendarFeature/FestivalViewModels.swift:255-343`
@@ -52,18 +54,18 @@ class PrizeShopModel(
     val title: String
         get() {
             val singular = itemName(shop.currencyItemId) ?: shop.currencyItemId
-            return if (shop.mode == PrizeShopMode.SEQUENCE) "$singular prizes" else "$singular shop"
+            return if (shop.mode == PrizeShopMode.SEQUENCE) tr("%@ prizes", singular) else tr("%@ shop", singular)
         }
 
     /** How the shop pays out, in the app's words. */
     val explanation: String
         get() = when (shop.mode) {
-            PrizeShopMode.BUY -> "Spend $currencyName on any row. Rows you can afford with what you have are marked."
-            PrizeShopMode.SEQUENCE -> "Each ${oneCurrency()} pays out the next prize, in this order."
+            PrizeShopMode.BUY -> tr("Spend %@ on any row. Rows you can afford with what you have are marked.", currencyName)
+            PrizeShopMode.SEQUENCE -> tr("Each %@ pays out the next prize, in this order.", oneCurrency())
         }
 
     /** "I have 100 Calico Eggs". */
-    fun haveText(have: Int): String = "I have $have $currencyName"
+    fun haveText(have: Int): String = tr("I have %@ %@", have, currencyName)
 
     /** iOS `setHave(_:)`: [count] clamped to 0…[MAXIMUM], the value the screen keeps. Saves nothing. */
     fun setHave(count: Int): Int = count.coerceIn(0, MAXIMUM)
@@ -99,7 +101,7 @@ class PrizeShopModel(
         val name = itemName(stock.itemId) ?: stock.itemId
         val title = if (stock.quantity > 1) "$name ×${stock.quantity}" else name
         val parts = mutableListOf("${stock.cost} ${if (stock.cost == 1) oneCurrency() else currencyName}")
-        stock.limit?.let { parts += "up to $it" }
+        stock.limit?.let { parts += tr("up to %@", it) }
         if (stock.rotating) parts += ONE_EACH_DAY
         val state = when (shop.mode) {
             PrizeShopMode.BUY -> if (stock.cost <= have) State.AFFORDABLE else null
@@ -116,12 +118,12 @@ class PrizeShopModel(
     private fun oneCurrency(): String = itemName(shop.currencyItemId) ?: currencyName
 
     companion object {
-        const val AFFORDABLE_TEXT: String = "Affordable"
-        const val REACHED_TEXT: String = "Reached"
+        val AFFORDABLE_TEXT: String get() = tr("Affordable")
+        val REACHED_TEXT: String get() = trc("CalendarFeature", "Reached")
 
         /** The most "I have" holds (iOS `maximum`). */
         const val MAXIMUM: Int = 999
 
-        const val ONE_EACH_DAY: String = "one of these each day"
+        val ONE_EACH_DAY: String get() = tr("one of these each day")
     }
 }

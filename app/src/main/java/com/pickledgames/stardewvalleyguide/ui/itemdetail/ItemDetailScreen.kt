@@ -248,7 +248,11 @@ fun ItemDetailContent(
                 if (domainTitle != null) {
                     showOnMap?.invoke(Modifier.fillMaxWidth())
                     PairedWithTodo(state.addToTodoTitle, onAddToTodo) { modifier ->
-                        StardewButton(domainTitle, onClick = { onOpenDomain(domainTitle) }, modifier = modifier)
+                        StardewButton(
+                            ItemDetailStrings.domainLabel(domainTitle),
+                            onClick = { onOpenDomain(domainTitle) },
+                            modifier = modifier,
+                        )
                     }
                 } else {
                     PairedWithTodo(state.addToTodoTitle, onAddToTodo, showOnMap)

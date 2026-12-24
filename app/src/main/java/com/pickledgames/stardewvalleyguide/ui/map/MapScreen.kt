@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.map.MapFocus
 import com.pickledgames.stardewvalleyguide.map.MapGeometry
 import com.pickledgames.stardewvalleyguide.map.MapInputs
@@ -111,7 +112,7 @@ import kotlin.math.roundToInt
 
 /** The screen's words (iOS `makeMapScreen`'s title and the filter bar's menu title). */
 object MapScreenStrings {
-    const val TITLE: String = "Map"
+    val TITLE: String get() = tr("Map")
 
     /** A menu row's words (iOS `StardewFilterBar`: `"\(section.title): \(chosen)"`), or the section's title alone. */
     fun menuTitle(section: String, chosen: String?): String = if (chosen == null) section else "$section: $chosen"

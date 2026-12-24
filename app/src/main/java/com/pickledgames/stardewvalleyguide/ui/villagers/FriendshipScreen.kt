@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -220,5 +221,5 @@ object FriendshipMetric {
 /** The words the Friendship screens say. English only until the languages ticket (S9, decision D9). */
 object FriendshipStrings {
     /** The bar title, the hub row's own words (iOS `FriendshipFeatureFactory.title`). */
-    const val TITLE: String = "Friendship"
+    val TITLE: String get() = tr("Friendship")
 }
