@@ -131,7 +131,7 @@ object ShellStrings {
  * feature until that feature is built, except the Villagers hub's, which open the Villagers tab's own
  * routes ([villagersTabDestinations], ASV-167), the Checklists hub's, which open the Checklists
  * tab's own routes ([checklistsTabDestinations], ASV-200), the Farm hub's, which open the Farm features' routes on
- * the Farm tab ([ShellTab.hubRowRoute], ASV-400; Goal Planner and Crop Planner stay Coming soon), and the Explore
+ * the Farm tab ([ShellTab.hubRowRoute], ASV-400; the planners' routes are ASV-612's), and the Explore
  * hub's, which open the Explore features' routes on the Explore tab (ASV-500; Pro's row the Pro page, ASV-602). Today's root
  * is [todayRoot]: the Today screen
  * ([TodayRoute], ASV-136), its rows pushing on the Today tab. [farmName] is the current farm's

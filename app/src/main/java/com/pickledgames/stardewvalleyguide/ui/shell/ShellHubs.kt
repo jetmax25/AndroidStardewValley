@@ -38,7 +38,7 @@ enum class ShellTab(val key: String, val title: String) {
      * ([checklistsHubRowRoute], ASV-200), the Farm hub's rows the Farm features' routes on the Farm tab
      * ([farmHubRowRoute], ASV-400: `tab/Farm/farmSettings` … `tab/Farm/notes`, Fish Ponds `tab/Farm/fishPonds`), the
      * Explore hub's rows the Explore features' routes on the Explore tab ([exploreHubRowRoute], ASV-500:
-     * `tab/Explore/map` … `tab/Explore/more`); every other row (Goal Planner, Crop Planner, Pro) opens its
+     * `tab/Explore/map` … `tab/Explore/more`, Pro `tab/Explore/pro`); a row with no route of its own opens its
      * [comingSoonRoute].
      */
     fun hubRowRoute(row: Int): String = when (this) {
@@ -75,8 +75,8 @@ data class ShellHubRow(
  * `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift` at `034ccf35`
  * (`makeRootTabBarController`, lines 178–279). Each tab's rows open their features' routes
  * ([ShellTab.hubRowRoute]: Villagers ASV-167, Checklists ASV-200, Farm ASV-400, Explore ASV-500), each Coming soon
- * until its screen lands; Goal Planner and Crop Planner open the shell's "Coming soon" screen until S8, and Pro opens the
- * Pro page (ASV-602).
+ * until its screen lands; Goal Planner opens its screen (ASV-612), Crop Planner's route is Coming soon until ASV-616,
+ * and Pro opens the Pro page (ASV-602).
  */
 object ShellHubs {
 
