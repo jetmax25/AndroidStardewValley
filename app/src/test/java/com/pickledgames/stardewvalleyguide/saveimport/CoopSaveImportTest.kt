@@ -365,7 +365,7 @@ class CoopSaveImportTest {
 
     /**
      * The import, then the re-import (matched players), writes only the apply's own sets (counted by [ImportHooks]);
-     * Android has no check-off hook to count (ASV-485's decision), so "no check-off" is that every write is the apply's
+     * "No check-off" is read here as: every write is the apply's
      * and a re-import of the same save writes no tracker row for any player beyond the record.
      */
     @Test

@@ -157,7 +157,7 @@ class HeartEventScreenTest {
         val farmId = room.farm()
         show("133")
         assertToggle(HeartEventStrings.MARK_SEEN)
-        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(133, true) }
+        runBlocking { HeartEventProgress(room.store, farmId, ProgressScope.HOST) { ProgressScope.HOST }.setSeen(133, true) }
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
     }
 
@@ -176,7 +176,7 @@ class HeartEventScreenTest {
     @Test
     fun markNotSeen_onASeenEvent_unticksIt_andGoesBack() {
         val farmId = room.farm()
-        runBlocking { HeartEventProgress(room.store, farmId) { ProgressScope.HOST }.setSeen(134, true) }
+        runBlocking { HeartEventProgress(room.store, farmId, ProgressScope.HOST) { ProgressScope.HOST }.setSeen(134, true) }
         show("134")
         assertToggle(HeartEventStrings.MARK_NOT_SEEN)
         compose.onNodeWithTag(HeartEventMetric.TOGGLE_TAG).performClick()

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.saveimport
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,6 +40,12 @@ object SaveImportRoutes {
     fun saveImport(tab: ShellTab): String = "${tab.route}/saveImport"
 }
 
+/**
+ * Takes a hold that lasts as long as an Import from Save is on a stack, shown or not. The shell provides the review
+ * prompt's (BACKLOG 18.1.1); elsewhere it holds nothing.
+ */
+val LocalSaveImportHold = staticCompositionLocalOf<() -> AutoCloseable> { { AutoCloseable {} } }
+
 /** `saveImport` on [tab]: the screen, over a model held in the screen's entry (its holder's `viewModelScope`). */
 fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependenciesProvider) {
     composable(SaveImportRoutes.saveImport(tab)) {
@@ -60,7 +67,12 @@ fun NavGraphBuilder.saveImportDestinations(tab: ShellTab, deps: FarmDependencies
  * "Created “…”" summary is up ([saveImportDependencies] reads the current farm at each call instead). [onFinished] is
  * set while the screen is composed and cleared when it leaves, so Cancel and Done pop only the screen that is shown.
  */
-internal class SaveImportModelHolder(store: FarmStore, guideData: GuideData) : ViewModel() {
+internal class SaveImportModelHolder(store: FarmStore, guideData: GuideData, hold: AutoCloseable) : ViewModel() {
+    init {
+        // Closed when the entry is popped, not on a tab switch or a rotation.
+        addCloseable(hold)
+    }
+
     var onFinished: () -> Unit = {}
     val model: SaveImportModel = SaveImportModel(saveImportDependencies(store, guideData) { onFinished() }, viewModelScope)
 
@@ -77,8 +89,9 @@ internal class SaveImportModelHolder(store: FarmStore, guideData: GuideData) : V
 @Composable
 fun rememberSaveImportModel(store: FarmStore, guideData: GuideData, onFinished: () -> Unit): SaveImportModel {
     val owner = checkNotNull(LocalViewModelStoreOwner.current) { "The Import from Save screen needs a ViewModelStoreOwner" }
+    val hold = LocalSaveImportHold.current
     val holder = remember(store, guideData, owner) {
-        val factory = viewModelFactory { initializer { SaveImportModelHolder(store, guideData) } }
+        val factory = viewModelFactory { initializer { SaveImportModelHolder(store, guideData, hold()) } }
         ViewModelProvider.create(owner, factory)[SaveImportModelHolder.KEY, SaveImportModelHolder::class]
     }
     val finish by rememberUpdatedState(onFinished)

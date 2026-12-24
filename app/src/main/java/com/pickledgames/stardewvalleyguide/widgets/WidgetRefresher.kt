@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.l10n.L10n
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -45,7 +46,7 @@ import kotlinx.coroutines.withContext
  */
 class WidgetRefresher(
     private val store: FarmStore,
-    /** Its own instance, never given content packs: the widgets stay vanilla, as on iOS. */
+    /** The widgets' own, never given content packs: they stay vanilla, as on iOS. */
     private val guideData: GuideData,
     /** For the viewed player, read at each refresh; null reads the host's rows. */
     coop: CoopPlayers?,
@@ -59,21 +60,20 @@ class WidgetRefresher(
     private val player = ChecklistPlayer(coop)
 
     suspend fun refresh() = withContext(dispatcher) {
-        // One refresh at a time, process-wide: an older read never lands after a newer one.
-        lock.withLock {
-            try {
-                if (isPlaced()) {
-                    val farm = store.currentFarm().first()
-                    if (farm != null) {
-                        snapshots.write(WidgetSnapshotWriter.make(input(farm)))
-                        redraw()
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "The widget snapshot could not be refreshed", e)
+        try {
+            // One read and write at a time, process-wide: an older read never lands after a newer one.
+            val written = lock.withLock {
+                if (!isPlaced()) return@withLock false
+                val farm = store.currentFarm().first() ?: return@withLock false
+                snapshots.write(WidgetSnapshotWriter.make(input(farm)))
+                true
             }
+            // Outside the lock: a redraw draws the last snapshot written, so a slow one holds no newer write back.
+            if (written) redraw()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "The widget snapshot could not be refreshed", e)
         }
     }
 
@@ -143,6 +143,22 @@ class WidgetRefresher(
         @VisibleForTesting
         internal val lock = Mutex()
 
+        /** Seam for tests: the tables [create]'s refreshers read. */
+        @VisibleForTesting
+        var guideSource: (Context) -> GuideDataSource = { AssetGuideDataSource(it.assets) }
+
+        private var guide: Pair<Context, GuideData>? = null
+
+        /**
+         * One instance for the process, so the three receivers' start-up refreshes load the tables once. Keyed on the
+         * application, of which a process has one.
+         */
+        @Synchronized
+        private fun guideData(application: Context): GuideData {
+            guide?.let { (owner, data) -> if (owner === application) return data }
+            return GuideData(guideSource(application)).also { guide = application to it }
+        }
+
         /** The three widgets' receivers: a placed widget is one of theirs. */
         private val RECEIVERS = listOf(
             BirthdaysWidgetReceiver::class.java, LocatorWidgetReceiver::class.java, PerfectionWidgetReceiver::class.java,
@@ -165,10 +181,14 @@ class WidgetRefresher(
 
         /**
          * A language change (ASV-668): the snapshot is refreshed and then every widget redrawn, also one the refresh
-         * wrote nothing for (no farm, or a failed read). With no widget placed it does nothing.
+         * wrote nothing for (no farm, or a failed read). With no widget placed only the running sessions' language is
+         * set: a session outlives its widget's removal, and a later change back must still reach it.
          */
         suspend fun onLanguageChanged(context: Context) {
-            if (!placed(context)) return
+            if (!placed(context)) {
+                SnapshotWidget.language.value = L10n.language
+                return
+            }
             onWidgetAdded(context)
             SnapshotWidget.language.value = L10n.language
             redrawWidgets(context)
@@ -221,7 +241,7 @@ class WidgetRefresher(
             val preferences = application.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
             return WidgetRefresher(
                 store = store,
-                guideData = GuideData(AssetGuideDataSource(application.assets)),
+                guideData = guideData(application),
                 // Only the viewed player is read here, which never uses the service's scope.
                 coop = CoopPlayers(store, ActivePlayerPreference(preferences), CoroutineScope(SupervisorJob())),
                 sliderPreferences = { todayPreferences(application) },
