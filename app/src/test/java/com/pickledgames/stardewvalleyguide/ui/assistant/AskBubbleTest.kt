@@ -655,6 +655,19 @@ class AskBubbleTest {
     }
 
     @Test
+    fun aProPlayerSeesNone() {
+        showShell(services = ::adServices)
+        compose.runOnUiThread { pro.value = true }
+        compose.waitForIdle()
+        follow("Melon", AppDestination("farm", 0, mapOf("Crop" to "Melon")))
+        // Off the item page onto the list, so that the crop page is left for the list too.
+        readThenLeave()
+        push(CropsRoutes.crop(ShellTab.Farm, "(O)254"))
+        readThenLeave()
+        assertEquals(0, shows())
+    }
+
+    @Test
     fun aLinkThatTakesATimedPageOff_isNotThePlayerLeavingIt() {
         showShell(ShellTab.Explore, services = ::adServices)
         push(ShellRoutes.villager(ShellTab.Explore, "Leah"))
