@@ -72,3 +72,5 @@
 - Files outside the ticket's list: `ui/shell/StardewShell.kt` (in Decisions).
 - Local runs: `assembleDebug`, `lintDebug`, the goals, shell, today, farm, pro and route test classes, `verifyRoborazziDebug` for them and the Python checks; the full validate command is CI's.
 - Follow-ups: quick taps on the year stepper can each step from the value drawn before the reload.
+
+Close-out fix from the reviews: the "Goal" and deadline season menus name their value in the title only, so TalkBack says it once. `GoalPlannerScreenTest.eachMenuSaysItsValueOnce`, seen failing with the Goal menu's state put back.

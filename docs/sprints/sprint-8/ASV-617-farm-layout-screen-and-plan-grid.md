@@ -88,3 +88,9 @@
 | No compact outlined mark | small-tile letter test, goldens |
 | Click label back to the hint | `oneGridNodePlusOneRowPerItem` |
 | Column and row reset on open | `talkBackCanPlaceAndRemove` |
+
+Close-out fixes from the reviews:
+
+- `aCancelledGesturePlacesNothing`: a gesture the system cancels places nothing. Seen failing with the grid taking any lifted pointer as a tap, consumed or not.
+- The `PlanGridGlyph` comment now says the protected outlines are drawn from `PlanGridCell.protected`, not from the glyph list.
+- `farmPlaceholder` (no callers) is removed from `ui/farm/FarmNavGraph.kt`.

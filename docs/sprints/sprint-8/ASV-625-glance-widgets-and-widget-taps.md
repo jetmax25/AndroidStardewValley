@@ -59,7 +59,7 @@ Debug `ShellActivity`: read `intent.data` through `WidgetDeepLink.parse` in `onC
 
 ## Close-out
 
-Tests added: `WidgetContentTest` (15), `WidgetScreenshotTest` (5 goldens `widget_*_light.png`), `WidgetSizeTest` (2), `ShellDeepLinksTest` (6), `ShellActivityDeepLinkTest` (5), `FarmSwitchPopTest` (+2, 1 changed), `NoRippleSourceTest` (+1). The redraw test runs a real `PerfectionWidget` session (`runComposition`): the Glance unit-test composition does not recompose on a flow change.
+Tests added: `WidgetContentTest` (16), `WidgetScreenshotTest` (5 goldens `widget_*_light.png`), `WidgetSizeTest` (2), `ShellDeepLinksTest` (6), `ShellActivityDeepLinkTest` (5), `FarmSwitchPopTest` (+2, 1 changed), `NoRippleSourceTest` (+1). The redraw test runs a real `PerfectionWidget` session (`runComposition`): the Glance unit-test composition does not recompose on a flow change.
 
 Each guard broken once, its tests seen failing, then restored:
 
@@ -87,3 +87,10 @@ Each guard broken once, its tests seen failing, then restored:
 Not run: the emulator (the exit demo checks the placed widgets), including the Linux comparison of the goldens before CI.
 
 For ASV-668: the word "Year" in `WidgetText.dateLabel` (`widgets/WidgetSnapshot.kt`) is shown by the widgets and is outside `WidgetStrings`.
+
+Close-out fixes from the reviews (each changed or new test seen failing with its guard broken):
+
+- Pro is only ever granted (ASV-601), so the comments, two test names and the decision row no longer speak of a refund; the live check stays as a safeguard.
+- The free Birthdays content test now runs with no live entitlement; broken: the live flag gating every kind.
+- `aPurchase_redrawsARunningWidget`: a purchase redraws a running widget; broken: `isPro.value` in place of `isPro.collectAsState()`.
+- `WidgetSizeTest` uses the longest note ("Summer 28, Year 999" at "12:00 AM"): all four rows stay whole up to font scale 1.15, so no size changed. Broken: a 160 dp minimum (the large-font case fails).
