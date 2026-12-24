@@ -1,0 +1,1841 @@
+{
+  "schema_version": 1,
+  "entities": [
+    {
+      "slug": "abigail",
+      "display_name": "Abigail",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Abigail"
+        }
+      }
+    },
+    {
+      "slug": "alex",
+      "display_name": "Alex",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Alex"
+        }
+      }
+    },
+    {
+      "slug": "caroline",
+      "display_name": "Caroline",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Caroline"
+        }
+      }
+    },
+    {
+      "slug": "clint",
+      "display_name": "Clint",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Clint"
+        }
+      }
+    },
+    {
+      "slug": "demetrius",
+      "display_name": "Demetrius",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Demetrius"
+        }
+      }
+    },
+    {
+      "slug": "dwarf",
+      "display_name": "Dwarf",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Dwarf"
+        }
+      }
+    },
+    {
+      "slug": "elliott",
+      "display_name": "Elliott",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Elliott"
+        }
+      }
+    },
+    {
+      "slug": "emily",
+      "display_name": "Emily",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Emily"
+        }
+      }
+    },
+    {
+      "slug": "evelyn",
+      "display_name": "Evelyn",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Evelyn"
+        }
+      }
+    },
+    {
+      "slug": "george",
+      "display_name": "George",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "George"
+        }
+      }
+    },
+    {
+      "slug": "gus",
+      "display_name": "Gus",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Gus"
+        }
+      }
+    },
+    {
+      "slug": "haley",
+      "display_name": "Haley",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Haley"
+        }
+      }
+    },
+    {
+      "slug": "harvey",
+      "display_name": "Harvey",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Harvey"
+        }
+      }
+    },
+    {
+      "slug": "jas",
+      "display_name": "Jas",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Jas"
+        }
+      }
+    },
+    {
+      "slug": "jodi",
+      "display_name": "Jodi",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Jodi"
+        }
+      }
+    },
+    {
+      "slug": "kent",
+      "display_name": "Kent",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Kent"
+        }
+      }
+    },
+    {
+      "slug": "krobus",
+      "display_name": "Krobus",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Krobus"
+        }
+      }
+    },
+    {
+      "slug": "leah",
+      "display_name": "Leah",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Leah"
+        }
+      }
+    },
+    {
+      "slug": "leo",
+      "display_name": "Leo",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Leo"
+        }
+      }
+    },
+    {
+      "slug": "lewis",
+      "display_name": "Lewis",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Lewis"
+        }
+      }
+    },
+    {
+      "slug": "linus",
+      "display_name": "Linus",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Linus"
+        }
+      }
+    },
+    {
+      "slug": "marnie",
+      "display_name": "Marnie",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Marnie"
+        }
+      }
+    },
+    {
+      "slug": "maru",
+      "display_name": "Maru",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Maru"
+        }
+      }
+    },
+    {
+      "slug": "pam",
+      "display_name": "Pam",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Pam"
+        }
+      }
+    },
+    {
+      "slug": "penny",
+      "display_name": "Penny",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Penny"
+        }
+      }
+    },
+    {
+      "slug": "pierre",
+      "display_name": "Pierre",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Pierre"
+        }
+      }
+    },
+    {
+      "slug": "robin",
+      "display_name": "Robin",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Robin"
+        }
+      }
+    },
+    {
+      "slug": "sam",
+      "display_name": "Sam",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Sam"
+        }
+      }
+    },
+    {
+      "slug": "sandy",
+      "display_name": "Sandy",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Sandy"
+        }
+      }
+    },
+    {
+      "slug": "sebastian",
+      "display_name": "Sebastian",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Sebastian"
+        }
+      }
+    },
+    {
+      "slug": "shane",
+      "display_name": "Shane",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Shane"
+        }
+      }
+    },
+    {
+      "slug": "vincent",
+      "display_name": "Vincent",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Vincent"
+        }
+      }
+    },
+    {
+      "slug": "willy",
+      "display_name": "Willy",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Willy"
+        }
+      }
+    },
+    {
+      "slug": "wizard",
+      "display_name": "Wizard",
+      "kind": "villager",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {
+          "Villager": "Wizard"
+        }
+      }
+    },
+    {
+      "slug": "albacore",
+      "display_name": "Albacore",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Albacore"
+        }
+      }
+    },
+    {
+      "slug": "anchovy",
+      "display_name": "Anchovy",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Anchovy"
+        }
+      }
+    },
+    {
+      "slug": "angler",
+      "display_name": "Angler",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Angler"
+        }
+      }
+    },
+    {
+      "slug": "blobfish",
+      "display_name": "Blobfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Blobfish"
+        }
+      }
+    },
+    {
+      "slug": "blue_discus",
+      "display_name": "Blue Discus",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Blue Discus"
+        }
+      }
+    },
+    {
+      "slug": "bream",
+      "display_name": "Bream",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Bream"
+        }
+      }
+    },
+    {
+      "slug": "bullhead",
+      "display_name": "Bullhead",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Bullhead"
+        }
+      }
+    },
+    {
+      "slug": "carp",
+      "display_name": "Carp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Carp"
+        }
+      }
+    },
+    {
+      "slug": "catfish",
+      "display_name": "Catfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Catfish"
+        }
+      }
+    },
+    {
+      "slug": "cave_jelly",
+      "display_name": "Cave Jelly",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Cave Jelly"
+        }
+      }
+    },
+    {
+      "slug": "chub",
+      "display_name": "Chub",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Chub"
+        }
+      }
+    },
+    {
+      "slug": "clam",
+      "display_name": "Clam",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Clam"
+        }
+      }
+    },
+    {
+      "slug": "cockle",
+      "display_name": "Cockle",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Cockle"
+        }
+      }
+    },
+    {
+      "slug": "crab",
+      "display_name": "Crab",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Crab"
+        }
+      }
+    },
+    {
+      "slug": "crayfish",
+      "display_name": "Crayfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Crayfish"
+        }
+      }
+    },
+    {
+      "slug": "crimsonfish",
+      "display_name": "Crimsonfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Crimsonfish"
+        }
+      }
+    },
+    {
+      "slug": "dorado",
+      "display_name": "Dorado",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Dorado"
+        }
+      }
+    },
+    {
+      "slug": "eel",
+      "display_name": "Eel",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Eel"
+        }
+      }
+    },
+    {
+      "slug": "flounder",
+      "display_name": "Flounder",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Flounder"
+        }
+      }
+    },
+    {
+      "slug": "ghostfish",
+      "display_name": "Ghostfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Ghostfish"
+        }
+      }
+    },
+    {
+      "slug": "glacierfish",
+      "display_name": "Glacierfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Glacierfish"
+        }
+      }
+    },
+    {
+      "slug": "glacierfish_jr",
+      "display_name": "Glacierfish Jr.",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Glacierfish Jr."
+        }
+      }
+    },
+    {
+      "slug": "goby",
+      "display_name": "Goby",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Goby"
+        }
+      }
+    },
+    {
+      "slug": "green_algae",
+      "display_name": "Green Algae",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Green Algae"
+        }
+      }
+    },
+    {
+      "slug": "halibut",
+      "display_name": "Halibut",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Halibut"
+        }
+      }
+    },
+    {
+      "slug": "herring",
+      "display_name": "Herring",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Herring"
+        }
+      }
+    },
+    {
+      "slug": "ice_pip",
+      "display_name": "Ice Pip",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Ice Pip"
+        }
+      }
+    },
+    {
+      "slug": "largemouth_bass",
+      "display_name": "Largemouth Bass",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Largemouth Bass"
+        }
+      }
+    },
+    {
+      "slug": "lava_eel",
+      "display_name": "Lava Eel",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Lava Eel"
+        }
+      }
+    },
+    {
+      "slug": "legend",
+      "display_name": "Legend",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Legend"
+        }
+      }
+    },
+    {
+      "slug": "legend_ii",
+      "display_name": "Legend II",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Legend II"
+        }
+      }
+    },
+    {
+      "slug": "lingcod",
+      "display_name": "Lingcod",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Lingcod"
+        }
+      }
+    },
+    {
+      "slug": "lionfish",
+      "display_name": "Lionfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Lionfish"
+        }
+      }
+    },
+    {
+      "slug": "lobster",
+      "display_name": "Lobster",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Lobster"
+        }
+      }
+    },
+    {
+      "slug": "midnight_carp",
+      "display_name": "Midnight Carp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Midnight Carp"
+        }
+      }
+    },
+    {
+      "slug": "midnight_squid",
+      "display_name": "Midnight Squid",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Midnight Squid"
+        }
+      }
+    },
+    {
+      "slug": "ms_angler",
+      "display_name": "Ms. Angler",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Ms. Angler"
+        }
+      }
+    },
+    {
+      "slug": "mussel",
+      "display_name": "Mussel",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Mussel"
+        }
+      }
+    },
+    {
+      "slug": "mutant_carp",
+      "display_name": "Mutant Carp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Mutant Carp"
+        }
+      }
+    },
+    {
+      "slug": "octopus",
+      "display_name": "Octopus",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Octopus"
+        }
+      }
+    },
+    {
+      "slug": "oyster",
+      "display_name": "Oyster",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Oyster"
+        }
+      }
+    },
+    {
+      "slug": "perch",
+      "display_name": "Perch",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Perch"
+        }
+      }
+    },
+    {
+      "slug": "periwinkle",
+      "display_name": "Periwinkle",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Periwinkle"
+        }
+      }
+    },
+    {
+      "slug": "pike",
+      "display_name": "Pike",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Pike"
+        }
+      }
+    },
+    {
+      "slug": "pufferfish",
+      "display_name": "Pufferfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Pufferfish"
+        }
+      }
+    },
+    {
+      "slug": "radioactive_carp",
+      "display_name": "Radioactive Carp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Radioactive Carp"
+        }
+      }
+    },
+    {
+      "slug": "rainbow_trout",
+      "display_name": "Rainbow Trout",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Rainbow Trout"
+        }
+      }
+    },
+    {
+      "slug": "red_mullet",
+      "display_name": "Red Mullet",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Red Mullet"
+        }
+      }
+    },
+    {
+      "slug": "red_snapper",
+      "display_name": "Red Snapper",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Red Snapper"
+        }
+      }
+    },
+    {
+      "slug": "river_jelly",
+      "display_name": "River Jelly",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "River Jelly"
+        }
+      }
+    },
+    {
+      "slug": "salmon",
+      "display_name": "Salmon",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Salmon"
+        }
+      }
+    },
+    {
+      "slug": "sandfish",
+      "display_name": "Sandfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sandfish"
+        }
+      }
+    },
+    {
+      "slug": "sardine",
+      "display_name": "Sardine",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sardine"
+        }
+      }
+    },
+    {
+      "slug": "scorpion_carp",
+      "display_name": "Scorpion Carp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Scorpion Carp"
+        }
+      }
+    },
+    {
+      "slug": "sea_cucumber",
+      "display_name": "Sea Cucumber",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sea Cucumber"
+        }
+      }
+    },
+    {
+      "slug": "sea_jelly",
+      "display_name": "Sea Jelly",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sea Jelly"
+        }
+      }
+    },
+    {
+      "slug": "seaweed",
+      "display_name": "Seaweed",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Seaweed"
+        }
+      }
+    },
+    {
+      "slug": "shad",
+      "display_name": "Shad",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Shad"
+        }
+      }
+    },
+    {
+      "slug": "shrimp",
+      "display_name": "Shrimp",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Shrimp"
+        }
+      }
+    },
+    {
+      "slug": "slimejack",
+      "display_name": "Slimejack",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Slimejack"
+        }
+      }
+    },
+    {
+      "slug": "smallmouth_bass",
+      "display_name": "Smallmouth Bass",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Smallmouth Bass"
+        }
+      }
+    },
+    {
+      "slug": "snail",
+      "display_name": "Snail",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Snail"
+        }
+      }
+    },
+    {
+      "slug": "son_of_crimsonfish",
+      "display_name": "Son of Crimsonfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Son of Crimsonfish"
+        }
+      }
+    },
+    {
+      "slug": "spook_fish",
+      "display_name": "Spook Fish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Spook Fish"
+        }
+      }
+    },
+    {
+      "slug": "squid",
+      "display_name": "Squid",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Squid"
+        }
+      }
+    },
+    {
+      "slug": "stingray",
+      "display_name": "Stingray",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Stingray"
+        }
+      }
+    },
+    {
+      "slug": "stonefish",
+      "display_name": "Stonefish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Stonefish"
+        }
+      }
+    },
+    {
+      "slug": "sturgeon",
+      "display_name": "Sturgeon",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sturgeon"
+        }
+      }
+    },
+    {
+      "slug": "sunfish",
+      "display_name": "Sunfish",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Sunfish"
+        }
+      }
+    },
+    {
+      "slug": "super_cucumber",
+      "display_name": "Super Cucumber",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Super Cucumber"
+        }
+      }
+    },
+    {
+      "slug": "tiger_trout",
+      "display_name": "Tiger Trout",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Tiger Trout"
+        }
+      }
+    },
+    {
+      "slug": "tilapia",
+      "display_name": "Tilapia",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Tilapia"
+        }
+      }
+    },
+    {
+      "slug": "tuna",
+      "display_name": "Tuna",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Tuna"
+        }
+      }
+    },
+    {
+      "slug": "void_salmon",
+      "display_name": "Void Salmon",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Void Salmon"
+        }
+      }
+    },
+    {
+      "slug": "walleye",
+      "display_name": "Walleye",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Walleye"
+        }
+      }
+    },
+    {
+      "slug": "white_algae",
+      "display_name": "White Algae",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "White Algae"
+        }
+      }
+    },
+    {
+      "slug": "woodskip",
+      "display_name": "Woodskip",
+      "kind": "fish",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {
+          "Fish": "Woodskip"
+        }
+      }
+    },
+    {
+      "slug": "amaranth",
+      "display_name": "Amaranth",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Amaranth"
+        }
+      }
+    },
+    {
+      "slug": "ancient_fruit",
+      "display_name": "Ancient Fruit",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Ancient Fruit"
+        }
+      }
+    },
+    {
+      "slug": "artichoke",
+      "display_name": "Artichoke",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Artichoke"
+        }
+      }
+    },
+    {
+      "slug": "beet",
+      "display_name": "Beet",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Beet"
+        }
+      }
+    },
+    {
+      "slug": "blue_jazz",
+      "display_name": "Blue Jazz",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Blue Jazz"
+        }
+      }
+    },
+    {
+      "slug": "blueberry",
+      "display_name": "Blueberry",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Blueberry"
+        }
+      }
+    },
+    {
+      "slug": "bok_choy",
+      "display_name": "Bok Choy",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Bok Choy"
+        }
+      }
+    },
+    {
+      "slug": "cactus_fruit",
+      "display_name": "Cactus Fruit",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Cactus Fruit"
+        }
+      }
+    },
+    {
+      "slug": "cauliflower",
+      "display_name": "Cauliflower",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Cauliflower"
+        }
+      }
+    },
+    {
+      "slug": "coffee_bean",
+      "display_name": "Coffee Bean",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Coffee Bean"
+        }
+      }
+    },
+    {
+      "slug": "corn",
+      "display_name": "Corn",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Corn"
+        }
+      }
+    },
+    {
+      "slug": "cranberries",
+      "display_name": "Cranberries",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Cranberries"
+        }
+      }
+    },
+    {
+      "slug": "eggplant",
+      "display_name": "Eggplant",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Eggplant"
+        }
+      }
+    },
+    {
+      "slug": "fairy_rose",
+      "display_name": "Fairy Rose",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Fairy Rose"
+        }
+      }
+    },
+    {
+      "slug": "garlic",
+      "display_name": "Garlic",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Garlic"
+        }
+      }
+    },
+    {
+      "slug": "grape",
+      "display_name": "Grape",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Grape"
+        }
+      }
+    },
+    {
+      "slug": "green_bean",
+      "display_name": "Green Bean",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Green Bean"
+        }
+      }
+    },
+    {
+      "slug": "hops",
+      "display_name": "Hops",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Hops"
+        }
+      }
+    },
+    {
+      "slug": "hot_pepper",
+      "display_name": "Hot Pepper",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Hot Pepper"
+        }
+      }
+    },
+    {
+      "slug": "kale",
+      "display_name": "Kale",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Kale"
+        }
+      }
+    },
+    {
+      "slug": "melon",
+      "display_name": "Melon",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Melon"
+        }
+      }
+    },
+    {
+      "slug": "parsnip",
+      "display_name": "Parsnip",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Parsnip"
+        }
+      }
+    },
+    {
+      "slug": "poppy",
+      "display_name": "Poppy",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Poppy"
+        }
+      }
+    },
+    {
+      "slug": "potato",
+      "display_name": "Potato",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Potato"
+        }
+      }
+    },
+    {
+      "slug": "pumpkin",
+      "display_name": "Pumpkin",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Pumpkin"
+        }
+      }
+    },
+    {
+      "slug": "radish",
+      "display_name": "Radish",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Radish"
+        }
+      }
+    },
+    {
+      "slug": "red_cabbage",
+      "display_name": "Red Cabbage",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Red Cabbage"
+        }
+      }
+    },
+    {
+      "slug": "rhubarb",
+      "display_name": "Rhubarb",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Rhubarb"
+        }
+      }
+    },
+    {
+      "slug": "starfruit",
+      "display_name": "Starfruit",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Starfruit"
+        }
+      }
+    },
+    {
+      "slug": "strawberry",
+      "display_name": "Strawberry",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Strawberry"
+        }
+      }
+    },
+    {
+      "slug": "summer_spangle",
+      "display_name": "Summer Spangle",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Summer Spangle"
+        }
+      }
+    },
+    {
+      "slug": "sunflower",
+      "display_name": "Sunflower",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Sunflower"
+        }
+      }
+    },
+    {
+      "slug": "sweet_gem_berry",
+      "display_name": "Sweet Gem Berry",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Sweet Gem Berry"
+        }
+      }
+    },
+    {
+      "slug": "tomato",
+      "display_name": "Tomato",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Tomato"
+        }
+      }
+    },
+    {
+      "slug": "tulip",
+      "display_name": "Tulip",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Tulip"
+        }
+      }
+    },
+    {
+      "slug": "wheat",
+      "display_name": "Wheat",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Wheat"
+        }
+      }
+    },
+    {
+      "slug": "yam",
+      "display_name": "Yam",
+      "kind": "crop",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {
+          "Crop": "Yam"
+        }
+      }
+    },
+    {
+      "slug": "community_center",
+      "display_name": "Community Center",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 0,
+        "nav_args": {}
+      }
+    },
+    {
+      "slug": "farming",
+      "display_name": "Farming",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {}
+      }
+    },
+    {
+      "slug": "fishing",
+      "display_name": "Fishing",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "checklist",
+        "inner_tab": 1,
+        "nav_args": {}
+      }
+    },
+    {
+      "slug": "friendship",
+      "display_name": "Friendship",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {}
+      }
+    },
+    {
+      "slug": "marriage",
+      "display_name": "Marriage",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "villager",
+        "inner_tab": 0,
+        "nav_args": {}
+      }
+    },
+    {
+      "slug": "the_farm",
+      "display_name": "The Farm",
+      "kind": "guide",
+      "destination": {
+        "outer_tab": "farm",
+        "inner_tab": 0,
+        "nav_args": {}
+      }
+    }
+  ]
+}

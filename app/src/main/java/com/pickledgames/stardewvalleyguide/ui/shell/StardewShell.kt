@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.ui.shell
 import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import android.net.Uri
+import android.view.KeyEvent
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
@@ -10,7 +12,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -30,6 +44,16 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -125,7 +149,11 @@ object ShellStrings {
 
 /**
  * The new app's root (ASV-007, iOS `AppShellCoordinator.makeRootTabBarController`): the five
- * tabs' screens over the wooden tab strip. Each tab is its own back stack, as each iOS tab is its
+ * tabs' screens over the wooden tab strip, or, in a wide and tall enough window (ASV-670, [ShellLayoutChooser]),
+ * beside a sidebar of the same five ([StardewSidebar]) with no strip. The `NavHost` stands at the same composition
+ * path in both layouts, so a rotation or a fold keeps every screen's saved state: never move it into an `if`. A tap on
+ * a sidebar row is the strip's tap. In the split layout Ctrl+1…5 select the sections and Ctrl+F goes to the section's
+ * hub search ([SplitKeys]). Each tab is its own back stack, as each iOS tab is its
  * own navigation stack: switching tabs keeps each tab's place, and tapping the chosen tab again
  * returns it to its first screen (`UITabBarController`'s behaviour).
  *
@@ -236,74 +264,176 @@ fun StardewShell(
             staleTabs = staleTabs - selected.key
         }
     }
-    Column(
+    // The window's size, not the screen's (split screen, a freeform window), in the current density.
+    val window = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current.density
+    val widthDp = (window.width / density).roundToInt()
+    val split = ShellLayoutChooser.layout(widthDp, (window.height / density).roundToInt()) == ShellLayout.SPLIT
+    // The tab whose hub search Ctrl+F asked for, until that hub has focused it.
+    var searchRequest by remember { mutableStateOf<ShellTab?>(null) }
+    var bannerHeight by remember { mutableIntStateOf(0) }
+    val tabs = ShellTab.entries.map { StardewTab(trc("AppShell", it.title), it.key) }
+
+    // Shows [tab] as its strip button does, from another tab.
+    // Values, not local functions: a reference to a local function equals the one of the composition before, so the strip
+    // or the sidebar could keep a tap that still saw the old [selected].
+    val show: (ShellTab) -> Unit = show@{ tab ->
+        if (tab == selected) return@show
+        searchRequest = null
+        // A reselect keeps the mark: on a root reached without the strip, popping to the root leaves the saved
+        // screens held, so only the next return from another tab can drop them.
+        val stale = tab.key in staleTabs
+        if (stale) staleTabs = staleTabs - tab.key
+        navController.navigate(tab.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+        // A tab a farm switch left behind comes back at its root: its saved screens showed the old farm.
+        if (stale) navController.popBackStack(tab.rootRoute, inclusive = false)
+    }
+
+    // A tap on a strip button or a sidebar row: the chosen one returns to its root.
+    val tap: (Int) -> Unit = { index ->
+        val tab = ShellTab.entries[index]
+        if (tab == selected) navController.popBackStack(tab.rootRoute, inclusive = false) else show(tab)
+    }
+
+    if (split) {
+        SplitKeys(
+            onSection = { index -> show(ShellTab.entries[index]) },
+            onSearch = {
+                // Today has no hub search.
+                if (selected != ShellTab.Today) {
+                    navController.popBackStack(selected.rootRoute, inclusive = false)
+                    searchRequest = selected
+                }
+            },
+        )
+    }
+
+    Row(
         modifier
             .fillMaxSize()
             .background(StardewTheme.colors.surfaceScreen),
     ) {
-        NavHost(
-            navController = navController,
-            startDestination = startTab.route,
-            // No status-bar padding here: each destination insets its own content, so a backdrop
-            // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
-            modifier = Modifier
+        if (split) {
+            StardewSidebar(
+                tabs = tabs,
+                selectedIndex = selected.ordinal,
+                onSelect = tap,
+                width = ShellLayoutChooser.sidebarWidthDp(widthDp).dp,
+            )
+        }
+        Column(
+            Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .then(
+                    if (split) {
+                        // The sidebar stands in the start inset; the strip's place at the bottom is the content's.
+                        Modifier
+                            .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                                    .only(WindowInsetsSides.End + WindowInsetsSides.Bottom),
+                            )
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
-            ShellTab.entries.forEach { tab ->
-                navigation(route = tab.route, startDestination = tab.rootRoute) {
-                    composable(tab.rootRoute) {
-                        if (tab == ShellTab.Today) {
-                            if (todayRoot != null) {
-                                todayRoot(navigator)
-                            } else {
-                                farmSwitch.Attach()
-                                TodayRoute(navigator)
-                            }
+            NavHost(
+                navController = navController,
+                startDestination = startTab.route,
+                // No status-bar padding here: each destination insets its own content, so a backdrop
+                // (the item screen's) can draw under the status bar, as iOS's ignores the safe area.
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .then(
+                        if (split) {
+                            // The screens end at the keyboard's top; the banner stays under it, never riding on it.
+                            Modifier.windowInsetsPadding(
+                                WindowInsets.ime.exclude(WindowInsets(bottom = bannerHeight))
+                                    .only(WindowInsetsSides.Bottom),
+                            )
                         } else {
-                            ShellTabRoot(tab, farmName, navigator) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                            Modifier
+                        },
+                    ),
+            ) {
+                ShellTab.entries.forEach { tab ->
+                    navigation(route = tab.route, startDestination = tab.rootRoute) {
+                        composable(tab.rootRoute) {
+                            if (tab == ShellTab.Today) {
+                                if (todayRoot != null) {
+                                    todayRoot(navigator)
+                                } else {
+                                    farmSwitch.Attach()
+                                    TodayRoute(navigator)
+                                }
+                            } else {
+                                ShellTabRoot(
+                                    tab,
+                                    farmName,
+                                    navigator,
+                                    focusSearch = searchRequest == tab,
+                                    onSearchFocused = { searchRequest = null },
+                                ) { row -> navController.navigate(tab.hubRowRoute(row)) }
+                            }
                         }
+                        composable(
+                            tab.comingSoonPattern,
+                            arguments = listOf(navArgument(ShellTab.ROW_ARGUMENT) { type = NavType.IntType }),
+                        ) { backStackEntry ->
+                            val row = backStackEntry.arguments?.getInt(ShellTab.ROW_ARGUMENT) ?: 0
+                            ComingSoonScreen(feature = tab.hubRows.getOrNull(row)?.title ?: tab.title)
+                        }
+                        if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, villagersDependencies)
+                        villagerDestinations(tab, navigator, villagersDependencies)
+                        if (tab == ShellTab.Checklists) checklistsTabDestinations(checklistsDependencies)
+                        checklistDestinations(tab, checklistsDependencies)
+                        farmDestinations(tab, farmDependencies)
+                        exploreDestinations(tab, exploreDependencies)
+                        sharedTabDestinations(tab, navigator)
                     }
-                    composable(
-                        tab.comingSoonPattern,
-                        arguments = listOf(navArgument(ShellTab.ROW_ARGUMENT) { type = NavType.IntType }),
-                    ) { backStackEntry ->
-                        val row = backStackEntry.arguments?.getInt(ShellTab.ROW_ARGUMENT) ?: 0
-                        ComingSoonScreen(feature = tab.hubRows.getOrNull(row)?.title ?: tab.title)
-                    }
-                    if (tab == ShellTab.Villagers) villagersTabDestinations(navigator, villagersDependencies)
-                    villagerDestinations(tab, navigator, villagersDependencies)
-                    if (tab == ShellTab.Checklists) checklistsTabDestinations(checklistsDependencies)
-                    checklistDestinations(tab, checklistsDependencies)
-                    farmDestinations(tab, farmDependencies)
-                    exploreDestinations(tab, exploreDependencies)
-                    sharedTabDestinations(tab, navigator)
                 }
             }
+            Box(Modifier.onSizeChanged { bannerHeight = it.height }) { LocalShellBanner.current?.invoke() }
+            if (!split) {
+                StardewWoodTabStrip(tabs = tabs, selectedIndex = selected.ordinal, onSelect = tap)
+            }
         }
-        LocalShellBanner.current?.invoke()
-        StardewWoodTabStrip(
-            tabs = ShellTab.entries.map { StardewTab(trc("AppShell", it.title), it.key) },
-            selectedIndex = selected.ordinal,
-            onSelect = { index ->
-                val tab = ShellTab.entries[index]
-                // A reselect keeps the mark: on a root reached without the strip, popping to the root leaves the saved
-                // screens held, so only the next return from another tab can drop them.
-                val stale = tab.key in staleTabs && tab != selected
-                if (stale) staleTabs = staleTabs - tab.key
-                if (tab == selected) {
-                    navController.popBackStack(tab.rootRoute, inclusive = false)
-                } else {
-                    navController.navigate(tab.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                    // A tab a farm switch left behind comes back at its root: its saved screens showed the old farm.
-                    if (stale) navController.popBackStack(tab.rootRoute, inclusive = false)
-                }
-            },
-        )
+    }
+}
+
+/**
+ * The split layout's keyboard shortcuts (ASV-670, iOS `ShellHostViewController.keyCommands` at `034ccf35`, Ctrl for
+ * Command): Ctrl+1…5 [onSection], Ctrl+F [onSearch]. They arrive as keys no view handled, so a focused text field keeps
+ * its own, and they work with nothing focused, on every page, the Pro page included (it is pushed, not presented, on
+ * both platforms). A dialog, a sheet or a menu is a window of its own, so keys typed there never reach this one; anything
+ * modal a screen draws has to be one (a `Dialog`), or these keys act behind it.
+ */
+@Composable
+private fun SplitKeys(onSection: (Int) -> Unit, onSearch: () -> Unit) {
+    val view = LocalView.current
+    val section by rememberUpdatedState(onSection)
+    val search by rememberUpdatedState(onSearch)
+    DisposableEffect(view) {
+        val listener = ViewCompat.OnUnhandledKeyEventListenerCompat { _: View, event: KeyEvent ->
+            val index = event.keyCode - KeyEvent.KEYCODE_1
+            val isShortcut = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 &&
+                event.hasModifiers(KeyEvent.META_CTRL_ON) &&
+                (index in ShellTab.entries.indices || event.keyCode == KeyEvent.KEYCODE_F)
+            if (!isShortcut) {
+                false
+            } else {
+                if (event.keyCode == KeyEvent.KEYCODE_F) search() else section(index)
+                true
+            }
+        }
+        ViewCompat.addOnUnhandledKeyEventListener(view, listener)
+        onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
     }
 }
 
@@ -379,7 +509,14 @@ internal object ShellProgressKeys {
  * [SearchViewModel] lives in that entry, so each hub keeps its own search while another tab is shown.
  */
 @Composable
-private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavigator, onOpenRow: (Int) -> Unit) {
+private fun ShellTabRoot(
+    tab: ShellTab,
+    farmName: String?,
+    navigator: ShellNavigator,
+    focusSearch: Boolean,
+    onSearchFocused: () -> Unit,
+    onOpenRow: (Int) -> Unit,
+) {
     val rows = tab.hubRows.mapIndexed { index, row ->
         HubRow(
             title = trc("AppShell", row.title),
@@ -404,6 +541,17 @@ private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavig
         search?.model?.update("")
     }
     BackHandler(enabled = active, onBack = cancel)
+    val searchFocus = remember { FocusRequester() }
+    if (focusSearch) {
+        // Ctrl+F (iOS `focusHubSearch`): the search comes up with its field focused. A hub just popped back to is
+        // placed a frame later, so the request waits for one.
+        LaunchedEffect(Unit) {
+            active = true
+            withFrameNanos {}
+            searchFocus.requestFocus()
+            onSearchFocused()
+        }
+    }
     if (search != null) {
         // The first focus made the model after the field's onFocused ran: prepare it now. A model made again
         // (the activity re-created) gets the saved query back.
@@ -435,7 +583,7 @@ private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavig
                     search?.model?.prepare()
                 },
                 // A tap on a field that already has focus sends no focus change: the press itself puts the search up.
-                modifier = Modifier.pointerInput(Unit) {
+                modifier = Modifier.focusRequester(searchFocus).pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         active = true
