@@ -52,7 +52,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | `GmsAdSdk` cannot be built under Robolectric (`Build.FINGERPRINT`). | A test application that forgets `adSdk()`, or a test on the default `StardewApp` that reaches it, fails instead of calling Google. |
 | A Play check that `refresh()` reports as failed, or that throws, is forgotten; the next activity asks again. | It must be asked and answered once per process, not merely tried. |
 | The form, the SDK start and the banner each wait for the activity to be resumed. | Nothing starts behind a player who has pressed Home. |
-| The banner is sized and padded clear of the side insets. | iOS sizes it to the safe width. |
+| The banner is sized and padded clear of the side insets; the width subtracts them from Android 15 only. | iOS sizes it to the safe width. Earlier versions leave the insets out of `screenWidthDp` already (review of #403). |
 | `AdHost.mayRequestAds` and `ShellServices.ads` are public. | For ASV-606. |
 
 ## Owner steps
@@ -61,7 +61,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Close-out
 
-Tests added: `ads/AdHostTest` (24), `ads/UmpPrivacyOptionsTest` (5), two more in `StardewAppAdsInitTest` (old screens, free and Pro), and two in `MoreScreenTest` replacing `theRoutePassesNoPrivacyOptionsUntilS8`.
+Tests added: `ads/AdHostTest` (38), `ads/UmpPrivacyOptionsTest` (5), two more in `StardewAppAdsInitTest` (old screens, free and Pro), and two in `MoreScreenTest` replacing `theRoutePassesNoPrivacyOptionsUntilS8`.
 
 iOS cases not applicable: split-view placement and width reload, UIKit inset arithmetic, layout-pass repositioning, the bar-less tab bar, `.removeAd` notification plumbing. Interstitial, dwell and check-off cases are ASV-606's.
 

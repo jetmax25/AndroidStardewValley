@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.ads
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.os.Build
 import android.os.Looper
 import android.view.ViewGroup
 import androidx.compose.ui.test.onChildAt
@@ -75,6 +76,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * ASV-605: the order of the ad work and the banner (iOS `AdHostControllerTests.swift`, `034ccf35`).
@@ -411,6 +413,22 @@ class AdHostTest {
     }
 
     @Test
+    fun aPurchaseWhileAwayStartsNoAdsSdk() {
+        sdk.formGate = CompletableDeferred()
+        val controller = resumed()
+        host(controller.get())
+
+        controller.pause().stop()
+        sdk.formGate!!.complete(Unit)
+        idle()
+        isPro.value = true
+        controller.restart().start().resume()
+        idle()
+
+        assertEquals(listOf(UPDATE, FORM), sdk.calls)
+    }
+
+    @Test
     fun aReleaseBuildAsksTheLiveUnit() {
         val activity = resumed().get()
 
@@ -472,6 +490,37 @@ class AdHostTest {
 
         assertEquals(800, sdk.banners.single().widthDp)
     }
+
+    @Test
+    fun fromAndroid15TheSideInsetsAreTakenOffTheWidth() {
+        assertEquals(91 + 24, sideInsets(resumed().get(), landscapeInsets()))
+    }
+
+    @Test
+    fun beforeAndroid15TheyAreAlreadyOutOfTheScreenWidth() {
+        val activity = resumed().get()
+        val insets = landscapeInsets()
+        val running = Build.VERSION.SDK_INT
+        // Set by hand: Robolectric's Android 14 jar is not among the build's dependencies.
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        try {
+            assertEquals(0, sideInsets(activity, insets))
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", running)
+        }
+    }
+
+    /** A navigation bar on the right and a cutout on the left. */
+    private fun landscapeInsets(): android.view.WindowInsets = android.view.WindowInsets.Builder()
+        .setInsetsIgnoringVisibility(
+            android.view.WindowInsets.Type.navigationBars(),
+            android.graphics.Insets.of(0, 0, 91, 0),
+        )
+        .setInsetsIgnoringVisibility(
+            android.view.WindowInsets.Type.displayCutout(),
+            android.graphics.Insets.of(24, 0, 0, 0),
+        )
+        .build()
 
     @Test
     @Config(qualifiers = "w891dp-h411dp-land-mdpi")
@@ -663,11 +712,15 @@ class AdHostTest {
         assertEquals(1, banners())
     }
 
-    /** The default ads, over the app's [AdSdk]: the one test that uses [AdStartup.process]. */
+    /**
+     * The default ads, over the app's [AdSdk] and [AdStartup.process]. Other tests that run the shell leave that
+     * memory used, so this one starts a new one.
+     */
     @Test
     @Config(application = FakeAdsApp::class)
     fun shellServicesStartsTheAppsAdsByDefault() {
         val fake = (ApplicationProvider.getApplicationContext<StardewApp>() as FakeAdsApp).sdk
+        AdStartup.forgetProcess()
 
         services(resumed().get(), ads = null)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(11))

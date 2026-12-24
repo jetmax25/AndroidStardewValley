@@ -4,6 +4,7 @@ import android.os.Build
 import android.util.Log
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
@@ -108,7 +109,14 @@ class AdStartup(private val scope: CoroutineScope = CoroutineScope(SupervisorJob
 
     companion object {
         /** The process's one memory. */
-        val process: AdStartup by lazy { AdStartup() }
+        val process: AdStartup get() = remembered ?: AdStartup().also { remembered = it }
+        private var remembered: AdStartup? = null
+
+        /** For a test: a new process, one that has done nothing yet. */
+        @VisibleForTesting
+        fun forgetProcess() {
+            remembered = null
+        }
     }
 }
 
@@ -251,12 +259,13 @@ class AdHost(
 }
 
 /**
- * What the left and right insets take of [activity]'s window, in px. From API 30; on 29 the window is not drawn edge
- * to edge at this target, and `screenWidthDp` already leaves the navigation bar out.
+ * What the left and right insets still take of `screenWidthDp`, in px. Android 15 draws an app of this target edge to
+ * edge and counts the insets in `screenWidthDp`; earlier versions already leave them out, so subtracting there would
+ * take them twice. [windowInsets] is for tests; null reads [activity]'s window.
  */
-private fun sideInsets(activity: ComponentActivity): Int {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return 0
-    val insets = activity.windowManager.currentWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+internal fun sideInsets(activity: ComponentActivity, windowInsets: android.view.WindowInsets? = null): Int {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return 0
+    val insets = (windowInsets ?: activity.windowManager.currentWindowMetrics.windowInsets).getInsetsIgnoringVisibility(
         android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout(),
     )
     return insets.left + insets.right
