@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -36,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.goals.GoalKind
+import com.pickledgames.stardewvalleyguide.goals.GoalPlannerState
 import com.pickledgames.stardewvalleyguide.goals.GoalStore
 import com.pickledgames.stardewvalleyguide.goals.GoalStrings
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -270,6 +272,8 @@ class GoalPlannerScreenTest {
         waitFor(hasTestTag(GoalPlannerTags.REMOVE))
         custom(hasTestTag(GoalPlannerTags.YEAR), "Increase")
         waitForDeadline(Season.WINTER to 2)
+        // The card too: a reload landing after the store's write must not be what the season menu reads.
+        waitFor(hasTestTag(GoalPlannerTags.YEAR) and hasStateDescription("2"))
         compose.onNodeWithTag(GoalPlannerTags.SEASON).performClick()
         compose.onNodeWithText("Fall").performClick()
         waitForDeadline(Season.FALL to 2)
@@ -308,6 +312,37 @@ class GoalPlannerScreenTest {
         show()
         waitFor(hasTestTag(GoalPlannerTags.DONE))
         compose.onNodeWithContentDescription(GoalStrings.EVERYTHING_DONE).assertExists()
+    }
+
+    /** A first load that failed: no plan has landed and none is being read. */
+    @Test
+    fun aFailedFirstLoadDrawsOnlyTheGoalMenu() {
+        val state = GoalPlannerState(
+            isPro = true,
+            isLoading = false,
+            hasLoaded = false,
+            selectedKind = GoalKind.COMMUNITY_CENTER,
+            draftSeason = Season.WINTER,
+            draftYear = 1,
+            plan = null,
+            sections = emptyList(),
+        )
+        compose.setContent {
+            StardewTheme(language = "en") {
+                GoalPlannerContent(
+                    state = state,
+                    isFirstLoad = false,
+                    farmName = null,
+                    sprite = { _, name -> name },
+                    actions = GoalPlannerActions({}, {}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}),
+                )
+            }
+        }
+        compose.onNodeWithTag(GoalPlannerTags.PICKER).assertExists()
+        compose.onNodeWithTag(GoalPlannerTags.START).assertDoesNotExist()
+        compose.onNodeWithTag(GoalPlannerTags.SEASON).assertDoesNotExist()
+        compose.onNodeWithTag(GoalPlannerTags.LOADING).assertDoesNotExist()
+        compose.onNodeWithContentDescription(GoalStrings.NOT_PLANNED_YET).assertDoesNotExist()
     }
 
     /** A farm switch under the open screen: the other farm's plans are a first load again. */

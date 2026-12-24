@@ -267,8 +267,14 @@ class SeasonPlanModelTest {
     fun anotherFarmStartsOverAndTheSameFarmKeepsThePlan() {
         val model = model()
         model.add("Parsnip", 10, 1)
-        farm.value = storedFarm(day = 5, season = Season.SPRING)
+        farm.value = storedFarm(day = 5, season = Season.SUMMER)
         assertEquals("a new day keeps the plan", 1, model.now.lines.size)
+        assertEquals("and the plan's season", Season.SPRING, model.now.season)
+        // The new date serves the next season change: Spring is now next year's, Summer starts today.
+        model.setSeason(Season.SUMMER)
+        assertEquals(1 to 5, model.now.year to model.now.draft.plantDay)
+        model.setSeason(Season.SPRING)
+        assertEquals(2, model.now.year)
         farm.value = storedFarm(id = 2, day = 7, season = Season.FALL)
         assertEquals(emptyList<PlantingLine>(), model.now.lines)
         assertEquals(Season.FALL, model.now.season)
@@ -277,5 +283,15 @@ class SeasonPlanModelTest {
         model.add("Pumpkin", 1, 7)
         model.commitNow()
         assertEquals(listOf(2L), committedFarms)
+    }
+
+    /** iOS `Int(x.rounded())` on each line's money: eight Iridium Cranberry plants from Fall 1. */
+    @Test
+    fun aLinesGoldIsRoundedToTheNearestWholeGold() {
+        val model = model(FarmDate(1, Season.FALL, 1))
+        model.setQuality(CropQuality.IRIDIUM)
+        model.add("Cranberries", 8, 1)
+        assertEquals(12_667, model.now.totalRevenue)
+        assertEquals(10_747, model.now.totalProfit)
     }
 }
