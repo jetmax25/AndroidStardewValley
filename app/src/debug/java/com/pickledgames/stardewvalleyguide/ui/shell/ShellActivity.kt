@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -10,8 +11,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,8 +79,13 @@ class ShellActivity : ComponentActivity() {
     var shellViewedPlayer: StateFlow<String>? = null
         private set
 
+    /** A widget or notification tap not yet opened (ASV-625): set by the intent, cleared once the shell has opened it. */
+    private var pendingLink by mutableStateOf<WidgetDeepLink.Host?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A re-created activity (rotation, process death) has already opened its intent's link.
+        if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
         // Best effort: a failed warm-up only means the first backdrop is made when first drawn.
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
@@ -125,10 +135,22 @@ class ShellActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
                     services.Provide(navController) {
                         StardewShell(farmName = farmName, navController = navController)
+                        // After the shell, which sets the graph.
+                        LaunchedEffect(pendingLink) {
+                            pendingLink?.let {
+                                navController.openDeepLink(it)
+                                pendingLink = null
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        deepLinkOf(intent)?.let { pendingLink = it }
     }
 
     override fun onStop() {
