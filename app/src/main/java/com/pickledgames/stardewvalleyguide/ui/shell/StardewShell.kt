@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -101,6 +102,12 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependenciesPro
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagersDependencies
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagerDestinations
 import com.pickledgames.stardewvalleyguide.ui.villagers.villagersTabDestinations
+
+/**
+ * What sits between the screens and the tab strip: the ad banner (ASV-605, `ads/AdHost.kt`), which `ShellServices`
+ * provides. The screens end at its top. Null (a shell drawn without services) draws nothing.
+ */
+val LocalShellBanner = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /** The words the shell says itself. English only until the languages ticket (S9, decision D9). */
 object ShellStrings {
@@ -199,15 +206,31 @@ fun StardewShell(
             }
         }
     }
-    // ASV-602: a tab other than the start tab reached without the strip (`ShellNavigator.openPro()`, a deep link) loses
-    // its mark once a screen over its root is shown, or the next return by the strip would pop that screen. So whatever
-    // opens such a screen pops the tab to its root first, as `openPro()` does: that also drops the screens a switch left
-    // there. A root reached without the strip keeps its mark, as the tab's saved screens may still be held. The start
-    // tab (Today) always keeps its mark here: Back reaches it while Navigation still holds the screens saved on leaving
-    // it, which only the mark pops, even after a newer page was opened over them.
+    // ASV-602: a tab reached without the strip (`ShellNavigator.openPro()`, a deep link) loses its mark once a screen
+    // over its root is shown, or the next return by the strip would pop that screen. So whatever opens such a screen
+    // selects the tab as the strip does, with `restoreState = true`, pops it to its root and pushes, as `openPro()` does:
+    // that drops the screens a switch left there; without `restoreState` they stay held and can come back. A root reached
+    // without the strip keeps its mark, as the tab's saved screens may still be held.
+    // ASV-625: the start tab (Today) differs: Back reaches its root while Navigation still holds the screens saved on
+    // leaving it. Those are dropped there and then: held, they would come back over a switch made on that root, and in
+    // place of a page opened from it since.
+    // Whether another tab has been shown since the start tab's root was, so its screens may be held.
+    var startTabLeft by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(entry?.id) {
-        val shown = entry?.destination?.route
-        if (selected != startTab && shown != null && shown != selected.rootRoute && selected.key in staleTabs) {
+        val shown = entry?.destination?.route ?: return@LaunchedEffect
+        if (selected != startTab) startTabLeft = true
+        if (shown == startTab.rootRoute && startTabLeft) {
+            startTabLeft = false
+            staleTabs = staleTabs - startTab.key
+            // Takes the held screens back and pops them. (`clearBackStack` crashes here: the NavHost composes an entry
+            // it has already dropped.)
+            navController.navigate(startTab.route) {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+            navController.popBackStack(startTab.rootRoute, inclusive = false)
+        } else if (shown != selected.rootRoute && selected.key in staleTabs) {
             staleTabs = staleTabs - selected.key
         }
     }
@@ -256,12 +279,13 @@ fun StardewShell(
                 }
             }
         }
+        LocalShellBanner.current?.invoke()
         StardewWoodTabStrip(
             tabs = ShellTab.entries.map { StardewTab(it.title, it.key) },
             selectedIndex = selected.ordinal,
             onSelect = { index ->
                 val tab = ShellTab.entries[index]
-                // A reselect keeps the mark: on a start tab reached by Back, popping to the root leaves the saved
+                // A reselect keeps the mark: on a root reached without the strip, popping to the root leaves the saved
                 // screens held, so only the next return from another tab can drop them.
                 val stale = tab.key in staleTabs && tab != selected
                 if (stale) staleTabs = staleTabs - tab.key
@@ -636,15 +660,15 @@ class ShellNavigator(private val navController: NavHostController) {
      * this and nothing else (ASV-602). From any screen on any tab it selects the Explore tab, pops Explore to its hub
      * and pushes the Pro page, so Back returns to the Explore hub and there is never a second copy of the page. When the
      * page is already Explore's top screen it is only shown, not rebuilt, so an alert it holds is kept. The tab left
-     * keeps its screens. Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
+     * keeps its screens for a return by the tab strip; but Back from the Explore hub goes to Today's root, and the shell
+     * then drops the screens that were pushed on Today ([StardewShell]). Call it on the main thread, once the shell's graph is set. It opens the page whether or not the
      * player has Pro (the page then says so). A farm or player switch's mark on Explore is cleared, so the page stays
      * when the player leaves by the tab strip and comes back ([StardewShell]).
      *
-     * Another cross-tab opener (a deep link) gets the same on any tab but the start tab (Today) by popping the tab to
-     * its root and pushing. **Today is different:** a deep link onto Today selects it, pops it to its root and pushes,
-     * and Today's mark stays. If a switch had marked Today, the next return to it by the strip shows Today's root, not
-     * the linked page; no screen of the old farm comes back. Do not clear Today's mark to keep the page: Navigation may
-     * still hold the old farm's screens, and the mark is what drops them.
+     * Another cross-tab opener (a deep link, [openDeepLink]) does the same: it selects the tab as the strip does, with
+     * `restoreState = true`, pops it to its root, then pushes. Without `restoreState` the screens held for that tab stay
+     * held, and after a farm switch the old farm's screen can come back. Today needs no mark of its own: the shell drops
+     * its held screens whenever its root is shown ([StardewShell]).
      */
     fun openPro() = navController.openPro()
 

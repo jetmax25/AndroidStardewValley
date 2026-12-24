@@ -1,0 +1,50 @@
+package com.pickledgames.stardewvalleyguide.ui.shell
+
+import android.content.Intent
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
+import com.pickledgames.stardewvalleyguide.ui.pro.openPro
+import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
+
+/**
+ * Where [intent] asks the app to go (ASV-625): a widget's or a notification's `stardewguide` view intent. Anything else
+ * gives null, as does an intent redelivered from Recents, which already opened once.
+ */
+fun deepLinkOf(intent: Intent?): WidgetDeepLink.Host? {
+    if (intent == null || intent.action != Intent.ACTION_VIEW) return null
+    if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+    return intent.data?.let(WidgetDeepLink::parse)
+}
+
+/**
+ * Opens [link] in the shell (iOS `AppShellCoordinator.open(_:)`): Today at its root, Perfection over the Checklists
+ * hub, or the Pro page ([openPro]). Call it on the main thread, once the shell's graph is set.
+ */
+fun NavHostController.openDeepLink(link: WidgetDeepLink.Host) {
+    when (link) {
+        WidgetDeepLink.Host.TODAY -> openTabRoot(ShellTab.Today)
+        WidgetDeepLink.Host.PERFECTION -> {
+            openTabRoot(ShellTab.Checklists)
+            navigate(ChecklistsHubRoute.Perfection.route)
+        }
+        WidgetDeepLink.Host.PAYWALL -> openPro()
+    }
+}
+
+/**
+ * Selects [tab] as the tab strip does and pops it to its root. `restoreState` matters: it takes back the screens held
+ * for the tab so that the pop drops them; without it they stay held, and after a farm switch the old farm's screen can
+ * come back.
+ */
+private fun NavHostController.openTabRoot(tab: ShellTab) {
+    if (currentDestination?.hierarchy?.any { it.route == tab.route } != true) {
+        navigate(tab.route) {
+            popUpTo(graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+    popBackStack(tab.rootRoute, inclusive = false)
+}

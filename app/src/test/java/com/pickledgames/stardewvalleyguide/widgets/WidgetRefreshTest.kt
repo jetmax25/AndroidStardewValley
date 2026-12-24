@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.day.FarmDayFollow
 import com.pickledgames.stardewvalleyguide.day.FarmDayHook
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -468,5 +470,7 @@ class WidgetRefreshTest {
 
     class NoAdsStardewApp : StardewApp() {
         override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = NoAdSdk
     }
 }

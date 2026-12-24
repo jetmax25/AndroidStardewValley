@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ads-iap | ASV-604 (`ui/shell/ShellServices.kt`), ASV-601 (`ProPurchases.refresh`), ASV-620 (`app/build.gradle`, `gradle/libs.versions.toml`), ASV-623 (`ui/more/MoreRoutes.kt`) |
+| in-review | ads-iap | ASV-604 (`ui/shell/ShellServices.kt`), ASV-601 (`ProPurchases.refresh`), ASV-620 (`app/build.gradle`, `gradle/libs.versions.toml`), ASV-623 (`ui/more/MoreRoutes.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/Ads/AdHostController.swift`, `Ads/PrivacyOptions.swift`; tests `StardewValleyGuideTests` `AdHostControllerTests`.
@@ -32,9 +32,9 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `AdHostTest` (fake `AdSdk`) ports: Pro does no ad work but Play is still asked once, and an unacknowledged purchase is acknowledged; entitlement check completes before any ad work; an owned entitlement never reaches consent; buying during consent stops the SDK; buying while the SDK starts loads no banner; consent runs once; a consent error still follows `canRequestAds`; no ad leaves no gap; content ends at the banner top; removing twice or with no banner is safe; a test purchase removes the banner and the next start skips ads. Split-view, UIKit inset and layout-pass cases are listed as not applicable. Fails if an ad is requested before consent or for a Pro user.
-- [ ] `UmpPrivacyOptionsTest` and `MoreScreenTest`: the Privacy section shows only when required; a double tap presents once.
-- [ ] `grep -rn 'MobileAds.initialize' app/src/main` finds only `StardewApp.initializeAds` and `AdSdk.kt`.
+- [x] `AdHostTest` (fake `AdSdk`) ports: Pro does no ad work but Play is still asked once, and an unacknowledged purchase is acknowledged; entitlement check completes before any ad work; an owned entitlement never reaches consent; buying during consent stops the SDK; buying while the SDK starts loads no banner; consent runs once; a consent error still follows `canRequestAds`; no ad leaves no gap; content ends at the banner top; removing twice or with no banner is safe; a test purchase removes the banner and the next start skips ads. Split-view, UIKit inset and layout-pass cases are listed as not applicable. Fails if an ad is requested before consent or for a Pro user.
+- [x] `UmpPrivacyOptionsTest` and `MoreScreenTest`: the Privacy section shows only when required; a double tap presents once.
+- [x] `grep -rn 'MobileAds.initialize' app/src/main` finds only `StardewApp.initializeAds` and `AdSdk.kt`.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -42,7 +42,18 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | Decision | Why |
 |---|---|
 | Old screens request ads without UMP, as today, until the cut-over. | D11: release builds keep the old screens unchanged; consent arrives with the new shell. |
-| A form lost on rotation is not re-presented automatically. | The row stays; one more tap opens it. |
+| Nothing re-presents the privacy form after a rotation. | UMP 4.0.0 keeps it over a rotation itself (review of #403). |
+| `AdStartup` (process-wide, in `ads/AdHost.kt`) holds the Play check and the consent pass, each done only on completion. | `ShellServices` is rebuilt on rotation. A consent pass cut short runs again in the next activity; the Play check runs in its own scope, so it is not cut. |
+| Debug builds pass the test unit id from code (`AdHost.DEBUG_BANNER_UNIT_ID`); `banner_ad_id` is unchanged. | The old screens' fixed-size banner reads the debug string; the adaptive banner needs the other test unit. |
+| `AdSdkProvider` (in `ads/AdSdk.kt`) is how `UmpPrivacyOptions` reaches the app's `AdSdk`. | A plain `Application` (tests) then lists no Privacy, and a test can supply a fake. |
+| `ShellServices` takes a defaulted `ads: AdHost?`, null where the app is not `StardewApp`. | The shell tests run on a plain `Application`. |
+| "Once per visit" is a guard while the form is up, not one form per visit. | The row must reopen the form after it closes or is lost. |
+| Files outside the Files line: new `test/…/ads/FakeAdSdk.kt`; `test/…/pro/PurchasesManagerTest.kt` and `test/…/widgets/WidgetRefreshTest.kt` (their test applications return `NoAdSdk`). | The fake is shared by three test classes; `ShellActivityTest` runs the real shell on `NoAdsSdkApp`, which reached the real UMP. |
+| `GmsAdSdk` cannot be built under Robolectric (`Build.FINGERPRINT`). | A test application that forgets `adSdk()`, or a test on the default `StardewApp` that reaches it, fails instead of calling Google. |
+| A Play check that `refresh()` reports as failed, or that throws, is forgotten; the next activity asks again. | It must be asked and answered once per process, not merely tried. |
+| The form, the SDK start and the banner each wait for the activity to be resumed. | Nothing starts behind a player who has pressed Home. |
+| The banner is sized and padded clear of the side insets; the width subtracts them from Android 15 only. | iOS sizes it to the safe width. Earlier versions leave the insets out of `screenWidthDp` already (review of #403). |
+| `AdHost.mayRequestAds` and `ShellServices.ads` are public. | For ASV-606. |
 
 ## Owner steps
 
@@ -50,4 +61,21 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+Tests added: `ads/AdHostTest` (38), `ads/UmpPrivacyOptionsTest` (5), two more in `StardewAppAdsInitTest` (old screens, free and Pro), and two in `MoreScreenTest` replacing `theRoutePassesNoPrivacyOptionsUntilS8`.
+
+iOS cases not applicable: split-view placement and width reload, UIKit inset arithmetic, layout-pass repositioning, the bar-less tab bar, `.removeAd` notification plumbing. Interstitial, dwell and check-off cases are ASV-606's.
+
+Each was seen to fail with the code broken on purpose, then restored (29 breaks, all caught):
+- Pro checks: before the form, after consent, after SDK start, on ad load together with the Pro collector, all early checks together, and `canRequestAds`;
+- once and waiting: consent not remembered, remembered at the start, Play check not remembered, no 5 s limit, no wait for Play, no wait for resume;
+- banner: not removed on Pro, not destroyed, not paused, shown before an ad, drawn under the strip, not provided by `ShellServices`, no default `AdHost`, live unit on debug, `ump_eea` ignored, SDK errors not caught;
+- privacy: no in-flight guard, guard never released, no main-thread post, no default presenter;
+- old screens: SDK started in `StardewApp.onCreate`, started for a Pro player, not started for a free one.
+
+Not covered by a test: a saved Pro player not waiting for Play has no visible effect of its own; `GmsAdSdk` itself (it would call Google).
+
+Not run: the full validate command (the Mac is shared and loaded; CI runs it). No real ad or consent form was seen on a device.
+
+Review round 1: the fixes above, with tests for the release unit id, the `BuildConfig.DEBUG` guard on `ump_eea` and a saved Pro player not waiting for Play. The old screens' own `AdView` in `OldScreensBelowActionBarTest` and `StardewAppAdsInitTest` does not go through `AdSdk` and is as before.
+
+Left open: the owner step above. **Device check before the cut-over:** rotating while the consent form is still loading may show it on the destroyed activity.

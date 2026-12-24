@@ -7,6 +7,8 @@ import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -447,5 +449,7 @@ class PurchasesManagerTest {
     /** The real app without starting the Mobile Ads SDK. */
     class NoAdsSdkApp : StardewApp() {
         override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = NoAdSdk
     }
 }
