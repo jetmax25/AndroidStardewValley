@@ -592,7 +592,7 @@ class IslandTraderScreenTest {
      * The trader half of iOS `testTheSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot` (the slot and scrap half
      * is ASV-587's): on the bundled tables the Trade menu set to Bluebird Mask, Want 3, the item `(O)830` and "I have"
      * 60 reads "Give 90 Taro Root · 3 trades", and no trader control writes a tracker row (iOS: no check-off reached the
-     * ad hook; Android has none until S8, sprint-7a LANES rule 17, so the assertion is that no row is written).
+     * ad hook; sprint-7a LANES rule 17, so the assertion is that no row is written).
      */
     @Test
     fun theSlotAndScrapBoxesAreCheckOffsAndTheTradersControlsAreNot() {

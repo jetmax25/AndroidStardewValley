@@ -23,8 +23,7 @@ import org.robolectric.annotation.Config
 /**
  * ASV-461: [MachinesProgress]'s persisted names (LANES "Persisted names": domain `machines`, id `(BC)12`, completed =
  * owned, shared) and its writes, over a Room [FarmStore]. iOS `MachinesProgress.swift:10-36` and the Owned half of
- * `MachinesWiringTests.testOwnedIsACheckOffAndTheCalculatorsControlsAreNot` (the ad hook is S8's: a check-off is the
- * completion slot, ASV-305).
+ * `MachinesWiringTests.testOwnedIsACheckOffAndTheCalculatorsControlsAreNot` (a check-off is the completion slot, ASV-305).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])

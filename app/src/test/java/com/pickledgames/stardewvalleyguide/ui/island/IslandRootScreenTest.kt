@@ -467,8 +467,7 @@ class IslandRootScreenTest {
     /**
      * iOS `testTheBoxesAreCheckOffsAndNothingElseIs`: a reveal, the "Method" pill and a search write no completion
      * row; ticking banana-shrine (3 walnuts) and buying islandNorth (1 walnut) through the group's source reach the
-     * store and the counter reads "Spent 1 · Available 2" (sprint-7a LANES rule 17: the completion flags are asserted;
-     * the S8 hook is not wired yet).
+     * store and the counter reads "Spent 1 · Available 2" (sprint-7a LANES rule 17: the completion flags are asserted).
      */
     @Test
     fun theBoxesAreCheckOffsAndNothingElseIs() {

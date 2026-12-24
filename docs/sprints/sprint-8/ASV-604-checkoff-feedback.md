@@ -40,6 +40,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | `ShellServices` takes a defaulted third argument, the `CheckSoundPlayer`. | The test seam; callers still write `ShellServices(activity, store)`. |
 | The player reads `AppSettings.isMuted.first()` at each write. | A change on More counts at once, with no new accessor on `AppSettings`. |
 | The `SoundPool` is loaded per activity and released on `ON_DESTROY`. | Nothing of the shell outlives its activity (A22). |
+| `raw/check.m4a` and `raw/uncheck.m4a` are the iOS app's own `Assets/Sounds` files at `034ccf35`, byte-identical (same git blobs), with no separate licence note on either side (added by ASV-632). | The same stance as the sprites and font (D6, A7). |
 
 ## Close-out
 

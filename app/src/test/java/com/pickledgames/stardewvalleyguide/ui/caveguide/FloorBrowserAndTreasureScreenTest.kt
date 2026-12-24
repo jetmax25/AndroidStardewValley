@@ -62,7 +62,7 @@ import org.robolectric.annotation.Config
  * `testTheFloorBrowserViewsListIsItsPlaceholderMenuAndRows`, `:396` `testTheTreasureViewsListIsItsPlaceholderMenuAndRows`,
  * the rendered halves of `:418` `testTheFloorBrowserShowsTheSharedEmptyStateAndItsTapActs` and `:457`
  * `testTreasureShowsTheSharedEmptyStateAndItsTapActs`, and the write half of `CaveGuideWiringTests.swift:199`
- * `testTheTreasureBoxIsACheckOffAndTheFloorControlsAreNot` (the ad-hook counts are S8's: no check-off hook yet). The loading
+ * `testTheTreasureBoxIsACheckOffAndTheFloorControlsAreNot` (the ad-hook counts are not counted here). The loading
  * state (LANES rule 6), the monster and item taps through the host's `push` and `openItem`, and a floor browser that Back
  * brings back as it was are Android's.
  */

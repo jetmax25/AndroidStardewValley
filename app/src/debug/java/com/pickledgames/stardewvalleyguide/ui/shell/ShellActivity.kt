@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -10,8 +11,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.IntSize
@@ -30,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,8 +79,13 @@ class ShellActivity : ComponentActivity() {
     var shellViewedPlayer: StateFlow<String>? = null
         private set
 
+    /** A widget or notification tap not yet opened (ASV-625): set by the intent, cleared once the shell has opened it. */
+    private var pendingLink by mutableStateOf<WidgetDeepLink.Host?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A re-created activity (rotation, process death) has already opened its intent's link.
+        if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
         // Best effort: a failed warm-up only means the first backdrop is made when first drawn.
         runCatching { backdropPrewarm(applicationContext, windowSizePx(), isDarkAppearance()) }
@@ -86,7 +96,7 @@ class ShellActivity : ComponentActivity() {
         // ASV-333: a farmless database gets its first farm before the shell reads the current farm (iOS
         // AppLaunchCoordinator calls ensureDefaultFarm at launch). It runs on every create, a re-created activity too: an
         // activity destroyed before its step finished may have left the database farmless, and with a farm it is one count.
-        // ASV-346: both run in one step off the main thread, which waits for its name at most FIRST_FARM_TIMEOUT_MS
+        // ASV-346: both run in one step off the main thread, which waits for its name at most [firstFarmTimeoutMillis]
         // before setContent; past that the step finishes in the background and the collection below brings the name.
         // ASV-405: the co-op service over the same store and the app's preferences (where FarmStore's selected farm
         // lives). Its viewed player is read in the same step as the farm name, so the first frame (a re-creation's
@@ -125,10 +135,22 @@ class ShellActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {
                     services.Provide(navController) {
                         StardewShell(farmName = farmName, navController = navController)
+                        // After the shell, which sets the graph.
+                        LaunchedEffect(pendingLink) {
+                            pendingLink?.let {
+                                navController.openDeepLink(it)
+                                pendingLink = null
+                            }
+                        }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        deepLinkOf(intent)?.let { pendingLink = it }
     }
 
     override fun onStop() {
@@ -140,7 +162,7 @@ class ShellActivity : ComponentActivity() {
      * ASV-346: the current farm's display name for the shell's first frame. One step on [Dispatchers.IO] in
      * [lifecycleScope] makes the first farm ([FarmStore.ensureFirstFarm], run [NonCancellable] so an insert that started
      * commits even when the activity is destroyed first; the next create runs it again anyway) and reads the name;
-     * the main thread waits for its result at most [FIRST_FARM_TIMEOUT_MS]. The wait gives up at the bound even when
+     * the main thread waits for its result at most [firstFarmTimeoutMillis]. The wait gives up at the bound even when
      * the step cannot be interrupted (a slow first database open or migration): the step goes on in the background,
      * and the farm and its name still land. Nothing in the step resumes on the main thread, so waiting for it there
      * cannot deadlock (unlike `runBlocking { job.join() }` on a job that finishes on the main thread, ASV-333 review).
@@ -185,7 +207,7 @@ class ShellActivity : ComponentActivity() {
             // returns false (logged) and changes nothing; the follower tries again on the next change.
             packs.applyCurrent()
         }
-        runCatching { runBlocking { withTimeoutOrNull(FIRST_FARM_TIMEOUT_MS) { step.join() } } }
+        runCatching { runBlocking { withTimeoutOrNull(firstFarmTimeoutMillis) { step.join() } } }
         return first.get()
     }
 
@@ -205,13 +227,6 @@ class ShellActivity : ComponentActivity() {
         resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
     companion object {
-        /**
-         * How long start-up waits for [firstFarmName]'s step (ASV-346): far below Android's 5 s input-dispatch ANR; a
-         * warm local Room read takes milliseconds. Past it the main thread stops waiting (the step finishes in the
-         * background) and the first frame has no farm line, which is the pre-ASV-346 behaviour.
-         */
-        private const val FIRST_FARM_TIMEOUT_MS = 1_000L
-
         /** Seam for tests: what start-up calls to start the backdrop for the window (size in pixels, dark). */
         @VisibleForTesting
         var backdropPrewarm: (Context, IntSize, Boolean) -> Unit = { context, size, dark ->
@@ -250,6 +265,15 @@ class ShellActivity : ComponentActivity() {
         var shellServicesProvider: (ComponentActivity, FarmStore) -> ShellServices = { activity, store ->
             ShellServices(activity, store)
         }
+
+        /**
+         * How long start-up waits for [firstFarmName]'s step (ASV-346): far below Android's 5 s input-dispatch ANR; a
+         * warm local Room read takes milliseconds. Past it the main thread stops waiting (the step finishes in the
+         * background) and the first frame has no farm line, which is the pre-ASV-346 behaviour. A seam for tests
+         * (ASV-632): a slow runner misses the bound. The app never writes it.
+         */
+        @VisibleForTesting
+        var firstFarmTimeoutMillis = 1_000L
 
         /** Seam for tests: where the activity gets its [GuideData]. */
         @VisibleForTesting

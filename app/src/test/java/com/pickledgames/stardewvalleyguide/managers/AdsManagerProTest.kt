@@ -10,6 +10,8 @@ import com.google.android.gms.ads.ResponseInfo
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -121,5 +123,7 @@ class AdsManagerProTest {
     /** The real app without starting the Mobile Ads SDK. */
     class NoAdsSdkApp : StardewApp() {
         override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = NoAdSdk
     }
 }

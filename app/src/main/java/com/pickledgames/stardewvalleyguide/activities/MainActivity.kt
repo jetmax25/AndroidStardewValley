@@ -13,6 +13,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.ncapdevi.fragnav.FragNavController
 import com.pickledgames.stardewvalleyguide.R
+import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.databinding.ActivityMainBinding
 import com.pickledgames.stardewvalleyguide.fragments.*
 import com.pickledgames.stardewvalleyguide.interfaces.OnFarmUpdatedListener
@@ -96,6 +97,7 @@ class MainActivity : AppCompatActivity(), OnFarmUpdatedListener {
             binding.navigation?.menu?.removeItem(R.id.navigation_purchases)
             binding.bannerAdView?.visibility = View.GONE
         } else {
+            (application as StardewApp).startAdsSdk()
             val adRequest = AdRequest.Builder().build()
             binding.bannerAdView?.loadAd(adRequest)
 
