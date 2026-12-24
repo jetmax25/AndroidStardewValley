@@ -38,7 +38,8 @@ interface CheckSounds {
  * switch). [isMuted] is read at each write, so a change on More counts at once.
  *
  * A sound that is still playing is not started again (iOS `AVAudioPlayer.play()` does nothing then), so "Mark all
- * petted" sounds once. [now] is a monotonic clock in milliseconds.
+ * petted" sounds once. The limit: its writes are reported one by one, and reports spread over more than 100 ms
+ * ([CheckSound.Check]'s window) can sound again. [now] is a monotonic clock in milliseconds.
  */
 class CheckSoundPlayer(
     private val isMuted: Flow<Boolean>,

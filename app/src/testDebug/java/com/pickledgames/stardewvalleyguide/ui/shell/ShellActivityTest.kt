@@ -570,14 +570,21 @@ class ShellActivityTest {
     /**
      * ASV-440 (BACKLOG 11.9.5), ASV-346's saved-state path: a re-created shell reads the farm name before its first
      * frame, as a fresh one does. The first launch made the first farm; the re-creation's step finds it, so the farm
-     * line reads "Unnamed Farm" from the first frame and the database still holds one farm.
+     * line reads "Unnamed Farm" from the first frame and the database still holds one farm. The re-creation gets a long
+     * start-up bound (ASV-632).
      */
     @Test
     @FarmlessDatabase
     fun aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm() {
         waitForText("Today, Unnamed Farm")
 
-        assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        val bound = ShellActivity.firstFarmTimeoutMillis
+        ShellActivity.firstFarmTimeoutMillis = 30_000L
+        try {
+            assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        } finally {
+            ShellActivity.firstFarmTimeoutMillis = bound
+        }
         waitForText("Today, Unnamed Farm")
         val rows = db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })

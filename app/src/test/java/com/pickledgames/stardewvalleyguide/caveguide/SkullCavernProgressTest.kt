@@ -255,6 +255,7 @@ class SkullCavernProgressTest {
                 pool.submit { runBlocking(Dispatchers.IO) { writer.update { it.copy(staircases = it.staircases + 1) } } }
             }
             writers.forEach { it.get(20, TimeUnit.SECONDS) }
+            assertEquals("no read reached the gate: has the luck query changed?", 0L, reads.count)
             val stored = runBlocking { SkullCavernProgress(racingStore(), racingFarm).observe().first() }
             assertEquals("a change was lost: both read 10", RunKit(staircases = 12, bombs = 6), stored)
         } finally {

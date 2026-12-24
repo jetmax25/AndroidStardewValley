@@ -92,12 +92,12 @@ class CheckSoundPlayerTest {
 
     @Test
     fun aWriteThatChangesNothingIsSilent() {
-        val reports = feed(2) {
-            set(true)
-            set(true)
-        }
+        feed(1) { set(true) }
+        // Past the first sound, so only `changed` can keep the second silent.
+        clock += CheckSound.Check.playingMillis
+        val again = feed(1) { set(true) }
 
-        assertEquals(false, (reports[1] as FarmWrite.CheckOff).changed)
+        assertEquals(false, (again.single() as FarmWrite.CheckOff).changed)
         assertEquals(listOf(CheckSound.Check), played)
     }
 
@@ -170,6 +170,17 @@ class CheckSoundPlayerTest {
         write(true)
         write(false)
         assertEquals(listOf(CheckSound.Check, CheckSound.Uncheck, CheckSound.Check), played)
+
+        // The uncheck file's own length, 463 ms.
+        played.clear()
+        clock = 10_000
+        write(false)
+        clock = 10_462
+        write(false)
+        assertEquals(listOf(CheckSound.Uncheck), played)
+        clock = 10_463
+        write(false)
+        assertEquals(listOf(CheckSound.Uncheck, CheckSound.Uncheck), played)
     }
 
     /** The shipped wiring ([CheckSoundPlayer.create]): the app's mute setting and the device's ringer. */
