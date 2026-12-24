@@ -166,8 +166,8 @@ class ShowOnMapWiringTest {
     }
 
     /**
-     * Waits until the route is exactly [expected]: the Map's scroll can be drawn before the route is read as the Map's
-     * (ASV-631, BACKLOG 16.4.2; not proven). A timeout names both routes.
+     * Waits until the route is exactly [expected], since the Map's scroll can be drawn first. A timeout names both routes,
+     * which is how ASV-631 found BACKLOG 16.4.2's cause, a stale "Show on map" button (see [awaitPageFocus]).
      */
     private fun awaitRoute(expected: String) {
         var actual: String? = null

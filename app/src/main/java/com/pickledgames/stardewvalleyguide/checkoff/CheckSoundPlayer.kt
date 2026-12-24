@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.SoundPool
+import android.os.SystemClock
 import androidx.annotation.RawRes
 import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.R
@@ -12,10 +13,14 @@ import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
-/** The two check-off sounds (iOS `CheckSound`, `ShellHostViewController.swift` at `034ccf35`). */
-enum class CheckSound(@RawRes val resource: Int) {
-    Check(R.raw.check),
-    Uncheck(R.raw.uncheck),
+/**
+ * The two check-off sounds (iOS `CheckSound`, `ShellHostViewController.swift` at `034ccf35`). [playingMillis] is how
+ * long one counts as still playing: the file's length (`check.m4a` 32 ms, `uncheck.m4a` 463 ms), at least 100 ms for
+ * the device's output latency.
+ */
+enum class CheckSound(@RawRes val resource: Int, val playingMillis: Long) {
+    Check(R.raw.check, 100),
+    Uncheck(R.raw.uncheck, 463),
 }
 
 /** What makes a [CheckSound] audible: [SoundPoolCheckSounds] on a device, a fake in a test. */
@@ -31,30 +36,47 @@ interface CheckSounds {
  * [CheckSound.Uncheck]. Silent for a write that changed nothing, for every other [FarmWrite] (an import among them),
  * with More's sound setting off, and with the ringer on silent or vibrate (Android's stand-in for the iOS silent
  * switch). [isMuted] is read at each write, so a change on More counts at once.
+ *
+ * A sound that is still playing is not started again (iOS `AVAudioPlayer.play()` does nothing then), so "Mark all
+ * petted" sounds once. The limit: its writes are reported one by one, and reports spread over more than 100 ms
+ * ([CheckSound.Check]'s window) can sound again. [now] is a monotonic clock in milliseconds.
  */
 class CheckSoundPlayer(
     private val isMuted: Flow<Boolean>,
     private val isRingerNormal: () -> Boolean,
     private val sounds: CheckSounds,
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
+    private val playingUntil = mutableMapOf<CheckSound, Long>()
+
     suspend fun onWrite(write: FarmWrite) {
         if (write !is FarmWrite.CheckOff || !write.changed) return
         if (!isRingerNormal() || isMuted.first()) return
-        sounds.play(if (write.checked) CheckSound.Check else CheckSound.Uncheck)
+        val sound = if (write.checked) CheckSound.Check else CheckSound.Uncheck
+        val at = now()
+        if (at < (playingUntil[sound] ?: at)) return
+        playingUntil[sound] = at + sound.playingMillis
+        sounds.play(sound)
     }
 
     /** Frees [sounds]. */
     fun release() = sounds.release()
 
     companion object {
-        /** The player over the device: the app's settings and ringer, holding only the application context. */
-        fun create(context: Context): CheckSoundPlayer {
+        /**
+         * The player over the device: the app's settings and ringer, holding only the application context. [sounds] is
+         * what it plays through; a test passes a fake.
+         */
+        fun create(
+            context: Context,
+            sounds: CheckSounds = SoundPoolCheckSounds(context.applicationContext),
+        ): CheckSoundPlayer {
             val application = context.applicationContext
             val audio = application.getSystemService(AudioManager::class.java)
             return CheckSoundPlayer(
                 AppSettings.create(application).isMuted,
                 { audio.ringerMode == AudioManager.RINGER_MODE_NORMAL },
-                SoundPoolCheckSounds(application),
+                sounds,
             )
         }
     }
