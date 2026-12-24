@@ -42,7 +42,8 @@
 
 Commands ran with `--tests` filters on `testDebugUnitTest`. Gates and repeat suites were temporary and are not committed.
 
-**15.20 leaker.** A `PerfectionSource` in a `room.scope()` whose test ends before `NextBestStepFeed` has subscribed (the source shares `nextBestStep` eagerly, and `PerfectionListModelsTest`, `PerfectionSourceListTrackersTest`, `PerfectionSourceTest` and `NextBestStepTest` build such sources). Which one ran before the CI failure is not known.
+**15.20 leaker.** A `PerfectionSource` in a `room.scope()` whose test ends before `NextBestStepFeed` has subscribed (the source shares `nextBestStep` eagerly, and `PerfectionListModelsTest`, `PerfectionSourceListTrackersTest`, `PerfectionSourceTest` and `NextBestStepTest` build such sources). Which one ran before the CI failure was not known here.
+- Added later (ASV-632, from a later review round; not re-run there): `PerfectionListModelsTest` is the 15.20 leaker.
 - Gate: a latch in `NextBestStepFeed.state` just before `progressByDomain`; a three-test class (`runTest {}`; a source on `room.scope()` that ends while the latch is held; release after teardown, then `runTest {}`).
 - Before: failed 2 of 2 with `UncaughtExceptionsBeforeTest`, suppressed `IllegalStateException: Database is closed` at `FarmStore.progressByDomain` / `NextBestStep.kt`. After: passed 2 of 2.
 - A second leak: `PerfectionScreenTest.aPageRedrawn_afterItsGroupEntryIsDestroyed_neverReadsThatEntryAgain` never cleared its stand-in ViewModel store, so its holder's feed was still active after the database closed. With a latch on `Festivals.json` it logged the same `Database is closed` (caught by the holder, so no crash). The test now clears the store.

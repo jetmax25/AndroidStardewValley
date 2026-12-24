@@ -584,24 +584,38 @@ class ShellActivityTest {
     /**
      * ASV-440 (BACKLOG 11.9.5), ASV-346's saved-state path: a re-created shell reads the farm name before its first
      * frame, as a fresh one does. The first launch made the first farm; the re-creation's step finds it, so the farm
-     * line reads "Unnamed Farm" from the first frame and the database still holds one farm.
+     * line reads "Unnamed Farm" from the first frame and the database still holds one farm. The re-creation gets a long
+     * start-up bound (ASV-632).
      */
     @Test
     @FarmlessDatabase
     fun aRecreatedShell_drawsTheFirstFarmsLineInItsFirstFrame_andKeepsOneFarm() {
         waitForText("Today, Unnamed Farm")
 
-        assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        val bound = ShellActivity.firstFarmTimeoutMillis
+        ShellActivity.firstFarmTimeoutMillis = 30_000L
+        try {
+            assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        } finally {
+            ShellActivity.firstFarmTimeoutMillis = bound
+        }
         waitForText("Today, Unnamed Farm")
         val rows = db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
     }
 
+    /** ASV-632: the seam leaves the app's own bound at 1 s (ASV-346). */
+    @Test
+    fun theAppsFirstFarmBoundIsOneSecond() {
+        assertEquals(1_000L, ShellActivity.firstFarmTimeoutMillis)
+    }
+
     /**
      * ASV-440 (BACKLOG 11.9.5, review note 1), the saved-state create on a farmless database: the farm the first launch
      * made is deleted and the selection removed, then the shell is re-created. Its `onCreate` (with a saved state)
      * makes the first farm again and reads its name before the first frame: "Unnamed Farm", one farm, selected.
+     * The re-creation gets a long start-up bound (ASV-632): the app's 1 s is real time, which a slow runner misses.
      */
     @Test
     @FarmlessDatabase
@@ -612,7 +626,13 @@ class ShellActivityTest {
         assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
         compose.waitForIdle()
 
-        assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        val bound = ShellActivity.firstFarmTimeoutMillis
+        ShellActivity.firstFarmTimeoutMillis = 30_000L
+        try {
+            assertEquals(listOf(true to "Unnamed Farm"), recreateReadingTheFirstFrame())
+        } finally {
+            ShellActivity.firstFarmTimeoutMillis = bound
+        }
         val rows = db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
