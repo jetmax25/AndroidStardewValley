@@ -20,6 +20,8 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoRepeat
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.coroutines.CoroutineContext
 
 /** iOS `AssistantTodayContextTests` at `034ccf35`, over an in-memory Room farm and the real tables. */
 @RunWith(RobolectricTestRunner::class)
@@ -63,6 +66,19 @@ class AssistantFarmContextTest {
             FarmContext(day = day, season = season, year = year, gingerIslandUnlocked = island, route = route),
         )
         id
+    }
+
+    /** Every row of the farm and tracker tables. */
+    fun dump(): List<String> = listOf("farms", "tracker_progress").flatMap { table ->
+        val tables = room.db.query("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor ->
+            generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toList()
+        }
+        val name = tables.single { it.equals(table, ignoreCase = true) || it.equals(table.dropLast(1), ignoreCase = true) }
+        room.db.query("SELECT * FROM $name", null).use { cursor ->
+            generateSequence {
+                if (cursor.moveToNext()) (0 until cursor.columnCount).joinToString("|") { "${cursor.getString(it)}" } else null
+            }.toList()
+        }
     }
 
     private fun read(): AssistantTodayContext = runBlocking { source.context()!! }
@@ -145,12 +161,24 @@ class AssistantFarmContextTest {
         runBlocking {
             store.setText(id, CommunityCenterSlots.CC_REMIX, "slot.craft-room-6", "wild-medicine-bundle")
         }
+        val untouched = dump()
         val remixed = read().bundleItems
+        assertEquals("a remixed farm's read writes nothing", untouched, dump())
         assertEquals("Wild Medicine Bundle", remixed.first { it.item.id == HOPS }.bundleName)
         assertFalse(remixed.any { it.item.id == COCONUT })
 
         runBlocking { store.setCompleted(id, TrackerDomains.CC_REMIXED, "wild-medicine-bundle.$HOPS", true) }
+        val before = dump()
         assertFalse(read().bundleItems.any { it.item.id == HOPS })
+
+        assertEquals(before, dump())
+        runBlocking {
+            assertEquals(
+                "wild-medicine-bundle",
+                store.progress(id, CommunityCenterSlots.CC_REMIX).first().getValue("slot.craft-room-6").textValue,
+            )
+            assertEquals(setOf("wild-medicine-bundle.$HOPS"), store.completedIds(id, TrackerDomains.CC_REMIXED).first())
+        }
     }
 
     @Test
@@ -202,6 +230,30 @@ class AssistantFarmContextTest {
     }
 
     @Test
+    fun heartsAreClampedBeforeTheyAreOrdered() {
+        val id = farm()
+        runBlocking {
+            store.setValue(id, TrackerDomains.FRIENDSHIP_HEARTS, "Sam", 99)
+            store.setValue(id, TrackerDomains.FRIENDSHIP_HEARTS, "Haley", 10)
+        }
+        assertEquals(listOf("Haley", "Sam"), read().notGiftedThisWeek.take(2))
+    }
+
+    @Test
+    fun theContextIsBuiltOnTheDispatcher() {
+        farm()
+        var dispatched = 0
+        val recording = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                dispatched++
+                Dispatchers.Default.dispatch(context, block)
+            }
+        }
+        runBlocking { AssistantFarmContext(store, guideData, ChecklistPlayer(coop), recording).context() }
+        assertTrue(dispatched > 0)
+    }
+
+    @Test
     fun theViewedPlayersGiftsAndHeartsAreRead() {
         val id = farm()
         val today = FarmDate(4, Season.SPRING, 2).absoluteDay
@@ -230,17 +282,6 @@ class AssistantFarmContextTest {
             TodoStore(store, id, today = { today }).add("Water crops", repeat = TodoRepeat.DAILY)
             store.setValue(id, TrackerDomains.FRIENDSHIP_HEARTS, "Haley", 99)
             store.setText(id, TrackerDomains.FRIENDSHIP_GIFTS, "Abigail", "0,$today")
-        }
-        fun dump(): List<String> = listOf("farms", "tracker_progress").flatMap { table ->
-            val tables = room.db.query("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor ->
-                generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toList()
-            }
-            val name = tables.single { it.equals(table, ignoreCase = true) || it.equals(table.dropLast(1), ignoreCase = true) }
-            room.db.query("SELECT * FROM $name", null).use { cursor ->
-                generateSequence {
-                    if (cursor.moveToNext()) (0 until cursor.columnCount).joinToString("|") { "${cursor.getString(it)}" } else null
-                }.toList()
-            }
         }
         val before = dump()
         val preferencesBefore = preferences.all.toMap()

@@ -35,7 +35,8 @@ class AssistantFarmContext(
     /** The current farm's day as stored now; null when there is no farm. */
     suspend fun context(): AssistantTodayContext? = withContext(dispatcher) {
         val farm = store.currentFarm().first() ?: return@withContext null
-        val friendship = FriendshipProgress.readOnly(store, farm.id, player.viewedOn(farm.id).first())
+        // One read of every friendship domain, not one per villager.
+        val friendship = FriendshipProgress.readOnly(store, farm.id, player.viewedOn(farm.id).first()).snapshot().first()
         val date = FarmDate.of(farm.context)
         val today = date.absoluteDay
         val island = farm.context.gingerIslandUnlocked
@@ -51,8 +52,8 @@ class AssistantFarmContext(
                 )
             }
         val notGifted = villagers
-            .filter { friendship.giftsThisWeek(it.id, today).first() == 0 }
-            .map { it.name to (friendship.storedHearts(it.id).first() ?: 0) }
+            .filter { FriendshipRules.giftsThisWeek(friendship.giftStamps[it.id].orEmpty(), today) == 0 }
+            .map { it.name to (friendship.storedHearts(it.id) ?: 0) }
             .sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first })
             .map { it.first }
 

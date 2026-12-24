@@ -211,6 +211,34 @@ class RetrievalEngineTest {
         assertUnaffected("How do I get the Master Angler achievement?")
     }
 
+    // Where the search does answer, and plain wordings of the lost topics.
+
+    @Test
+    fun aBookAnItemsMoneyAndSomethingAfterAHouseUpgradeAreNotRefused() {
+        assertUnaffected(
+            "How much does the Double Bed cost after the first house upgrade?",
+            "What is the price of the Plasma TV after a house upgrade?",
+            "How much money can I make from Ancient Fruit?",
+            "Where do I get the book The Secret of the Stardrop?",
+        )
+    }
+
+    @Test
+    fun theLostQuestionsStayRefused() {
+        assertRefused(
+            "How do I make money early?", "How much does a house upgrade cost?", "When is the Flower Dance?",
+            "Where are all the stardrops?", "How do I get the Fector's Challenge achievement?",
+        )
+    }
+
+    @Test
+    fun plainWordingsOfTheLostTopicsAreRefused() {
+        assertRefused(
+            "farmhouse upgrade cost", "how much are house upgrades", "what makes the most money", "money making tips",
+            "fectors challenge",
+        )
+    }
+
     @Test
     fun aStructuredAnswerIsNotRefused() {
         assertTrue(ask("When is the flower dance, and what gift does Abigail love?").answer.startsWith("Abigail loves: "))

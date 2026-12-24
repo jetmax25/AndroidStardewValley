@@ -25,7 +25,7 @@ class RetrievalEngine(
 
     override suspend fun respond(question: String): AssistantReplyPayload = withContext(dispatcher) {
         val structured = structuredAnswer(question)
-        if (structured == null && LostTopics.matches(question)) return@withContext AssistantReplyPayload(noResult())
+        if (structured == null && isLostTopic(question)) return@withContext AssistantReplyPayload(noResult())
 
         val search = bundle.search()
         val hits = search.search(question, limit = HITS)
@@ -46,6 +46,11 @@ class RetrievalEngine(
 
     private fun noResult(): String =
         tr("I couldn't find anything in the bundled guides for that. Try asking about villagers, crops, fish, bundles, or a game system like the mines or community center.")
+
+    private suspend fun isLostTopic(question: String): Boolean {
+        val graph = guideData.itemGraph()
+        return LostTopics.matches(question) { graph.itemNamed(it) != null }
+    }
 
     /** The mining fact, else the loved gifts of the first villager, in name order, whom the question names. */
     private suspend fun structuredAnswer(question: String): String? {
@@ -92,18 +97,31 @@ class RetrievalEngine(
  * for these topics keyword search returns unrelated passages. A question on one, with no structured answer, gets the
  * no-result sentence. Whole words only; matching is English. "First day of spring" needs no entry: [TodayIntent]
  * answers it.
+ *
+ * Narrowed where the search does answer: a question about a book; money from a named item; and anything "after" a house
+ * upgrade, which asks about something else.
  */
 internal object LostTopics {
-    fun matches(question: String): Boolean {
+    fun matches(question: String, isItem: (String) -> Boolean): Boolean {
         val words = TodayIntent.words(question)
         fun any(vararg options: String) = options.any { it in words }
+        if (any("book", "books")) return false
 
-        return "money" in words && any("make", "earn", "early") ||
-            "house" in words && "upgrade" in words && any("cost", "price", "much") ||
+        val money = "money" in words && any("make", "makes", "making", "earn", "early") && !namesItem(words, isItem)
+        val house = any("house", "farmhouse") && any("upgrade", "upgrades") && any("cost", "price", "much") &&
+            "after" !in words
+        return money ||
+            house ||
             "flower" in words && "dance" in words && any("when", "date", "day") ||
             stardrops(words) ||
-            "fector" in words
+            any("fector", "fectors")
     }
+
+    /** Whether some run of [words] is an item's name. */
+    private fun namesItem(words: List<String>, isItem: (String) -> Boolean): Boolean =
+        words.indices.any { from ->
+            (from + 1..words.size).any { to -> isItem(words.subList(from, to).joinToString(" ")) }
+        }
 
     /** The stardrops one can collect: not the Stardrop Saloon, and not the item Stardrop Tea. */
     private fun stardrops(words: List<String>): Boolean {
