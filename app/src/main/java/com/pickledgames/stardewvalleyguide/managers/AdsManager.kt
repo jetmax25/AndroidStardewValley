@@ -18,27 +18,27 @@ class AdsManager(
 ) {
 
     private val ads: HashMap<String, StardewInterstitialAd> = hashMapOf(
-            VILLAGER_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            VILLAGER_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/6267368292",
                     6
             ),
-            GIFT_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            GIFT_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/8401850693",
                     6
             ),
-            COMMUNITY_CENTER_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            COMMUNITY_CENTER_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/4573629781",
                     6
             ),
-            FISH_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            FISH_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/1372751378",
                     6
             ),
-            MUSEUM_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            MUSEUM_ITEM_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/5975706715",
                     6
             ),
-            CROP_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd,
+            CROP_FRAGMENT to StardewInterstitialAd(stardewApp, random, loadAd, { purchasesManager.isPro },
                     "ca-app-pub-5594325776314197/7443050293",
                     6
             )
@@ -59,6 +59,7 @@ class AdsManager(
             private val context: Context,
             private val random: Random,
             private val loadAd: (Context, String, AdRequest, InterstitialAdLoadCallback) -> Unit,
+            private val isPro: () -> Boolean,
             private val adId: String,
             private val limit: Int
     ) {
@@ -80,6 +81,8 @@ class AdsManager(
                     }
 
                     override fun onAdLoaded(interstitialAd: InterstitialAd) {
+                        // Pro can turn on while the ad loads, so this is read again now.
+                        if (isPro()) return
                         interstitialAd.show(activity)
                         shown = true
                         forceShow = false

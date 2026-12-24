@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ads-iap | ASV-605 (`ads/AdHost.kt`, `ui/shell/ShellServices.kt`), ASV-602 (`openPro()`), ASV-603, ASV-604 (`LaunchCounter`) |
+| in-review | ads-iap | ASV-605 (`ads/AdHost.kt`, `ui/shell/ShellServices.kt`), ASV-602 (`openPro()`), ASV-603, ASV-604 (`LaunchCounter`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Ads rules + UMP consent
 **iOS reference (at `034ccf35`):** `StardewValleyGuide/StardewValleyGuide/AdManager.swift`, `Ads/AdHostController.swift:87-105`, `Packages/AppShell/Sources/AppShell/DetailDwellTracker.swift`; tests `AdFrequencyPolicyTests`, `AdHostControllerTests`.
@@ -16,9 +16,11 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 - `…/ads/DetailDwellTracker.kt`: kinds villager page, villager schedule, crop page. Clock restarts each time the screen resumes. Report only when the screen is popped for good: not when covered by a push or on a tab switch, not when popped onto, or past, an item detail or Today (iOS `TrackingScreen`), and not for a farm-switch pop.
 - Unit ids: villager and schedule `ca-app-pub-5594325776314197/6267368292`, crop `…/7443050293`; debug `ca-app-pub-3940256099942544/1033173712`.
 - **Process-wide**: the policy, its counts and times, the quiet period, suppression and the loaded ad live once per process, not in the per-activity `ShellServices`, so a rotation resets nothing.
-- Wired in `ShellServices` (it already has the nav controller and `store.writes`).
+- Wired in `ShellServices` (`store.writes` in its constructor; the nav controller only reaches it through `Provide`, where the dwell tracker and the Pro upsell are attached in a `DisposableEffect`).
 
-**Files:** new `…/ads/{AdFrequencyPolicy,InterstitialAds,DetailDwellTracker}.kt`, `test/…/ads/{AdFrequencyPolicyTest,InterstitialAdsTest,DetailDwellTrackerTest}.kt`; edited `…/ui/shell/ShellServices.kt`, `…/ads/AdSdk.kt`. About 600 lines.
+**Files:** new `…/ads/{AdFrequencyPolicy,InterstitialAds,DetailDwellTracker}.kt`, `test/…/ads/{AdFrequencyPolicyTest,InterstitialAdsTest,DetailDwellTrackerTest}.kt`; edited `…/ui/shell/ShellServices.kt`, `…/ads/{AdSdk,AdHost}.kt`, `test/…/ads/FakeAdSdk.kt`. About 600 lines.
+
+Carried from ASV-623's review (tests): `test/…/reminders/{LatestOnlyTest,ReminderSchedulerTest,ReminderRefreshesTest}.kt`, `test/…/ui/reminders/ProSettingsRouteTest.kt`; `…/reminders/ProSettingsModel.kt` (`ReminderRefreshes.run` returns its `Job` so a test can wait on it).
 
 ## Out of scope
 
@@ -26,11 +28,11 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 
 ## Acceptance criteria
 
-- [ ] `AdFrequencyPolicyTest` ports all of `AdFrequencyPolicyTests` (no history allowed; ad-free never; launches 1-3 none, 4 allowed; quiet 119 s no / 121 s yes; session cap; 180 s spacing; the documented values). The ad-unit cases become: debug uses Google test ids.
-- [ ] `InterstitialAdsTest` (seeded random): under 7 s never, 7 s attempts; Pro never; placements map; upsell cap 2; a check-off starts the quiet period. Fails if a free user's fourth launch never attempts an ad or a Pro user's does.
-- [ ] `InterstitialAdsTest.recreatingTheActivityKeepsTheCapsAndTheQuietPeriod`. Fails if a rotation lets a fourth ad through.
-- [ ] `DetailDwellTrackerTest` with a real `NavHost`: each pop rule above.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `AdFrequencyPolicyTest` ports all of `AdFrequencyPolicyTests` (no history allowed; ad-free never; launches 1-3 none, 4 allowed; quiet 119 s no / 121 s yes; session cap; 180 s spacing; the documented values). The ad-unit cases become: debug uses Google test ids.
+- [x] `InterstitialAdsTest` (seeded random): under 7 s never, 7 s attempts; Pro never; placements map; upsell cap 2; a check-off starts the quiet period. Fails if a free user's fourth launch never attempts an ad or a Pro user's does.
+- [x] `InterstitialAdsTest.recreatingTheActivityKeepsTheCapsAndTheQuietPeriod`. Fails if a rotation lets a fourth ad through.
+- [x] `DetailDwellTrackerTest` with a real `NavHost`: each pop rule above.
+- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (the Mac is shared and loaded); CI runs it on the pull request.
 
 ## Decisions taken by agents
 
@@ -38,7 +40,31 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 |---|---|
 | Schedule reuses the villager unit; no new ids. | The Android repo has none for schedules; creating units is an owner action. |
 | No gift-detail placement. | iOS's gift detail screen is unreachable (its own header comment, SVG-486). |
+| Schedule shares the villager's placement, so also its loaded ad and its "no ad last time" mark (iOS keeps one per kind). | One unit, so one ad to hold. |
+| A chosen exit that finds no ad loaded asks for one again (iOS does not). | Without it one failed load ends that placement's ads for the process. It changes no showing limit. |
+| The dwell report waits for the screen popped onto to resume; another navigation or a stopped activity before that drops it. | iOS reports in `didShow`, after the transition, and nothing may show after the player leaves the app. `openPro()` and widget links, which pop and then push, report nothing. |
+| Back from a tab's top screen is judged by tab: a screen on another tab means the detail was saved, not popped. | Navigation saves a tab's stack on a switch. |
+| The upsell is recorded when taken; an interstitial when it reaches the screen. A failed show counts against no cap. | As iOS. |
+| The dwell tracker reads `NavController.currentBackStack`, which Navigation restricts to its own libraries (`@SuppressLint`). | No public call lists the entries under the top; the pop rules need them, and the tracker's tests cover each. |
+| `AdHost.sdk` and `AdHost.isPro` are readable. | `ShellServices` preloads with the activity's own SDK and entitlement, after `mayRequestAds`. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Commands.** Own test classes and those of the code touched (`ads`, `reminders`, `ui.reminders`, `ui.shell`, `ui.more`, `checkoff`), `assembleDebug lintDebug` and the Python checks: see the pull request for the result lines. The full validate command was not run locally; CI runs it. No test makes a real ad request (`FakeAdSdk`; `GmsAdSdk` cannot be built under Robolectric).
+
+**Tests added.** `AdFrequencyPolicyTest`, `DetailDwellTrackerTest` (real `NavHost`), `InterstitialAdsTest` (including the `ShellServices` wiring), `ReminderRefreshesTest`, `ProSettingsRouteTest.aRefreshOnSpring4SchedulesSpring5sReminder`.
+
+**Each guard broken once, and the test that failed.**
+
+| Broken | Failed |
+|---|---|
+| Policy: ad-free, three free launches, quiet period, session cap, 180 s gap, suppression only extends, upsell cap, counting a showing | the `AdFrequencyPolicyTest` case of that name |
+| Tracker: covered, tab switch, onto item/Today, past an item page, never shown, app stopped mid-pop, clock restart | the matching `DetailDwellTrackerTest` case |
+| Interstitials: 7 s, Pro at the exit / load / arrival, loading and loaded guards, debug unit, placement map, resumed, policy, both passed-over exits, showing, no-roll, odds, age, retry, upsell and showing records, reload and flag on close, quiet for both writes, `suppress` | the matching `InterstitialAdsTest` case |
+| Wiring: process-wide default, the shell's session, store writes, waiting for `mayRequestAds`, preload, discard on Pro, dwell attach, upsell opens Pro | the matching `InterstitialAdsTest` case |
+| `LatestOnly` without its lock | `LatestOnlyTest` |
+| `ReminderRefreshes.run` on a plain `scope.launch` | `ReminderRefreshesTest` |
+| The thread-state assertion in `theClockIsReadInsideTheStep` | that test, which finished instead of hanging |
+| An empty reminder plan | `ProSettingsRouteTest.aRefreshOnSpring4SchedulesSpring5sReminder` |
+
+**Left.** Nothing seen on a device: whether a test interstitial loads depends on Google's servers. A detail left within moments of a check-off made on it relies on the write being reported before the pop finishes.

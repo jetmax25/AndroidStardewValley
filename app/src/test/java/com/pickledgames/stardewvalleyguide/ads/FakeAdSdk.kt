@@ -56,6 +56,24 @@ class FakeAdSdk : AdSdk {
         initializeGate?.await()
     }
 
+    /** The interstitials asked for, in order, apart from [calls]. */
+    val interstitialLoads = mutableListOf<FakeInterstitialLoad>()
+
+    /** The interstitials that arrived, in order. */
+    val interstitials = mutableListOf<FakeInterstitial>()
+
+    /** When true, each load is answered at once with an ad. */
+    var fillsInterstitials = false
+
+    override fun loadInterstitial(unitId: String, onResult: (Interstitial?) -> Unit) {
+        val load = FakeInterstitialLoad(unitId) { ad ->
+            ad?.let(interstitials::add)
+            onResult(ad)
+        }
+        interstitialLoads += load
+        if (fillsInterstitials) load.arrive()
+    }
+
     override fun banner(activity: Activity, unitId: String, widthDp: Int): AdBanner {
         calls += BANNER
         return FakeBanner(View(activity), unitId, widthDp).also { banners += it }
@@ -98,4 +116,28 @@ class FakeBanner(override val view: View, val unitId: String, val widthDp: Int) 
     companion object {
         const val HEIGHT = 50
     }
+}
+
+class FakeInterstitialLoad(val unitId: String, private val onResult: (FakeInterstitial?) -> Unit) {
+    fun arrive() = onResult(FakeInterstitial())
+
+    fun fail() = onResult(null)
+}
+
+class FakeInterstitial : Interstitial {
+    var shows = 0
+        private set
+    private var onShown: (() -> Unit)? = null
+    private var onClosed: (() -> Unit)? = null
+
+    override fun show(activity: Activity, onShown: () -> Unit, onClosed: () -> Unit) {
+        shows++
+        this.onShown = onShown
+        this.onClosed = onClosed
+    }
+
+    /** It is on screen. */
+    fun appear() = checkNotNull(onShown) { "not shown" }()
+
+    fun close() = checkNotNull(onClosed) { "not shown" }()
 }

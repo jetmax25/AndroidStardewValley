@@ -57,6 +57,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -186,6 +187,23 @@ class ProSettingsRouteTest {
             !ReminderRefresher.lock.isLocked && alarms.scheduledAlarms.isEmpty() && !plan.exists()
         }
         assertFalse(ReminderPreferences.create(context).load().isEnabled)
+    }
+
+    /** The farm is on Spring 4 and Spring 5 is a Friday, so what "off" cancels above is a real reminder. */
+    @Test
+    fun aRefreshOnSpring4SchedulesSpring5sReminder() {
+        prefs.edit().putBoolean(ProEntitlement.KEY, true).commit()
+        ReminderPreferences.create(context).save(ReminderSettings(isEnabled = true))
+        val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
+        val plan = File(context.noBackupFilesDir, "reminders/plan.json")
+        showShell()
+        openFromExplore()
+
+        tap(ProSettingsTags.TIME_PLUS)
+
+        compose.waitUntil(TIMEOUT) { !ReminderRefresher.lock.isLocked && plan.exists() }
+        assertEquals(1, alarms.scheduledAlarms.size)
+        assertTrue(plan.readText(), plan.readText().contains("travelingCart"))
     }
 
     private companion object {
