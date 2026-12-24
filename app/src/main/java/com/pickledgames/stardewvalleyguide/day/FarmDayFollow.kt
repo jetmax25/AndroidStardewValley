@@ -7,6 +7,8 @@ import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.reminders.ReminderRefresher
+import com.pickledgames.stardewvalleyguide.review.PerfectionMilestoneWatch
+import com.pickledgames.stardewvalleyguide.review.ReviewPrompter
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -90,6 +92,11 @@ object FarmDayFollow {
         // Every reason: the refresh itself does nothing while no widget is placed.
         val widgets by lazy { WidgetRefresher.create(application, store) }
         hook.subscribe { widgets.refresh() }
+        // ASV-607: the review prompt's Perfection milestones, with or without a widget.
+        val review by lazy {
+            PerfectionMilestoneWatch.create(application, store, ReviewPrompter.get(application).milestones)
+        }
+        hook.subscribe { review.refresh() }
         return Followed(hook).also { followed = it }
     }
 }

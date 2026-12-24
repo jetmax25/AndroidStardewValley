@@ -10,6 +10,8 @@ import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -448,6 +450,8 @@ class PurchasesManagerTest {
 
     /** The real app without starting the Mobile Ads SDK. */
     class NoAdsSdkApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = NoAdSdk

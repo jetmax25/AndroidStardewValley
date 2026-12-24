@@ -9,6 +9,8 @@ import com.pickledgames.stardewvalleyguide.ads.AdSdkProvider
 import com.pickledgames.stardewvalleyguide.ads.GmsAdSdk
 import com.pickledgames.stardewvalleyguide.dagger.*
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
+import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
@@ -60,6 +62,14 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         DailyDomainRegistrations.registerAll()
     }
 
+
+    private val playReviewRequester by lazy { PlayReviewRequester(this) }
+
+    /**
+     * Play's in-app review (ASV-607), built when first asked for. Open so a Robolectric test application returns
+     * `NoReviewRequester`.
+     */
+    open fun reviewRequester(): ReviewRequester = playReviewRequester
 
     override fun androidInjector(): AndroidInjector<Any> {
         return androidInjector

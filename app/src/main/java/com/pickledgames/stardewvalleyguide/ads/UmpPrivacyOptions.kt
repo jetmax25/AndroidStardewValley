@@ -31,15 +31,22 @@ class UmpPrivacyOptions(private val sdk: AdSdk) : PrivacyOptionsPresenting {
         }
         if (presenting) return
         presenting = true
+        ConsentForms.opened()
         try {
             sdk.showPrivacyOptionsForm(activity) { error ->
-                presenting = false
+                closed()
                 completion(error)
             }
         } catch (error: Exception) {
-            presenting = false
+            closed()
             completion(error)
         }
+    }
+
+    private fun closed() {
+        if (!presenting) return
+        presenting = false
+        ConsentForms.closed()
     }
 
     companion object {
