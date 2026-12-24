@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.compose.material3.Text
 import android.app.Application
 import android.graphics.Typeface
 import android.text.StaticLayout
@@ -114,6 +115,36 @@ class LayoutBacklogTest {
     fun aKatakanaWordIsNotBroken() {
         show(language = "ja", fontScale = 1.3f) { StardewButton("キャンセル", {}, Modifier.width(150.dp)) }
         assertEquals(listOf("キャンセル"), lines("キャンセル"))
+    }
+
+    /** The height of [text]'s first line as drawn, which shows the size it was drawn at. */
+    private fun lineHeight(node: SemanticsNodeInteraction) = node.layout().let { it.getLineBottom(0) - it.getLineTop(0) }
+
+    /** [text] as whole words in [width], over the same text at full size; both line heights. */
+    private fun drawnAndFull(text: String, width: Int, language: String = "en"): Pair<Float, Float> {
+        show(language = language) {
+            val style = StardewTheme.textStyle(StardewTextRole.RowTitle)
+            Column(Modifier.width(width.dp)) {
+                StardewWholeWordsText(text, style, Modifier.testTag("whole"))
+                Text(text, Modifier.testTag("full"), style = style)
+            }
+        }
+        return lineHeight(compose.onNodeWithTag("whole")) to lineHeight(compose.onNodeWithTag("full"))
+    }
+
+    @Test
+    fun aLineMayEndAfterTheKatakanaMiddleDot_andTheTextStaysFullSize() {
+        val text = "建物・アップグレード"
+        val (drawn, full) = drawnAndFull(text, 180, language = "ja")
+        assertEquals(full, drawn, 0.5f)
+        val result = compose.onNodeWithTag("whole").layout()
+        assertEquals("建物・", text.substring(0, result.getLineEnd(0)))
+    }
+
+    @Test
+    fun textThatNoSizeKeepsWholeIsDrawnAtFullSize() {
+        val (drawn, full) = drawnAndFull("a".repeat(80), 120)
+        assertEquals(full, drawn, 0.5f)
     }
 
     @Test

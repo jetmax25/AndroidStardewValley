@@ -18,7 +18,8 @@ import java.text.BreakIterator
 /**
  * [text] wrapped between words only (ASV-673): where a word alone is wider than its line ("Sebastian" beside a portrait,
  * "Gemeinschaftszentrum" in a bar), the whole text is drawn smaller until every line ends where a line may break, down to
- * [MINIMUM_WORD_SCALE] of the style's size. Text that already fits is drawn as `Text` draws it.
+ * [MINIMUM_WORD_SCALE] of the style's size. Text that already fits is drawn as `Text` draws it, and so is text that no
+ * size keeps whole (a long web address): smaller and still broken would help nobody.
  */
 @Composable
 internal fun StardewWholeWordsText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
@@ -41,18 +42,21 @@ internal fun breaksBetweenWords(result: TextLayoutResult): Boolean {
     }
 }
 
-/** A run of katakana is one word ("キャンセル"), though Japanese may otherwise break between any two characters. */
+/**
+ * A run of katakana is one word ("キャンセル"), though Japanese may otherwise break between any two characters. The
+ * middle dot "・" sits in the katakana block but separates words ("建物・アップグレード"), so a line may end after it.
+ */
 private fun String.isKatakana(index: Int): Boolean =
-    index in indices && Character.UnicodeBlock.of(this[index]) == Character.UnicodeBlock.KATAKANA
+    index in indices && this[index] != '・' && Character.UnicodeBlock.of(this[index]) == Character.UnicodeBlock.KATAKANA
 
 private data class WholeWords(private val size: TextUnit) : TextAutoSize {
     override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
         val largest = size.value
         var candidate = largest
-        while (candidate > largest * MINIMUM_WORD_SCALE) {
+        while (candidate >= largest * MINIMUM_WORD_SCALE) {
             if (breaksBetweenWords(performLayout(constraints, text, candidate.sp))) return candidate.sp
             candidate -= 1f
         }
-        return (largest * MINIMUM_WORD_SCALE).sp
+        return size
     }
 }

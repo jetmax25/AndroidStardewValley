@@ -78,6 +78,12 @@ class BooksScreenshotTest {
         BookDetailScreen(deps, "price-catalogue")
     }
 
+    /** BACKLOG 11.4.2: a book's sources are one text, with no gap between the lines. */
+    @Config(qualifiers = "+h1400dp")
+    @Test fun detail_sources_light() = capture("book_detail_sources_light", dark = false, waitForTag = BookDetailTags.SOURCES) {
+        BookDetailScreen(deps, "bait-and-bobber")
+    }
+
     private fun capture(
         name: String,
         dark: Boolean,

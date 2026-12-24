@@ -52,8 +52,8 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
  *   crops only (iOS SVG-225 G3).
  * - While the table loads the backdrop is drawn alone, so the bar's first title is the tree's (BACKLOG 11.1.4); for an
  *   id the table does not hold, the bar reads "Crops" over the backdrop alone.
- * - The name is over the frame ([StardewDetailHeader]'s `nameAbove`, BACKLOG 13.5.6), in `screenTitle`, not iOS's
- *   `.displayTitle` (`FruitTreeDetail.swift`).
+ * - The name is in `screenTitle`, not iOS's `.displayTitle` (`FruitTreeDetail.swift`): beside the frame the 48 sp display
+ *   face would break "Pomegranate Tree" mid-word (ticket Decisions).
  */
 @Composable
 fun FruitTreePageScreen(deps: FarmDependencies, tab: ShellTab, id: String, modifier: Modifier = Modifier) {
@@ -99,7 +99,7 @@ internal fun FruitTreePage(facts: FruitTreeFacts, sprite: String?, onOpen: (Stri
             .testTag(FruitTreePageMetric.SCREEN_TAG)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.s, bottom = StardewSpace.l),
     ) {
-        StardewDetailHeader(name = facts.tree.name, art = StardewDetailArt.Sprite(sprite), nameAbove = true)
+        StardewDetailHeader(name = facts.tree.name, art = StardewDetailArt.Sprite(sprite))
         StardewFactCard(facts.lines, Modifier.fillMaxWidth().testTag(FruitTreePageMetric.FACTS_TAG))
         // iOS `CropChipsView`: the chips one under the next, leading, `space.xs` apart, each as wide as its words.
         Column(verticalArrangement = Arrangement.spacedBy(StardewSpace.xs)) {

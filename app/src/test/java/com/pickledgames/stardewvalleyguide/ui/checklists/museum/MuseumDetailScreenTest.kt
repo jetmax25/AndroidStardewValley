@@ -413,11 +413,11 @@ class MuseumDetailScreenTest {
 
     // Beyond the criteria
 
-    /** BACKLOG 11.8.6: a bar of 44 dp, whose title is one line however long. */
+    /** BACKLOG 11.8.6: the bar stays 44 dp under a title too long for it (a wrapping title would grow it). */
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     @Config(qualifiers = "w230dp-h3000dp")
-    fun theBarIs44DpHigh_andItsTitleOneLine() {
+    fun theBarIs44DpHigh_underALongTitle() {
         show("lostbook:1")
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(MuseumDetailTags.BAR)).fetchSemanticsNodes().isNotEmpty() }
         val bar = compose.onNodeWithTag(MuseumDetailTags.BAR).getUnclippedBoundsInRoot()

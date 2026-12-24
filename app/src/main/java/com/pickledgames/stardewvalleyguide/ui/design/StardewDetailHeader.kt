@@ -94,7 +94,7 @@ fun StardewTileFrame(modifier: Modifier = Modifier, content: @Composable () -> U
  * (iOS `accessibilityElements`); a long name wraps and leaves the badge whole. A word of the name that is wider than
  * its plate is never broken: the name is drawn smaller ([StardewWholeWordsText]).
  *
- * With [nameAbove] (iOS `nameAbove: true`, the crop and fruit-tree pages) the name sits on a plate of its own over the
+ * With [nameAbove] (iOS `nameAbove: true`, the crop page only) the name sits on a plate of its own over the
  * frame, centred across the whole header, so it has the header's width; the line keeps its plate beside the frame, and
  * a header with no line centres the frame.
  *
