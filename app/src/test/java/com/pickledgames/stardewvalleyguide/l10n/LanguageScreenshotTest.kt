@@ -64,6 +64,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -144,8 +145,9 @@ class LanguageScreenshotTest {
     }
 
     /**
-     * The farm hub in Japanese and Chinese against itself in English **in the same face**, so only the words can make
-     * the pictures differ (the pixel face against the system face would differ with nothing translated).
+     * The farm hub in Japanese and Chinese: each picture differs from the English one **in the same face**, so only the
+     * words can make it differ, and the two languages' words differ from each other (compared as text: their pictures
+     * would differ by the font alone).
      */
     @Test
     fun japaneseAndChineseDrawDifferentlyFromEnglishAndEachOther() {
@@ -155,19 +157,19 @@ class LanguageScreenshotTest {
         compose.setContent {
             key(shown) { Themed(shown.second) { WithShellEnvironment(environment) { FarmHub() } } }
         }
-        fun picture(words: String, face: String): Bitmap {
+        fun draw(words: String, face: String): Pair<Bitmap, List<String>> {
             compose.runOnUiThread {
                 if (words == "en") L10n.use("en", null) else L10nTestAssets.use(words)
                 shown = words to face
             }
             compose.waitForIdle()
-            return compose.onRoot().captureToImage().asAndroidBitmap()
+            return compose.onRoot().captureToImage().asAndroidBitmap() to L10nSweep(compose).texts()
         }
-        val japanese = picture("ja", "ja")
-        val chinese = picture("zh-Hans", "zh-Hans")
-        assertFalse("ja draws as English", japanese.sameAs(picture("en", "ja")))
-        assertFalse("zh-Hans draws as English", chinese.sameAs(picture("en", "zh-Hans")))
-        assertFalse("ja draws as zh-Hans", japanese.sameAs(chinese))
+        val (japanese, japaneseText) = draw("ja", "ja")
+        val (chinese, chineseText) = draw("zh-Hans", "zh-Hans")
+        assertFalse("ja draws as English", japanese.sameAs(draw("en", "ja").first))
+        assertFalse("zh-Hans draws as English", chinese.sameAs(draw("en", "zh-Hans").first))
+        assertNotEquals("ja says what zh-Hans says", japaneseText, chineseText)
     }
 
     private fun capture(screen: String, language: String, content: (String) -> Ready) {

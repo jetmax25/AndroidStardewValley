@@ -38,7 +38,7 @@
 | Search results, sheets, menus and dialogs are not walked; the planners are walked as a free player sees them (locked). | The group tests of ASV-661 to 668 sweep them. |
 | The paywall and save-import goldens draw their screens alone; Today, Fishing and the Farm hub draw the whole shell. | Purchases and a picked save are test doubles; the other three show the translated tab strip. |
 | The differ test compares Japanese and Chinese with English drawn in the same face. | Against plain English it would pass on the pixel face alone (seen: it passed with `ja` drawing English). |
-| `L10nCompleteTest` also fails a file of the excused packages that imports Compose, Glance or `NotificationCompat` or asks for a translation. | The package list is by name; a screen put in `utils` would otherwise pass. |
+| `L10nCompleteTest` also fails a file of the excused packages that imports Compose, Glance or `NotificationCompat` or asks for a translation, and, outside the old View app, one that uses `Toast`, `android.widget` or `android.app.Notification` (four old helpers are named one by one). | The package list is by name; a screen put in `utils` would otherwise pass. |
 
 ## Close-out
 
@@ -51,8 +51,19 @@ only declares them). Of the old packages the new code imports only `guidedata` (
 `interfaces.StardewObject`, `dagger` and `l10n`; their literals are table, column, file and drawable names and log
 text, and `FarmRepository`'s stored farm name "Unnamed" (identity, drawn through `farmDisplayName`).
 
-The sweep found **no untranslated screen text**, so no source file changed. Everything it left in English is guide data
-(D9) or text iOS leaves English, already in the group allow files of ASV-661 to 668, and is named by page in the test.
+The sweep found **no untranslated screen text**, so no source file changed. The first version read 8 of its pages (and
+Abigail's events) before their bodies had loaded; review of PR 423 found it. Every marker is now held to the body by two
+checks: it may not be in the bar title, and it may not show while the guide data, the farm store and the database are
+held (`noMarkerShowsWhileAPageLoads`; pages that draw whole, with nothing to load, are marked `whole` and skip it).
+With the bodies read, what stays English is guide data or text iOS leaves English: map times ("9:00 AM",
+`MapFeature.swift:19`), skill and achievement names ("Farming", "Artisan"), the season in the fruit tree's facts, and
+the note's real date.
+
+Pages walked: every hub and hub row, and the fixture detail pages, now with the achievement, monster and skill pages, the
+equipment lists, row and item, both fruit tree pages, the animal entry, the editors of existing farm, animal, to-do and
+note, and a planting row. Not walked: sheets, menus, dialogs and search results (group tests). The special orders pages
+and the trinkets list show only their empty-filter line on day 1; their rows are swept by `ChecklistsL10nTest` and
+`ProgressL10nTest`.
 
 ### Goldens
 
@@ -81,6 +92,12 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | The listed-path match by bare prefix | `aNewPackageOrRootFileIsUncovered` |
 | Compose dropped from the "draws" pattern | `anExcusedFileThatDrawsIsFound` |
 | The hub row "Gifts" drawn untranslated | `ShellL10nSweepTest.pseudo` |
+| English planted in the loaded bodies of the map, Abigail's events, a dish, both orders lists, plantings, the chain calculator, an animal page, the upgrade planner | `pseudo`, on each page |
+| The dish's marker back to "Egg" (in the bar title "Fried Egg") | `pseudo` |
+| Abigail's events marker back to the "Show all" pill | `noMarkerShowsWhileAPageLoads` |
+| English planted in a planting row | `FarmL10nTest.cropsListPagesCalculatorAndPlantings` |
+| The toast, widget and notification pattern switched off | `aToastAWidgetOrANotificationCounts_outsideTheOldViewApp` |
+| The Chinese picture drawn with the Japanese words | the differ test |
 | The "Coming soon" sentence's key changed to one with no translation | the six language sweeps |
 | One hub row's page left out of the test | `everyHubRowHasItsPage` |
 | A page's body words never appearing | `pseudo` (times out, names the page) |
@@ -97,8 +114,8 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | the five Python checks | all pass |
 
 The full validate command was not run locally (the Mac is shared). CI passed on `75f2111a` (run 51601867355; the build
-step took 22 min, the job 23 min, close to the merge tool's 25 min). The new tests take 57 to 90 s here (sweep 47 to
-68 s, goldens 9 to 18 s, coverage 1 s).
+step took 22 min, the job 23 min, close to the merge tool's 25 min). The new tests take about 90 s here (sweep 74 s, goldens 17 s, coverage
+1 s).
 
 After merging ASV-670 (split shell) the `l10n` tests passed again with unchanged goldens. The sweep and the goldens
 draw the narrow (tab strip) layout; the wide sidebar is not swept here.

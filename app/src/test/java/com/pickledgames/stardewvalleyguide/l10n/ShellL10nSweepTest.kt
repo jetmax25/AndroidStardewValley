@@ -3,8 +3,12 @@ package com.pickledgames.stardewvalleyguide.l10n
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import androidx.room.Room
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -12,6 +16,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
+import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -24,8 +32,32 @@ import com.pickledgames.stardewvalleyguide.ui.shell.COMING_SOON_TAG
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
-import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
+import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
+import com.pickledgames.stardewvalleyguide.animals.RosterEntry
+import com.pickledgames.stardewvalleyguide.crops.Planting
+import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.equipment.EquipmentCollection
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
+import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.farmcalc.FarmLocation
+import com.pickledgames.stardewvalleyguide.notes.NotesStore
+import com.pickledgames.stardewvalleyguide.notes.TodoStore
+import com.pickledgames.stardewvalleyguide.ui.crops.FruitTreePageMetric
+import com.pickledgames.stardewvalleyguide.ui.crops.PlantingsMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTrackerListMetric
+import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentRoutes
+import com.pickledgames.stardewvalleyguide.ui.machines.ChainCalculatorMetric
+import com.pickledgames.stardewvalleyguide.ui.map.MapScreenMetric
+import com.pickledgames.stardewvalleyguide.ui.skills.SkillPageTags
+import com.pickledgames.stardewvalleyguide.ui.villagers.HeartEventsMetric
+import com.pickledgames.stardewvalleyguide.buildings.UpgradePlannerModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,12 +66,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
+import kotlin.coroutines.CoroutineContext
 
 /**
  * ASV-669: the whole shell, screen by screen: the Today tab's root aside (`ShellL10nTest` sweeps its states), every
  * hub, every [ShellTab.hubRows] row's screen and the fixture detail pages, in pseudo and in each of the six languages.
  *
- * Each screen is read only once something of its **body** is on screen (a bar title is drawn before the body loads).
+ * Each screen is read only once something of its **body** is on screen: a bar title, a header, a search field are
+ * drawn before the body loads. Two checks hold the markers to that: none may be in the bar title, and none may show while
+ * the reads are held ([noMarkerShowsWhileAPageLoads]).
  * The words a screen may leave in English are named by that screen, so a translated word allowed on one page still
  * fails on another. They are guide data (never translated, D9) that is also a catalog key, or text iOS leaves English.
  *
@@ -63,11 +99,22 @@ class ShellL10nSweepTest {
     private val guide = GuideDataTestFiles.guideData()
 
     /**
-     * One page: [route], [loaded] (words only its body shows, read after the pass's language is in, so `tr` gives the
-     * pass's words) and [allowed] (the English this page may show). A hub and a placeholder load nothing: they are
-     * drawn whole, and [tag] says they are up.
+     * One page: [route], its body marker and [allowed] (the English this page may show). The marker is [loaded] (words
+     * only the loaded body shows, read after the pass's language is in, so `tr` gives the pass's words) or else [tag].
+     * A [tag] matches by prefix, so a list's row prefix stands for "any row".
+     * A [drawnWhole] page loads nothing before its words; every other marker is proven absent while the page loads
+     * ([noMarkerShowsWhileAPageLoads]).
      */
-    private class Page(val route: String, val allowed: List<String>, val loaded: (() -> String)?, val tag: String? = null)
+    private class Page(
+        val route: String,
+        val allowed: List<String>,
+        val loaded: (() -> String)?,
+        val tag: String? = null,
+        val drawnWhole: Boolean = false,
+    )
+
+    private fun tagged(route: String, tag: String, allowed: List<String> = emptyList()) =
+        Page(route, allowed, loaded = null, tag = tag)
 
     private fun page(route: String, loaded: String, allowed: List<String> = emptyList()) =
         Page(route, allowed, { loaded })
@@ -75,8 +122,21 @@ class ShellL10nSweepTest {
     private fun page(route: String, loaded: () -> String, allowed: List<String> = emptyList()) =
         Page(route, allowed, loaded)
 
+    private var farmId = 1L
+    private var todoId = "held"
+    private var noteId = "held"
+
+    /**
+     * A page that draws whole, with nothing to load (a menu, an empty editor, a locked planner): the guard has nothing
+     * to hold back.
+     */
+    private fun whole(route: String, loaded: () -> String, allowed: List<String> = emptyList()) =
+        Page(route, allowed, loaded, drawnWhole = true)
+
+    private fun whole(route: String, loaded: String) = whole(route, { loaded })
+
     private fun hubs(): List<Page> = ShellTab.entries.filter { it != ShellTab.Today }.map { tab ->
-        Page(tab.rootRoute, emptyList(), loaded = null, tag = hubTestTag(tab))
+        Page(tab.rootRoute, emptyList(), loaded = null, tag = hubTestTag(tab), drawnWhole = true)
     }
 
     /** Every hub row, by its route: a new row with no entry here fails [everyHubRowHasItsPage]. */
@@ -93,7 +153,7 @@ class ShellL10nSweepTest {
         page("tab/Checklists/raccoon", "one of the first five"),
         page("tab/Checklists/fishing", "Anchovy", SEASONS),
         page("tab/Checklists/cooking", "Omelet"),
-        page("tab/Checklists/monsters", { tr("Monster list") }),
+        whole("tab/Checklists/monsters", { tr("Monster list") }),
         page("tab/Checklists/crafting", "Wood Fence", listOf("Known from the start", "Chest", "Keg")),
         page("tab/Checklists/books", "Price Catalogue"),
         page("tab/Checklists/perfection", { tr("Perfection Categories") }),
@@ -101,22 +161,22 @@ class ShellL10nSweepTest {
         page("tab/Checklists/achievements", "Greenhorn", listOf("Artisan")),
         page("tab/Checklists/equipment", { tr("Compare weapons") }),
         page("tab/Farm/farmSettings", { tr("Remixed Bundles") }, SEASONS + "Community Center"),
-        page("tab/Farm/farms", { tr("Add New Farm") }, listOf("Standard Farm")),
-        page("tab/Farm/saveImport", { tr("Where are my saves?") }),
+        page("tab/Farm/farms", { "· " + tr("Current") }, listOf("Standard Farm")),
+        whole("tab/Farm/saveImport", { tr("Where are my saves?") }),
         page("tab/Farm/crops", "Cactus Fruit", SEASONS),
-        page("tab/Farm/machines", { tr("Chain calculator") }),
+        whole("tab/Farm/machines", { tr("Chain calculator") }),
         page("tab/Farm/animals", { tr("My animals") }),
         page("tab/Farm/buildings", "Barn"),
         page("tab/Farm/fishPonds", { tr("My ponds") }),
         page("tab/Farm/notes", { tr("Add to-do") }),
-        page("tab/Farm/goalPlanner", { tr("Unlock Pro") }),
-        page("tab/Farm/cropPlanner", { tr("Season Plan") }),
-        page("tab/Explore/map", { tr("Map") }),
+        whole("tab/Farm/goalPlanner", { tr("Unlock Pro") }),
+        whole("tab/Farm/cropPlanner", { tr("Season Plan") }),
+        tagged("tab/Explore/map", MapScreenMetric.SCROLL_TAG, CLOCK), // times as the game writes them, as iOS (MapFeature.swift:19)
         page("tab/Explore/island", { trc("IslandFeature", "Group by") }, listOf("Island East")),
-        page("tab/Explore/caveGuide", { tr("Secret areas") }),
+        whole("tab/Explore/caveGuide", { tr("Secret areas") }),
         page("tab/Explore/calendar", "Egg Festival", SHORT_WEEKDAYS),
         page("tab/Explore/shops", "Adventurer's Guild", SEASONS + WEEKDAYS + CLOCK + listOf("The Mines", "Traveling Cart")),
-        page("tab/Explore/pro", "4,99 €"),
+        whole("tab/Explore/pro", "4,99 €"),
         page("tab/Explore/more", "pickledgamesinc@gmail.com", listOf("pickledgamesinc@gmail.com", "stardewvalleywiki.com")),
     ).associateBy { it.route }
 
@@ -132,23 +192,24 @@ class ShellL10nSweepTest {
             page("$villagers/item/${encoded("(O)24")}", "Parsnip Soup", SEASONS),
             page("$villagers/villager/Abigail", { tr("Schedule") }, listOf("Fall")),
             page("$villagers/villager/Abigail/schedule", "Pierre's General Store", SHORT_WEEKDAYS + CLOCK),
-            page("$villagers/villager/Abigail/events", { tr("Show all") }),
+            tagged("$villagers/villager/Abigail/events", HeartEventsMetric.ROW_TAG),
             page("$villagers/children", "Newborn"),
             page("$villagers/friendship/Abigail", { tr("Dating") }),
             page("$villagers/event/1", "Salmon Dinner", listOf("Summer")),
-            Page("$villagers/soon/named/Cooking", emptyList(), loaded = null, tag = COMING_SOON_TAG),
+            Page("$villagers/soon/named/Cooking", emptyList(), loaded = null, tag = COMING_SOON_TAG, drawnWhole = true),
             page("$checklists/bundle/$bundle", "Parsnip", SEASONS),
             page("$checklists/bundle-record/$bundle", "Parsnip", SEASONS),
             page("$checklists/communityCenter/shopping", "Daffodil"),
             page("$checklists/museum/${encoded("artifact:amphibian-fossil")}", "hind legs"),
             page("$checklists/museum/${encoded("lostbook:1")}", { tr("Lost Book") }),
             page("$checklists/fish/${encoded("(O)128")}", "Ginger Island Ocean", listOf("Summer", "PM", "floater", "Ocean", "not checked")),
-            page("$checklists/dish/${encoded("(O)194")}", "Egg", listOf("not checked")),
+            page("$checklists/dish/${encoded("(O)194")}", "Starter", listOf("not checked")),
             page("$checklists/crafting/${encoded("(BC)10")}", "Maple Syrup"),
             page("$checklists/crafting/materials", "Acorn"),
             page("$checklists/quest/a-dark-reagent", "void essence"),
-            page("$checklists/quests/orders/town", { tr("Town special orders") }),
-            page("$checklists/quests/orders/qi", { tr("Qi special orders") }),
+            // On day 1 the default filters hide every order and trinket: the body is that line, under the counts.
+            page("$checklists/quests/orders/town", { tr(NOTHING_MATCHES) }),
+            page("$checklists/quests/orders/qi", { tr(NOTHING_MATCHES) }),
             page("$checklists/secretNote/note-1", "favourite things"),
             page("$checklists/book/animal-catalogue", "Marnie's shop"),
             page("$checklists/raccoon/1", "Clam"),
@@ -161,28 +222,49 @@ class ShellL10nSweepTest {
             page("$checklists/perfection/shipping", "Daffodil", SEASONS),
             page("$checklists/perfection/villagers", "Vincent"),
             page("$checklists/equipment/compare", "Rusty Sword"),
-            page("$farm/farms/edit/-1", { tr("Submit") }),
-            page("$farm/crops/plantings", { tr("My plantings") }),
+            whole("$farm/farms/edit/-1", { tr("Submit") }),
+            tagged("$farm/crops/plantings", PlantingsMetric.rowTag(PLANTING)),
             page("$farm/crop/${encoded("(O)24")}", "3.75", SEASONS),
             page("$farm/crop/${encoded("(O)24")}/calculator", "Parsnip", SEASONS + "Keg"),
             page("$farm/machine/${encoded("(BC)12")}", "Coffee Bean", listOf("Keg")),
             page("$farm/machines/list", "Mayonnaise Machine", listOf("Keg")),
-            page("$farm/machines/calculator", { tr("Item to process…") }),
+            tagged("$farm/machines/calculator", ChainCalculatorMetric.EMPTY_TAG),
             page("$farm/animals/roster", { tr("Add animal") }),
-            page("$farm/animal/white-chicken", "White Chicken"),
+            page("$farm/animal/white-chicken", { tr("Products") }),
             page("$farm/animals/edit/new", "White Chicken"),
             page("$farm/upgrade/${encoded("building:coop")}", { tr("Built") }),
-            page("$farm/buildings/planner", { tr("Upgrade planner") }),
-            page("$farm/notes/notes", { tr("Add note") }),
+            page("$farm/buildings/planner", { UpgradePlannerModel.EMPTY_TEXT }),
+            page("$farm/notes/notes", { tr("Add note") }, listOf(EDITED)),
             page("$farm/todo/new", { tr("Save") }),
-            page("$farm/note/new", { tr("Save") }),
-            page("$farm/cropPlanner/seasonPlan", { tr("Unlock Pro") }),
-            page("$farm/cropPlanner/layout", { tr("Unlock Pro") }),
+            whole("$farm/note/new", { tr("Save") }),
+            whole("$farm/cropPlanner/seasonPlan", { tr("Unlock Pro") }),
+            whole("$farm/cropPlanner/layout", { tr("Unlock Pro") }),
+            page("$checklists/achievement/a-big-help", "Help Wanted"),
+            page("$checklists/monster/green-slime", { tr("Where it spawns") }),
+            tagged("$checklists/skill/farming", SkillPageTags.LEVEL, listOf("Farming")),
+        ) + EquipmentCollection.entries.map {
+            val route = EquipmentRoutes.list(it.raw)
+            val anyRow = StardewTrackerListMetric.rowTag(it.listId, "")
+            when (it) {
+                EquipmentCollection.TRINKETS -> page(route, { tr(NOTHING_MATCHES) })
+                EquipmentCollection.HATS -> tagged(route, anyRow, listOf("Artisan")) // a reward's achievement name
+                else -> tagged(route, anyRow)
+            }
+        } + listOf(
+            page(EquipmentRoutes.row("rusty-sword"), { tr("Where to find") }),
+            page(EquipmentRoutes.item(ShellTab.Checklists, "(W)0"), { tr("Where to find") }),
+            tagged("$farm/fruitTree/${encoded(TREE)}", FruitTreePageMetric.SCREEN_TAG, SEASONS),
+            page("$farm/fruitTree/${encoded(TREE)}/item", "Apple"),
+            page("$farm/animals/entry/$ENTRY", { tr("Products") }),
+            page("$farm/animals/edit/$ENTRY", "Bessie"),
+            page("$farm/farms/edit/$farmId", "Zyxwell"),
+            page("$farm/todo/$todoId", "Water the crops"),
+            page("$farm/note/$noteId", "Buy seeds"),
             page("$explore/festivals", "Flower Dance"),
             page("$explore/festival/luau", "Governor", listOf("9am–2pm", "Summer")),
             page("$explore/shop/carpenters-shop", "Robin", WEEKDAYS + CLOCK + "Calendar"),
             page("$explore/shops/cartItems", "Chef's Bundle"),
-            page("$explore/proSettings", { tr("Reminders") }),
+            whole("$explore/proSettings", { tr("Reminders") }),
             page("$explore/island/parrotUnlocks", "Island North", ISLAND_AREAS + listOf("Island Trader", "Volcano Dungeon")),
             page("$explore/island/trader", "Banana Pudding"),
             page("$explore/island/fieldOffice", "Frog"),
@@ -222,49 +304,58 @@ class ShellL10nSweepTest {
 
     @Test fun japanese() = walk("ja")
 
+    /**
+     * The guard on the markers: with every read held (the guide data, the farm store and the database never get their
+     * thread), no page's marker may be on screen. A marker that shows then is in the bar title, a header or a loading row, and the
+     * sweep would read the page before its body. [Page.drawnWhole] pages load nothing and are not asked.
+     */
+    @Test
+    fun noMarkerShowsWhileAPageLoads() {
+        L10n.use("en", null)
+        val held = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = Unit
+        }
+        // A database whose queries never run: what a page reads from it stays unread, however fast the machine.
+        val unread = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
+            .allowMainThreadQueries()
+            .setQueryExecutor { }
+            .setTransactionExecutor { }
+            .build()
+        val controller =
+            compose.shell(GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), held), held, unread)
+        val early = mutableListOf<String>()
+        for (page in pages().filterNot { it.drawnWhole }) {
+            open(controller(), page)
+            compose.waitForIdle()
+            if (isLoaded(L10nSweep(compose), page)) early += page.route
+        }
+        assertEquals("these markers show before the body loads", emptyList<String>(), early)
+    }
+
     /** Draws the shell once in [language] and reads every page; all the pages' faults are reported together. */
     private fun walk(language: String) {
         val pseudo = language == "pseudo"
         if (pseudo) L10n.use("en", null) else L10nTestAssets.use(language)
         L10n.pseudo = pseudo
 
-        val preferences = context.getSharedPreferences("shell-sweep-test", Context.MODE_PRIVATE)
-        preferences.edit().clear().commit()
-        val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
-        room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        val environment = shellTestEnvironment(guide, store)
-        val pro = ProServices(FakeProPurchases(), MutableStateFlow(false))
-        lateinit var controller: NavHostController
-        compose.setContent {
-            controller = rememberNavController()
-            StardewTheme(darkTheme = false) {
-                WithShellEnvironment(environment) {
-                    CompositionLocalProvider(LocalProServices provides pro) {
-                        StardewShell(
-                            farmName = farmDisplayName("Sunny"),
-                            startTab = ShellTab.Today,
-                            navController = controller,
-                            todayRoot = {},
-                        )
-                    }
-                }
-            }
-        }
-        compose.waitForIdle()
+        val controller = compose.shell(guide, room.io, room.db)
 
         val faults = mutableListOf<String>()
         for (page in pages()) {
             L10n.clearMisses()
-            compose.runOnUiThread {
-                controller.navigate(page.route) { popUpTo(controller.graph.findStartDestination().id) }
-            }
+            open(controller(), page)
             val sweep = L10nSweep(
                 compose, "sweepshell", "component",
-                seeded = listOf("Sunny", "4,99 €") + page.allowed,
+                seeded = listOf(FARM, "4,99 €", "Water the crops", "Buy seeds", "Bessie") + page.allowed,
             )
             try {
                 compose.waitUntil(TIMEOUT) { isLoaded(sweep, page) }
                 compose.waitForIdle()
+                // A bar title is up before the body is: a marker it holds proves nothing.
+                page.loaded?.let { loaded ->
+                    val marker = plain(loaded())
+                    assertTrue("the marker \"$marker\" is in the bar title", barTitles().none { marker in plain(it) })
+                }
                 if (pseudo) sweep.assertAllTranslated() else sweep.assertNoMisses()
             } catch (fault: Throwable) {
                 faults += "${page.route}: ${fault.message}${if (fault is AssertionError) "" else " " + sweep.texts().take(30)}"
@@ -273,15 +364,97 @@ class ShellL10nSweepTest {
         assertTrue(faults.joinToString("\n"), faults.isEmpty())
     }
 
+    /** The whole shell over one fixture farm, reading through [guide] and [io]; the result is its navigation. */
+    private fun ComposeContentTestRule.shell(
+        guide: GuideData,
+        io: CoroutineDispatcher,
+        db: StardewDatabase,
+    ): () -> NavHostController {
+        val preferences = context.getSharedPreferences("shell-sweep-test", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+        val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, io)
+        db.getFarmDao().insertFarm(Farm(FARM, FarmType.Standard))
+        // The held database reads nothing, so it needs no records: its pages are asked for by made-up ids.
+        if (db === room.db) seed(store)
+        val name = farmDisplayName(FARM)
+        val environment =
+            buildTestShellEnvironment(guide, store, FeedbackComposer(NoMail), MutableStateFlow(name), null, MutableStateFlow(ProgressScope.HOST))
+        val pro = ProServices(FakeProPurchases(), MutableStateFlow(false))
+        lateinit var controller: NavHostController
+        setContent {
+            controller = rememberNavController()
+            StardewTheme(darkTheme = false) {
+                WithShellEnvironment(environment) {
+                    CompositionLocalProvider(LocalProServices provides pro) {
+                        StardewShell(farmName = name, startTab = ShellTab.Today, navController = controller, todayRoot = {})
+                    }
+                }
+            }
+        }
+        waitForIdle()
+        return { controller }
+    }
+
+    /** One record of each kind the pages of existing records and the planting row need. */
+    private fun seed(store: FarmStore) = runBlocking {
+        farmId = checkNotNull(store.currentFarm().first()).id
+        todoId = checkNotNull(TodoStore(store, farmId, today = { 12 }).add("Water the crops", dueDay = 3)).id
+        noteId = checkNotNull(NotesStore(store, farmId, now = { Instant.parse("2026-01-05T12:00:00Z") }).add("Buy seeds")).id
+        AnimalRosterStore(store).add(farmId, RosterEntry(ENTRY, RosterEntry.Kind.ANIMAL, "white-chicken", "Bessie", 1))
+        PlantingsStore(store).add(
+            farmId,
+            Planting(
+                id = PLANTING,
+                cropItemId = "(O)24",
+                plantedOn = Planting.PlantedOn(FarmDate(1, Season.SPRING, 1)),
+                modifiers = Planting.Modifiers(null, agriculturist = false, paddyNearWater = false),
+                location = FarmLocation.OUTDOOR.raw,
+                quantity = 3,
+            ),
+        )
+    }
+
+    private fun open(controller: NavHostController, page: Page) = compose.runOnUiThread {
+        controller.navigate(page.route) { popUpTo(controller.graph.findStartDestination().id) }
+    }
+
     /** Whether [page]'s body is up. The pseudo pass's brackets are taken out, so a counted or formatted line matches. */
     private fun isLoaded(sweep: L10nSweep, page: Page): Boolean {
-        val words = page.loaded?.invoke()?.replace("⟦", "")?.replace("⟧", "")
-            ?: return compose.onAllNodes(hasTestTag(page.tag!!)).fetchSemanticsNodes().isNotEmpty()
-        return sweep.texts().any { words in it.replace("⟦", "").replace("⟧", "") }
+        val words = page.loaded?.invoke()?.let(::plain)
+            ?: return compose.onAllNodes(hasTagPrefix(page.tag!!)).fetchSemanticsNodes().isNotEmpty()
+        return sweep.texts().any { words in plain(it) }
+    }
+
+    private fun plain(text: String) = text.replace("⟦", "").replace("⟧", "")
+
+    /**
+     * What the bar says: the screen's topmost heading that is spoken as one string and has no text of its own
+     * (`StardewBarTitle`; a plank lower down is built the same way, and is body).
+     */
+    private fun barTitles(): List<String> = compose
+        .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .filter { it.config.getOrNull(SemanticsProperties.Text) == null }
+        .minByOrNull { it.boundsInRoot.top }
+        ?.config?.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+
+    private fun hasTagPrefix(prefix: String) = SemanticsMatcher("tag $prefix…") {
+        it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith(prefix) == true
     }
 
     private companion object {
         const val TIMEOUT = 15_000L
+
+        const val PLANTING = "P1"
+        const val NOTHING_MATCHES = "Nothing matches these filters — clear filters?"
+
+        /** The seeded note's date, a real date in the device's own format. */
+        const val EDITED = "Jan 5, 2026"
+        const val ENTRY = "E1"
+        const val TREE = "(O)613"
+
+        /** A farm name no screen's own words could be. */
+        const val FARM = "Zyxwell"
         val SEASONS = listOf("Spring", "Summer", "Fall", "Winter")
         val WEEKDAYS = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
         val CLOCK = listOf("AM", "PM")

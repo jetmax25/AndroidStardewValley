@@ -35,8 +35,15 @@ class L10nCompleteTest {
     /** The files of the excused set that could draw: they would need a translation group. */
     private fun drawing(files: Map<String, String>): List<String> = files.filter { (path, source) ->
         (path.substringBefore('/', "") in DRAWS_NOTHING || path in EXCEPTIONS) &&
-            (DRAWS.containsMatchIn(source) || SourceScan.scan(source).keys.any { it.function != "L" })
+            (DRAWS.containsMatchIn(source) || drawsViews(path, source) || SourceScan.scan(source).keys.any { it.function != "L" })
     }.keys.sorted()
+
+    /**
+     * A toast, a View widget or a platform notification, outside the old View app (which is made of them) and the
+     * [VIEW_EXCEPTIONS].
+     */
+    private fun drawsViews(path: String, source: String): Boolean =
+        path.substringBefore('/', "") !in OLD_VIEW_APP && path !in VIEW_EXCEPTIONS && VIEWS.containsMatchIn(source)
 
     @Test
     fun everySourceFileIsTranslatedOrDrawsNothing() {
@@ -53,7 +60,12 @@ class L10nCompleteTest {
     @Test
     fun everyExceptionIsAFileThatExists() {
         val sources = sources()
-        assertEquals(emptyList<String>(), EXCEPTIONS.keys.filter { it !in sources })
+        assertEquals(emptyList<String>(), (EXCEPTIONS.keys + VIEW_EXCEPTIONS.keys).filter { it !in sources })
+        assertEquals(
+            "a view exception that has no view code any more",
+            emptyList<String>(),
+            VIEW_EXCEPTIONS.keys.filterNot { VIEWS.containsMatchIn(sources.getValue(it)) },
+        )
         assertEquals(
             "a package that holds nothing any more",
             emptyList<String>(),
@@ -77,6 +89,19 @@ class L10nCompleteTest {
         )
     }
 
+    @Test
+    fun aToastAWidgetOrANotificationCounts_outsideTheOldViewApp() {
+        val files = mapOf(
+            "utils/A.kt" to "import android.widget.Toast",
+            "utils/B.kt" to "fun f() = Toast.makeText(context, \"Hi\", 0)",
+            "managers/C.kt" to "import android.app.Notification",
+            "models/D.kt" to "import android.app.Notification.Builder",
+            "utils/E.kt" to "import android.app.NotificationManager",
+            "fragments/F.kt" to "import android.widget.TextView",
+        )
+        assertEquals(listOf("managers/C.kt", "models/D.kt", "utils/A.kt", "utils/B.kt"), drawing(files))
+    }
+
     private companion object {
         val DRAWS_NOTHING = setOf(
             "activities", "adapters", "fragments", "views", "interfaces", "dagger", "database", "repositories",
@@ -88,7 +113,21 @@ class L10nCompleteTest {
             "StardewApp.kt" to "the Application: installs the catalog and starts SDKs",
         )
 
-        /** Compose, Glance or a notification. A translation asked for counts too, read by [SourceScan]. */
+        /** Compose, Glance or a support notification. A translation asked for counts too, read by [SourceScan]. */
         val DRAWS = Regex("""import androidx\.(compose|glance)\.|NotificationCompat""")
+
+        /** Platform UI. `android.app.NotificationManager` and `NotificationChannel` alone draw no words. */
+        val VIEWS = Regex("""import android\.widget\.|\bToast\.makeText|android\.app\.Notification\b""")
+
+        /** The shipped View app, deleted at the cut-over (ASV-684). */
+        val OLD_VIEW_APP = setOf("activities", "adapters", "fragments", "views", "interfaces")
+
+        /** File by file: View code the old app calls, whose words are Android string resources. */
+        val VIEW_EXCEPTIONS = mapOf(
+            "managers/PurchasesManager.kt" to "the old app's billing toast, a string resource",
+            "utils/Extensions.kt" to "underlines an old View's text",
+            "utils/FragmentUtil.kt" to "the old fragments' helpers, string resources",
+            "utils/ImageUtil.kt" to "sets an old View's drawable",
+        )
     }
 }
