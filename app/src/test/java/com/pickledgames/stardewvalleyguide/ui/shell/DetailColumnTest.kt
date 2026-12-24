@@ -465,6 +465,12 @@ class DetailColumnTest {
         assertEquals(villagerList, content())
         assertNull(column(villagers))
         assertEquals("the other section's is kept", "tab/Farm/item/(O)24", column(ShellTab.Farm))
+
+        // Opened from the hub itself, no screen leaves with the re-tap: the tap closes it.
+        run { ShellNavigator(nav, columns).openVillager(villagers, "Abigail") }
+        assertTrue(column(villagers) != null)
+        tapRow(villagers)
+        assertNull("opened on the hub", column(villagers))
     }
 
     /** ASV-670's keys, with a detail open: the number only selects; Ctrl+F pops to the hub. */
@@ -713,14 +719,19 @@ class DetailColumnTest {
 
     @Test
     @Config(qualifiers = WideWindows.FOLDABLE)
-    fun aWindowWithoutRoomPushesEveryKind() = everyKindPushes()
+    fun aWindowWithoutRoomPushesEveryKind() = everyKindPushes { tapRow(villagers) }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xhdpi")
-    fun theTabBarPushesEveryKind() = everyKindPushes()
+    fun theTabBarPushesEveryKind() = everyKindPushes {
+        compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(villagers.key)).performClick()
+        compose.waitForIdle()
+    }
 
-    private fun everyKindPushes() {
+    private fun everyKindPushes(select: () -> Unit) {
         showShell()
+        // The column is a section's: its routes have to be opened from it.
+        select()
         for (route in listOf(
             villager("Abigail"),
             ShellRoutes.item(villagers, "(O)24"),
@@ -883,11 +894,16 @@ class DetailColumnTest {
                     node.config.getOrNull(SemanticsProperties.Selected))
         }
         val listBefore = states(listRow)
+        // The first bundle's plank, which speaks its count.
+        fun plank() = nodes(SemanticsMatcher("a plank") { SemanticsProperties.Heading in it.config } and inContent)
+            .map { it.config.getOrNull(SemanticsProperties.ContentDescription) ?: it.config.getOrNull(SemanticsProperties.Text) }
+        val countsBefore = plank()
         val pageBefore = states(pageRow)
         compose.onAllNodes(pageRow).onFirst().performClick()
         compose.waitUntil(TIMEOUT) { states(pageRow) != pageBefore }
         runCatching { compose.waitUntil(TIMEOUT) { states(listRow) != listBefore } }
         assertNotEquals("the list beside follows", listBefore, states(listRow))
+        assertNotEquals("and its count", countsBefore, plank())
 
         // And the other way: the second item's box in the list, while its bundle stands beside.
         val pageAfter = states(pageRow)
