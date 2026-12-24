@@ -1,0 +1,91 @@
+# literal<TAB>reason. A reason starting "id:" is an identity or asset literal: the source test accepts it, a sweep does not.
+Spring	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Summer	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Fall	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+Winter	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
+AM	iOS leaves the clock English (TodayViewModel.swift:182)
+PM	iOS leaves the clock English (TodayViewModel.swift:182)
+Quarry Mine	iOS leaves this area name English (MonsterText.swift:17)
+Mutant Bug Lair	iOS leaves this area name English (MonsterText.swift:18)
+Unnamed	id: the stored default farm name, matched in code
+Today	id: tab key (route, icon and test tag)
+Villagers	id: tab key (route, icon and test tag)
+Checklists	id: tab key (route, icon and test tag)
+Farm	id: tab key (route, icon and test tag)
+Explore	id: tab key (route, icon and test tag)
+Lewis	id: art asset name
+Golden_Pumpkin	id: art asset name
+CakeIcon	id: art asset name
+Fairy_Rose	id: art asset name
+Pink_Cake	id: art asset name
+Spring_Crops_Bundle	id: art asset name
+Ancient_Doll	id: art asset name
+Bulletin_Board	id: art asset name
+Dwarf_Scroll_I	id: art asset name
+Hazelnut	id: art asset name
+Fish_Icon	id: art asset name
+Fried_Egg	id: art asset name
+Slime	id: art asset name
+Sprinkler	id: art asset name
+Prismatic_Shard	id: art asset name
+Iridium_Bar	id: art asset name
+Golden_Mask	id: art asset name
+Ancient_Sword	id: art asset name
+House	id: art asset name
+Barn	id: art asset name
+Traveling_Cart	id: art asset name
+Strawberry	id: art asset name
+Keg	id: art asset name
+Egg	id: art asset name
+Hardwood	id: art asset name
+Roe	id: art asset name
+Dwarf_Scroll_II	id: art asset name
+Golden_Relic	id: art asset name
+Parsnip_Seeds	id: art asset name
+Map	id: art asset name
+Mango_Sticky_Rice	id: art asset name
+Geode	id: art asset name
+Jack-O-Lantern	id: art asset name
+Pierre	id: art asset name
+Gold	id: art asset name
+Lost Book	id: art asset name
+Community Center	id: search keyword (the index is English)
+Museum	id: search keyword (the index is English)
+Achievement	id: search keyword (the index is English)
+Animal	id: search keyword (the index is English)
+Upgrade	id: search keyword (the index is English)
+Crafting	id: search keyword (the index is English)
+Festival	id: search keyword (the index is English)
+Heart event	id: search keyword (the index is English)
+Machine	id: search keyword (the index is English)
+Monster	id: search keyword (the index is English)
+Story quest	id: search keyword (the index is English)
+Quest	id: search keyword (the index is English)
+Special order	id: search keyword (the index is English)
+Secret note	id: search keyword (the index is English)
+Shop	id: search keyword (the index is English)
+Profession	id: search keyword (the index is English)
+Quests	id: the hub row a search result opens Coming soon for, translated where drawn
+Secret Notes	id: the hub row a search result opens Coming soon for, translated where drawn
+Birthday ${} ${}	id: the English stored in the search index entry, drawn through its DrawnText
+Story quest · From ${}	id: the English stored in the search index entry, drawn through its DrawnText
+Secret Note #${}	id: the English stored in the search index entry, drawn through its DrawnText
+${} profession · level ${}	id: the English stored in the search index entry, drawn through its DrawnText
+SecretNotes	id: guide-data table name
+Skills	id: guide-data table name
+Professions	id: guide-data table name
+Shops	id: guide-data table name
+Monsters	id: guide-data table name
+Machines	id: guide-data table name
+Animals	id: guide-data table name
+AnimalBuildings	id: guide-data table name
+Buildings	id: guide-data table name
+ToolUpgrades	id: guide-data table name
+Renovations	id: guide-data table name
+item graph	id: log message of a failed read
+canGift ${}	id: log message of a failed read
+special orders	id: log message of a failed read
+goal items	id: log message of a failed read
+bundle slots	id: log message of a failed read
+heart events seen	id: log message of a failed read
+empty sprite manifest	id: exception message

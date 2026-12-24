@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.search.providers
 
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -33,6 +34,7 @@ class HeartEventsSearchProvider(private val guideData: GuideData) : SearchEntity
                 SearchEntity(
                     ID_PREFIX + event.id, SearchKind.HEART_EVENT, title(villager.name, event.hearts), event.trigger,
                     listOf(KEYWORD, villager.name), null,
+                    drawnTitle = DrawnText.Hearts(villager.name, event.hearts),
                 )
             }
         }

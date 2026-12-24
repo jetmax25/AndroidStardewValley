@@ -1,0 +1,7 @@
+# Packages ASV-661 translated (L10nSourceTest).
+ui/shell
+ui/search
+ui/today
+ui/sprites
+search
+today

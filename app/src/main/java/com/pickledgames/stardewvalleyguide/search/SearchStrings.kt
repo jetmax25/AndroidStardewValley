@@ -1,54 +1,56 @@
 package com.pickledgames.stardewvalleyguide.search
 
+import com.pickledgames.stardewvalleyguide.l10n.trc
+import com.pickledgames.stardewvalleyguide.l10n.tr
+
 /**
  * The words global search says (iOS: SearchFeature's `Localizable.xcstrings`, English source).
- * English only for now: the languages ticket (S9, decision D9) moves them to string resources with
- * the iOS translations. Kept in one place so that move is one file.
+ * Each is translated when it is read (ASV-661, decision D9). The index stays English.
  *
  * iOS source (at `034ccf35`): `Packages/SearchFeature/Sources/SearchFeature/SearchResultsViewController.swift`
  * and `SearchFeature.swift` (`SearchFeatureFactory.placeholder`).
  */
 object SearchStrings {
     /** The field's placeholder. iOS: `SearchFeatureFactory.placeholder`. */
-    const val PLACEHOLDER: String = "Search items, villagers, bundles"
+    val PLACEHOLDER: String get() = tr("Search items, villagers, bundles")
 
     /** Nothing typed. iOS: `SearchResultsViewController.promptText`. */
-    const val PROMPT: String = "Search the guide"
+    val PROMPT: String get() = tr("Search the guide")
 
     /** iOS: `SearchResultsViewController.promptDetail`. */
-    const val PROMPT_DETAIL: String = "Find items, villagers, bundles, recipes and museum entries."
+    val PROMPT_DETAIL: String get() = tr("Find items, villagers, bundles, recipes and museum entries.")
 
     /** iOS: `SearchResultsViewController.noMatchDetail`. */
-    const val NO_MATCH_DETAIL: String = "Check the spelling, or try fewer letters."
+    val NO_MATCH_DETAIL: String get() = tr("Check the spelling, or try fewer letters.")
 
     /** The field's clear button, once it has text. iOS: "Clear". */
-    const val CLEAR: String = "Clear"
+    val CLEAR: String get() = tr("Clear")
 
     /** What TalkBack calls the clear button. iOS: "Clear search". */
-    const val CLEAR_SEARCH: String = "Clear search"
+    val CLEAR_SEARCH: String get() = tr("Clear search")
 
     /** The no-match title; [query] is already trimmed and shortened ([SearchViewModel.echo]). iOS: "No results for “%@”". */
-    fun noResults(query: String): String = "No results for “$query”"
+    fun noResults(query: String): String = tr("No results for “%@”", query)
 
     /** A kind's plank: the plural. iOS: `SearchResultsViewController.title(of:)`. */
     fun title(kind: SearchKind): String = when (kind) {
-        SearchKind.ITEM -> "Items"
-        SearchKind.VILLAGER -> "Villagers"
-        SearchKind.BUNDLE -> "Bundles"
-        SearchKind.RECIPE -> "Recipes"
-        SearchKind.MUSEUM -> "Museum"
-        SearchKind.MONSTER -> "Monsters"
-        SearchKind.FESTIVAL -> "Festivals"
-        SearchKind.MACHINE -> "Machines"
-        SearchKind.ANIMAL -> "Animals"
-        SearchKind.CRAFTING -> "Crafting"
-        SearchKind.UPGRADE -> "Buildings & upgrades"
-        SearchKind.QUEST -> "Quests"
-        SearchKind.SECRET_NOTE -> "Secret notes"
-        SearchKind.SKILL -> "Skills"
-        SearchKind.SHOP -> "Shops"
-        SearchKind.ACHIEVEMENT -> "Achievements"
-        SearchKind.HEART_EVENT -> "Heart events"
+        SearchKind.ITEM -> tr("Items")
+        SearchKind.VILLAGER -> tr("Villagers")
+        SearchKind.BUNDLE -> tr("Bundles")
+        SearchKind.RECIPE -> trc("SearchFeature", "Recipes")
+        SearchKind.MUSEUM -> tr("Museum")
+        SearchKind.MONSTER -> tr("Monsters")
+        SearchKind.FESTIVAL -> tr("Festivals")
+        SearchKind.MACHINE -> tr("Machines")
+        SearchKind.ANIMAL -> tr("Animals")
+        SearchKind.CRAFTING -> tr("Crafting")
+        SearchKind.UPGRADE -> tr("Buildings & upgrades")
+        SearchKind.QUEST -> tr("Quests")
+        SearchKind.SECRET_NOTE -> tr("Secret notes")
+        SearchKind.SKILL -> tr("Skills")
+        SearchKind.SHOP -> tr("Shops")
+        SearchKind.ACHIEVEMENT -> tr("Achievements")
+        SearchKind.HEART_EVENT -> tr("Heart events")
     }
 
     /**
@@ -56,26 +58,26 @@ object SearchStrings {
      * read alone must say it too. iOS: `SearchResultsViewController.singular(of:)`.
      */
     fun singular(kind: SearchKind): String = when (kind) {
-        SearchKind.ITEM -> "Item"
-        SearchKind.VILLAGER -> "Villager"
-        SearchKind.BUNDLE -> "Bundle"
-        SearchKind.RECIPE -> "Recipe"
-        SearchKind.MUSEUM -> "Museum"
-        SearchKind.MONSTER -> "Monster"
-        SearchKind.FESTIVAL -> "Festival"
-        SearchKind.MACHINE -> "Machine"
-        SearchKind.ANIMAL -> "Animal"
-        SearchKind.CRAFTING -> "Crafting recipe"
-        SearchKind.UPGRADE -> "Building or upgrade"
-        SearchKind.QUEST -> "Quest"
-        SearchKind.SECRET_NOTE -> "Secret note"
-        SearchKind.SKILL -> "Skill"
-        SearchKind.SHOP -> "Shop"
-        SearchKind.ACHIEVEMENT -> "Achievement"
-        SearchKind.HEART_EVENT -> "Heart event"
+        SearchKind.ITEM -> tr("Item")
+        SearchKind.VILLAGER -> tr("Villager")
+        SearchKind.BUNDLE -> tr("Bundle")
+        SearchKind.RECIPE -> tr("Recipe")
+        SearchKind.MUSEUM -> tr("Museum")
+        SearchKind.MONSTER -> tr("Monster")
+        SearchKind.FESTIVAL -> tr("Festival")
+        SearchKind.MACHINE -> tr("Machine")
+        SearchKind.ANIMAL -> tr("Animal")
+        SearchKind.CRAFTING -> tr("Crafting recipe")
+        SearchKind.UPGRADE -> tr("Building or upgrade")
+        SearchKind.QUEST -> tr("Quest")
+        SearchKind.SECRET_NOTE -> tr("Secret note")
+        SearchKind.SKILL -> tr("Skill")
+        SearchKind.SHOP -> trc("SearchFeature", "Shop")
+        SearchKind.ACHIEVEMENT -> tr("Achievement")
+        SearchKind.HEART_EVENT -> tr("Heart event")
     }
 
     /** What TalkBack reads for a result row: title, subtitle, singular kind. iOS: `cellForRowAt`'s label. */
     fun rowLabel(entity: SearchEntity): String =
-        listOfNotNull(entity.title, entity.subtitle, singular(entity.kind)).joinToString(", ")
+        listOfNotNull(entity.shownTitle, entity.shownSubtitle, singular(entity.kind)).joinToString(", ")
 }

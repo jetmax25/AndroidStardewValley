@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -22,21 +24,32 @@ class MonsterSearchProvider(private val guideData: GuideData) : SearchEntityProv
          * order. `other` reads "Elsewhere" (iOS SVG-217).
          */
         internal val AREAS: Map<String, String> = linkedMapOf(
-            "mines" to "The Mines",
-            "skullCavern" to "Skull Cavern",
-            "volcano" to "Volcano Dungeon",
+            "mines" to L("The Mines"),
+            "skullCavern" to L("Skull Cavern"),
+            "volcano" to L("Volcano Dungeon"),
             "quarryMine" to "Quarry Mine",
             "bugLair" to "Mutant Bug Lair",
-            "other" to "Elsewhere",
+            "other" to L("Elsewhere"),
         )
 
         internal fun entities(monsters: List<MonsterRow>): List<SearchEntity> = monsters.map { monster ->
-            SearchEntity(ID_PREFIX + monster.id, SearchKind.MONSTER, monster.name, areas(monster), listOf("Monster"), null)
+            SearchEntity(
+                ID_PREFIX + monster.id, SearchKind.MONSTER, monster.name, areas(monster), listOf("Monster"), null,
+                drawnSubtitle = DrawnText.Joined(
+                    areaNames(monster).map { (area, name) -> if (area in LEFT_ENGLISH) name else DrawnText.Key(name) },
+                    ", ",
+                ),
+            )
         }
 
         /** iOS `MonsterText.areas(of:)` (`MonsterText.swift:43-46`): each area once, in the areas' order. */
-        internal fun areas(monster: MonsterRow): String =
-            AREAS.filterKeys { area -> monster.locations.any { it.area == area } }.values.joinToString(", ")
+        internal fun areas(monster: MonsterRow): String = areaNames(monster).values.joinToString(", ")
+
+        private fun areaNames(monster: MonsterRow): Map<String, String> =
+            AREAS.filterKeys { area -> monster.locations.any { it.area == area } }
+
+        /** The areas iOS draws in English (`MonsterText.swift:17-18`). */
+        private val LEFT_ENGLISH = setOf("quarryMine", "bugLair")
 
         /** The monster id a result's entity id names, or null for another kind's. */
         fun monsterId(fromEntityId: String): String? =

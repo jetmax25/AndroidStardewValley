@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.l10n.trc
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.annotation.VisibleForTesting
@@ -109,16 +111,16 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.villagersTabDestinations
  */
 val LocalShellBanner = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
-/** The words the shell says itself. English only until the languages ticket (S9, decision D9). */
+/** The words the shell says itself, translated when read (ASV-661, decision D9). */
 object ShellStrings {
     /** The placeholder's second line, naming the feature. */
-    fun comingSoon(feature: String): String = "Coming soon: $feature is not in the new app yet."
+    fun comingSoon(feature: String): String = tr("Coming soon: %@ is not in the new app yet.", feature)
 
     /** The villager route's placeholder title, until S3 renders the villager detail there. */
-    const val VILLAGERS: String = "Villagers"
+    val VILLAGERS: String get() = tr("Villagers")
 
     /** The hub bar's way out of the search, while it is up. iOS: `StardewHubViewController.showCancelSearch` "Cancel". */
-    const val CANCEL_SEARCH: String = "Cancel"
+    val CANCEL_SEARCH: String get() = tr("Cancel")
 }
 
 /**
@@ -281,7 +283,7 @@ fun StardewShell(
         }
         LocalShellBanner.current?.invoke()
         StardewWoodTabStrip(
-            tabs = ShellTab.entries.map { StardewTab(it.title, it.key) },
+            tabs = ShellTab.entries.map { StardewTab(trc("AppShell", it.title), it.key) },
             selectedIndex = selected.ordinal,
             onSelect = { index ->
                 val tab = ShellTab.entries[index]
@@ -380,9 +382,9 @@ internal object ShellProgressKeys {
 private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavigator, onOpenRow: (Int) -> Unit) {
     val rows = tab.hubRows.mapIndexed { index, row ->
         HubRow(
-            title = row.title,
+            title = trc("AppShell", row.title),
             icon = row.icon,
-            group = row.group,
+            group = trc("AppShell", row.group),
             action = StardewHubRowAction.Push,
             subtitle = if (row.showsCurrentFarm) farmName else null,
             onClick = { onOpenRow(index) },
@@ -411,7 +413,7 @@ private fun ShellTabRoot(tab: ShellTab, farmName: String?, navigator: ShellNavig
         }
     }
     StardewHubScreen(
-        title = tab.title,
+        title = trc("AppShell", tab.title),
         rows = rows,
         modifier = Modifier
             .stardewBackground()
@@ -511,9 +513,11 @@ fun searchResultsTestTag(tab: ShellTab): String = "shell_search_results_${tab.ke
 @Composable
 fun ComingSoonScreen(feature: String, modifier: Modifier = Modifier, farmName: String? = null) {
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).testTag(COMING_SOON_TAG)) {
-        StardewBarTitle(feature, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
+        // [feature] is the English a route carries (a hub row's or a domain's title): translated only here.
+        val shown = trc("AppShell", feature)
+        StardewBarTitle(shown, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
         Text(
-            ShellStrings.comingSoon(feature),
+            ShellStrings.comingSoon(shown),
             style = StardewTheme.textStyle(StardewTextRole.Body),
             textAlign = TextAlign.Center,
             modifier = Modifier

@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -35,19 +37,24 @@ class SkillsSearchProvider(private val guideData: GuideData) : SearchEntityProvi
     companion object {
         const val ID_PREFIX = "skill:"
         const val PROFESSION_PREFIX = "profession."
-        const val SKILL_SUBTITLE = "Skill"
+        val SKILL_SUBTITLE = L("Skill")
 
         internal fun entities(skills: List<SkillSearchRow>, professions: List<ProfessionSearchRow>): List<SearchEntity> {
             // First name per id wins, as iOS's `uniquingKeysWith: { first, _ in first }`.
             val names = HashMap<String, String>().apply { skills.forEach { putIfAbsent(it.id, it.name) } }
             val skillRows = skills.sortedBy { it.inGameOrder }.map { skill ->
-                SearchEntity(ID_PREFIX + skill.id, SearchKind.SKILL, skill.name, SKILL_SUBTITLE, emptyList(), null)
+                SearchEntity(
+                    ID_PREFIX + skill.id, SearchKind.SKILL, skill.name, SKILL_SUBTITLE, emptyList(), null,
+                    drawnSubtitle = DrawnText.Key(SKILL_SUBTITLE),
+                )
             }
             val professionRows = professions.sortedBy { it.inGameOrder }.map { profession ->
+                val skillName = names[profession.skillId] ?: profession.skillId
                 SearchEntity(
                     ID_PREFIX + PROFESSION_PREFIX + profession.id, SearchKind.SKILL, profession.name,
-                    professionSubtitle(names[profession.skillId] ?: profession.skillId, profession.level),
+                    professionSubtitle(skillName, profession.level),
                     listOf("Profession"), null,
+                    drawnSubtitle = DrawnText.Key(L("%@ profession · level %@"), listOf(skillName, profession.level)),
                 )
             }
             return skillRows + professionRows
