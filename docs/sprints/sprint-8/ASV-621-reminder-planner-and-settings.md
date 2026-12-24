@@ -24,7 +24,7 @@ Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/
 | queenOfSauce | "Queen of Sauce" | "Queen of Sauce tomorrow: " + the first row's recipe name, else "a rerun" (rerun) or "a new recipe" |
 | todos | "To-dos" | those with `isDueToday && !isOverdue`: one: "To-do due tomorrow: <title>"; more: "<n> to-dos due tomorrow: <first title>, and more" |
 
-- `ReminderPlanner.deliveryTime(now: LocalDateTime, minutesAfterMidnight): LocalDateTime`: the next time the clock reads that time strictly after `now`.
+- `ReminderPlanner.deliveryTime(now: Instant, zone: ZoneId, minutesAfterMidnight): LocalDateTime`: today's time while its moment in `zone` is strictly after `now`, else tomorrow's.
 
 `…/reminders/ReminderPreferences.kt`: reads and writes the settings in `StardewApp.PREFS` under iOS's keys, never renamed: `reminders.enabled` (Boolean, absent = false), `reminders.time` (Int, absent = 1140), `reminders.<raw>` (Boolean, absent = on). `save` writes all of them.
 

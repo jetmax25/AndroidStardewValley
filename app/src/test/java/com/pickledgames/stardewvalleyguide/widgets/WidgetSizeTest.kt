@@ -46,9 +46,11 @@ class WidgetSizeTest {
 
     private fun assertAllRowsWhole() {
         val size = providerMinimum()
-        val snapshot = widgetSnapshot(
+        // The longest words the note can hold: a six-letter season, day 28, a three-digit year and a two-digit hour.
+        val base = widgetSnapshot(
             villagers = names.map { WidgetSnapshot.VillagerLocation(it, "Pierre's General Store", it, "seed-shop") },
         )
+        val snapshot = base.copy(season = "summer", day = 28, year = 999, locator = base.locator.copy(time = 2400))
         val content = WidgetTimelineLogic.entry(WidgetKind.LOCATOR, snapshot)
         val views = runBlocking {
             GlanceRemoteViews().compose(context, size) { GlanceTheme { WidgetBody(content, WidgetKind.LOCATOR) } }

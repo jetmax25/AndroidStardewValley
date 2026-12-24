@@ -32,6 +32,7 @@ import com.pickledgames.stardewvalleyguide.crops.Planting
 import com.pickledgames.stardewvalleyguide.crops.PlantingsStore
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
@@ -39,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.planner.HeldDispatcher
 import com.pickledgames.stardewvalleyguide.planner.PlanText
+import com.pickledgames.stardewvalleyguide.planner.SeasonPlanState
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -210,11 +212,78 @@ class SeasonPlanScreenTest {
         assertEquals(0, node.children.size)
         assertEquals(listOf(PlanText.REMOVE_TITLE), node.config[SemanticsActions.CustomActions].map { it.label })
         assertTrue(compose.onNodeWithTag(SeasonPlanTags.line(0)).getUnclippedBoundsInRoot().height >= 44.dp)
+        // TalkBack says "Double-tap to <label>".
+        assertEquals("ask to remove this planting", node.config[SemanticsActions.OnClick].label)
         compose.onNodeWithTag(SeasonPlanTags.line(1)).assertExists()
         assertTrue(!isDisabled(SeasonPlanTags.COMMIT))
         compose.onNodeWithTag(SeasonPlanTags.TOTAL).assert(hasContentDescription("Season total: ", substring = true))
         compose.onNodeWithTag(SeasonPlanTags.LATER_SEASONS).assertDoesNotExist()
         compose.onNodeWithTag(SeasonPlanTags.COMMITTED).assertDoesNotExist()
+    }
+
+    /** A menu's title says its value, so it has no state for TalkBack to say again. */
+    @Test
+    fun eachMenuSaysItsValueOnce() {
+        show(start = SEASON_PLAN)
+        waitFor(hasTestTag(SeasonPlanTags.SEASON))
+        fun assertNoState(tag: String) =
+            menu(tag).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        assertNoState(SeasonPlanTags.SEASON)
+        assertNoState(SeasonPlanTags.QUALITY)
+        openEditor()
+        assertNoState(SeasonPlanTags.CROP)
+        assertNoState(SeasonPlanTags.FERTILIZER)
+        assertNoState(SeasonPlanTags.REPLANT)
+    }
+
+    /** No shipped season is without crops, and no screen state reaches the row, so the plan is drawn from a state. */
+    @Test
+    fun aSeasonWithNoCropsSaysSoInPlaceOfAddPlanting() {
+        compose.setContent {
+            StardewTheme(language = "en") {
+                SeasonPlanContent(
+                    SeasonPlanState(isLoaded = true, season = Season.WINTER),
+                    SeasonPlanActions({}, {}, {}, {}, {}, {}),
+                    onAddPlanting = {},
+                    onAskRemove = {},
+                )
+            }
+        }
+        compose.onNodeWithTag(SeasonPlanTags.NO_CROPS).assert(hasContentDescription(PlanText.NO_CROPS_TEXT))
+        compose.onNodeWithTag(SeasonPlanTags.ADD_PLANTING).assertDoesNotExist()
+    }
+
+    @Test
+    fun aLineHarvestedAfterTheSeasonDrawsTheLaterSeasonNote() {
+        show(start = SEASON_PLAN)
+        waitFor(hasTestTag(SeasonPlanTags.SEASON))
+        choose(SeasonPlanTags.SEASON, "Summer")
+        openEditor()
+        choose(SeasonPlanTags.CROP, "Corn")
+        compose.onNodeWithTag(SeasonPlanTags.ADD).performScrollTo().performClick()
+        waitFor(hasTestTag(SeasonPlanTags.LATER_SEASONS))
+        compose.onNodeWithTag(SeasonPlanTags.LATER_SEASONS)
+            .assert(hasContentDescription("Corn", substring = true))
+            .assert(hasContentDescription("Fall", substring = true))
+    }
+
+    /**
+     * Process death with "Remove …?" open: the question is saved, the plan is not. The entry's ViewModels are cleared
+     * before the restore, so the model is built anew.
+     */
+    @Test
+    fun aQuestionRestoredOverAnEmptyPlanIsNotAskedOfTheNextLine() {
+        val restore = StateRestorationTester(compose)
+        show(start = SEASON_PLAN, setContent = restore::setContent)
+        addPlanting()
+        compose.onNodeWithTag(SeasonPlanTags.line(0)).performScrollTo().performClick()
+        compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertExists()
+        compose.runOnUiThread { nav.getBackStackEntry(SEASON_PLAN).viewModelStore.clear() }
+        restore.emulateSavedInstanceStateRestore()
+        waitFor(hasTestTag(SeasonPlanTags.EMPTY))
+        addPlanting()
+        compose.onNodeWithTag(SeasonPlanTags.line(0)).assertExists()
+        compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertDoesNotExist()
     }
 
     @Test
@@ -351,6 +420,7 @@ class SeasonPlanScreenTest {
         // Parsnips replanted from Spring 1: six plantings.
         compose.waitUntil(TIMEOUT) { stored().size == 6 }
         settle()
+        assertEquals(6, stored().size)
     }
 
     // Farm switch and restoration

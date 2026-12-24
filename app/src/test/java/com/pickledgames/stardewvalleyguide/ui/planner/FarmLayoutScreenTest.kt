@@ -192,6 +192,20 @@ class FarmLayoutScreenTest {
         assertNull(runBlocking { grid.load(farmId) })
     }
 
+    /** The system takes the gesture (a notification shade, an edge swipe): the finger never lifted. */
+    @Test
+    fun aCancelledGesturePlacesNothing() {
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.GRID))
+        compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+            down(center)
+            cancel()
+        }
+        compose.waitForIdle()
+        settle()
+        assertNull(runBlocking { grid.load(farmId) })
+    }
+
     /** A finger is never quite still: a move within the touch slop is still a tap. */
     @Test
     fun aTapThatWobblesStillPlaces() {

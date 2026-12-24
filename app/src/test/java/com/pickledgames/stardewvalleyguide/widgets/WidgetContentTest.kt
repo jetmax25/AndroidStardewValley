@@ -92,16 +92,17 @@ class WidgetContentTest {
         opens("stardewguide://paywall")
     }
 
-    /** A refund with no widget placed leaves the file saying Pro: the live entitlement decides. */
+    /** A safeguard (Pro is only ever granted, ASV-601): the live entitlement decides over the file. */
     @Test
-    fun aRefundedUser_seesThePlaceholder_thoughTheFileSaysPro() =
+    fun withNoLiveEntitlement_theFileSayingProShowsThePlaceholder() =
         widget(WidgetKind.LOCATOR, widgetSnapshot(isPro = true), isPro = false) {
             shows("Pro", "Unlock Pro to see this widget.")
             hides("Where is everyone", "Abigail")
         }
 
     @Test
-    fun birthdays_showTheDayNamesAndGifts_toAFreeUserToo() = widget(WidgetKind.BIRTHDAYS, widgetSnapshot(isPro = false)) {
+    fun birthdays_showTheDayNamesAndGifts_toAFreeUserToo() =
+        widget(WidgetKind.BIRTHDAYS, widgetSnapshot(isPro = false), isPro = false) {
         shows("Birthdays", "Spring 4, Year 2", "Kent", "Loves Fiddlehead Risotto", "Leah")
         hides("No birthdays today.", "Loves null", "stored date")
         opens("stardewguide://today")
@@ -185,10 +186,10 @@ class WidgetContentTest {
         assertEquals(listOf("Perfection", "42%"), texts(views.apply(context, FrameLayout(context))))
     }
 
-    /** The real widget reads the stored purchase flag, not only the file's. */
+    /** The real widget reads the stored purchase flag, not only the file's (a safeguard: Pro is only ever granted). */
     @OptIn(ExperimentalGlanceRemoteViewsApi::class)
     @Test
-    fun aWidgetAddedAfterARefund_drawsNoData() {
+    fun aWidgetWithNoStoredPurchase_drawsNoData_thoughTheFileSaysPro() {
         WidgetSnapshotStore.create(context).write(widgetSnapshot(isPro = true))
         val views = runBlocking { PerfectionWidget().compose(context, size = DpSize(250.dp, 200.dp)) }
         assertEquals(listOf("Pro", "Unlock Pro to see this widget."), texts(views.apply(context, FrameLayout(context))))
@@ -243,6 +244,31 @@ class WidgetContentTest {
                 var texts = drawn.receive()
                 while (texts == listOf("Perfection", "42%")) texts = drawn.receive()
                 assertEquals(listOf("Perfection", "57%"), texts)
+            }
+        } finally {
+            session.cancel()
+        }
+    }
+
+    /** A purchase made while a placed widget's session runs redraws it, with no new write. */
+    @OptIn(ExperimentalGlanceApi::class)
+    @Test
+    fun aPurchase_redrawsARunningWidget() = runBlocking {
+        WidgetSnapshotStore.create(context).write(widgetSnapshot())
+        val locked = listOf("Pro", "Unlock Pro to see this widget.")
+        val drawn = Channel<List<String>>(Channel.UNLIMITED)
+        val session = launch(Dispatchers.Default) {
+            PerfectionWidget()
+                .runComposition(context, sizes = listOf(DpSize(250.dp, 200.dp)))
+                .collect { drawn.send(texts(it.apply(context, FrameLayout(context)))) }
+        }
+        try {
+            withTimeout(60.seconds) {
+                assertEquals(locked, drawn.receive())
+                buyPro()
+                var texts = drawn.receive()
+                while (texts == locked) texts = drawn.receive()
+                assertEquals(listOf("Perfection", "42%"), texts)
             }
         } finally {
             session.cancel()

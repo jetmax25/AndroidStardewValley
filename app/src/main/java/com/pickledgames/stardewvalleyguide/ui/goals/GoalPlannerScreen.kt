@@ -305,7 +305,8 @@ private fun GoalMenu(selected: GoalKind, onSelect: (GoalKind) -> Unit, modifier:
         StardewMenuButton(
             title = GoalPlannerText.menuTitle(GoalStrings.GOAL, selected.title),
             options = GoalKind.entries.map { StardewMenuOption(it.raw, it.title, isChosen = it == selected) },
-            value = selected.title,
+            // The title says the value, so TalkBack gets no state as well.
+            value = null,
             onChoose = { raw -> GoalKind.fromRaw(raw)?.let(onSelect) },
             modifier = Modifier.fillMaxWidth().testTag(GoalPlannerTags.PICKER),
         )
@@ -322,7 +323,7 @@ private fun DeadlineCard(season: Season, year: Int, onChange: (Season, Int) -> U
                 options = Season.entries.map {
                     StardewMenuOption(it.name, GoalText.season(it), isChosen = it == season)
                 },
-                value = GoalText.season(season),
+                value = null,
                 onChoose = { name -> Season.entries.firstOrNull { it.name == name }?.let { onChange(it, year) } },
                 modifier = Modifier.fillMaxWidth().testTag(GoalPlannerTags.SEASON),
             )

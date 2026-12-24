@@ -45,8 +45,8 @@ abstract class SnapshotWidget(private val kind: WidgetKind) : GlanceAppWidget() 
  * [kind]'s widget over [written], the snapshots this process writes: a running Glance session does not run
  * `provideGlance` again, so the collect here is what redraws it. Until the first write it shows [seed].
  *
- * A Pro widget shows its data only if [isPro], the live entitlement, says Pro too: a refund made with no widget placed
- * leaves the file saying Pro.
+ * A Pro widget shows its data only if [isPro], the live entitlement, says Pro too. Pro is only ever granted (ASV-601),
+ * so the check is a safeguard against a file that says Pro when the entitlement does not.
  */
 @Composable
 internal fun LiveWidget(
