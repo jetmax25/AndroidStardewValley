@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The Skills root's test tags (iOS accessibility identifiers). */
 object SkillsRootTags {
@@ -114,7 +115,7 @@ private fun SkillsRootContent(source: SkillsSource, deps: ChecklistsDependencies
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l),
     ) {
         StardewFactCard(listOf(state.farmerLevelText), Modifier.testTag(SkillsRootTags.FARMER_LEVEL))

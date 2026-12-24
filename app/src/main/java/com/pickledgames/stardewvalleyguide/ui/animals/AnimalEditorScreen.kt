@@ -58,6 +58,7 @@ import com.pickledgames.stardewvalleyguide.ui.notes.NotesEditorFrame
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesTextField
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * Add or edit a roster entry, `animals/edit/{uuid}` on any tab (ASV-468; `new` adds): iOS
@@ -258,7 +259,7 @@ internal fun <T> AnimalsMenuPicker(
                         .heightIn(max = maxHeight)
                         .background(colors.surfaceOnArt, RoundedCornerShape(StardewRadius.card))
                         .padding(vertical = StardewSpace.xs)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble()
                         .testTag(AnimalEditorMetric.MENU_TAG),
                 ) {
                     choices.forEach { (choice, words) ->

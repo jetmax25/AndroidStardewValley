@@ -72,6 +72,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * ASV-506: the Calendar, iOS `CalendarScreen` and its parts (`Packages/CalendarFeature/Sources/CalendarFeature/
@@ -141,7 +142,7 @@ fun CalendarScreen(model: CalendarModel?, farmName: String?, coop: CoopChrome?, 
                         .weight(1f)
                         .fillMaxWidth()
                         .testTag(CalendarScreenMetric.ROOT_TAG)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble(),
                 )
                 // ASV-507: the open day, the model its only source (iOS `.sheet(item: $viewModel.daySheet)`). Kept by
                 // the holder, so it is drawn again when the Calendar is shown again after a tab switch or Back.

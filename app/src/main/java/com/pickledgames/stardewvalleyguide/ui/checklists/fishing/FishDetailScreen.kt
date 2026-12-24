@@ -65,6 +65,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /**
  * A fish's own detail (ASV-218), iOS `FishDetailViewController` (`Packages/FishingFeature/Sources/FishingFeature/
@@ -156,7 +157,7 @@ private class DetailTables(val rows: List<FishRow>, val graph: ItemGraph)
 @Composable
 private fun FishDetailBody(detail: FishDetail, sprite: String?, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val isCaught = detail.fish.isCompleted
-    LazyColumn(modifier.testTag(FishDetailMetric.SCREEN_TAG)) {
+    LazyColumn(modifier.testTag(FishDetailMetric.SCREEN_TAG), contentPadding = askBubblePadding()) {
         item(key = "header") {
             Column(
                 verticalArrangement = Arrangement.spacedBy(StardewSpace.s),

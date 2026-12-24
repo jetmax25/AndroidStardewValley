@@ -16,3 +16,6 @@ loved gift	id: corpus phrase, never drawn
 Item	id: destination nav arg key, never drawn
 Villager	id: destination nav arg key, never drawn
 ${} ${}, Year ${}	the farm date in the today answer: iOS leaves it English (AssistantTodayContext.swift:87)
+Fish	id: destination nav arg key, never drawn
+Crop	id: destination nav arg key, never drawn
+ChatBubbles	id: the icon vector's name, never drawn

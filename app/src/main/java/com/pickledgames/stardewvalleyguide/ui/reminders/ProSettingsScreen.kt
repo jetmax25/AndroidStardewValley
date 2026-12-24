@@ -71,6 +71,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import java.util.Date
 import java.util.TimeZone
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * The Pro settings screen (ASV-623). iOS source (`034ccf35`):
@@ -147,7 +148,7 @@ fun ProSettingsScreen(model: ProSettingsModel, onShowPaywall: () -> Unit, modifi
                             .weight(1f)
                             .fillMaxWidth()
                             .testTag(ProSettingsTags.ROOT)
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(rememberScrollState()).clearOfAskBubble()
                             .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s),
             ) {
                 StardewPlank(StardewPlankForm.Plain(ProSettingsStrings.REMINDERS))

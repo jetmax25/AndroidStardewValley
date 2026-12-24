@@ -22,6 +22,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmHubRoute
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The Crop Planner's root, `cropPlanner` on any tab (ASV-616; iOS `CropPlannerRootView`, `FarmPlannerFeature.swift` at
@@ -62,7 +63,7 @@ internal fun PlannerPage(title: String, farmName: String?, modifier: Modifier, c
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(title, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .padding(bottom = StardewSpace.m),
             ) {
                 content()

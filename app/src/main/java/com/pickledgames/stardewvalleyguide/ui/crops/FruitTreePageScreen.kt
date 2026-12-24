@@ -37,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A fruit tree's page (ASV-421), iOS `FruitTreeDetailViewController` / `FruitTreeDetailView` (`Packages/CropsFeature/
@@ -95,7 +96,7 @@ internal fun FruitTreePage(facts: FruitTreeFacts, sprite: String?, onOpen: (Stri
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(FruitTreePageMetric.SCREEN_TAG)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.s, bottom = StardewSpace.l),
     ) {

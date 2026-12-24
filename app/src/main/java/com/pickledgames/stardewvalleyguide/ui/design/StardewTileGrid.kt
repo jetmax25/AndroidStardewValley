@@ -501,7 +501,7 @@ private const val KEY_SEPARATOR: String = "|"
 fun StardewTileGrid(sections: List<StardewTileSection>, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         val columns = rememberStardewTileColumns(remember(sections) { sections.flatMap { s -> s.items.map { it.form } } }, maxWidth)
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = askBubblePadding()) {
             stardewTileItems(sections, columns)
         }
     }

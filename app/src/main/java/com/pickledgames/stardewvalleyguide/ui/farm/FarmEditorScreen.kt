@@ -54,6 +54,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.rememberGoBackOnce
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The farm editor (ASV-402), iOS `FarmCreatorViewController` (`Packages/FarmCreationFeature/Sources/
@@ -130,7 +131,7 @@ internal fun FarmEditorContent(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .padding(StardewSpace.m),
             ) {
                 Column(

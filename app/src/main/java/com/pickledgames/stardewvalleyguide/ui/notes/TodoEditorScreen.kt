@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * Add or edit a to-do (ASV-428), iOS `TodoEditorView` / `TodoEditorContent` (`NotesViews.swift` at `034ccf35`) over
@@ -223,7 +224,7 @@ internal fun NotesEditorFrame(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(scroll)
+                    .verticalScroll(scroll).clearOfAskBubble()
                     // Measured without the viewport's minimum height, so an empty column is its padding alone.
                     .wrapContentHeight(Alignment.Top, unbounded = false)
                     .onSizeChanged { contentHeight = it.height }

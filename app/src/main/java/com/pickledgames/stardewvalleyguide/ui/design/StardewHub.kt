@@ -213,7 +213,7 @@ private fun HubList(
     contentPadding: PaddingValues,
     modifier: Modifier,
 ) {
-    LazyColumn(modifier = modifier, state = listState, contentPadding = contentPadding) {
+    LazyColumn(modifier = modifier, state = listState, contentPadding = contentPadding.clearOfAskBubble()) {
         sections.forEachIndexed { groupIndex, (group, groupRows) ->
             if (sections.size > 1) {
                 // A plain table's section header: it sticks to the top while its rows scroll.

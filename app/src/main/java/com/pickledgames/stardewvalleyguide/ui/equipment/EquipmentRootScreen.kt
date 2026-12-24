@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The Equipment root's test tags (iOS accessibility identifiers). */
 object EquipmentRootTags {
@@ -99,7 +100,7 @@ private fun EquipmentRootRows(
     if (!state.isLoaded) return
     Column(
         modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m),
     ) {
         state.rows.forEach { row ->

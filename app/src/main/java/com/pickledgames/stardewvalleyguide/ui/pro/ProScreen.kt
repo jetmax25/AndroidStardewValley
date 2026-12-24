@@ -56,6 +56,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * The Pro page (ASV-602). iOS source (`034ccf35`): `PurchasesFeatureViewController.swift` (`PurchasesFeatureRootView`):
@@ -84,7 +85,7 @@ fun ProScreen(model: ProModel, onPurchase: () -> Unit, modifier: Modifier = Modi
                     .weight(1f)
                     .fillMaxWidth()
                     .testTag(ProScreenMetric.ROOT_TAG)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .padding(horizontal = StardewSpace.xl, vertical = StardewSpace.l),
             ) {
                 StardewArtImage(

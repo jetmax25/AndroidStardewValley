@@ -48,6 +48,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * The Import from Save screen (ASV-486): iOS `SaveImportView` (`SaveImportViews.swift` 21-200 at `034ccf35`) and
@@ -152,7 +153,7 @@ fun SaveImportScreen(
                     model.choose()
                 },
                 onHelp = { helpOpen = true },
-                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).clearOfAskBubble(),
             )
         }
     }

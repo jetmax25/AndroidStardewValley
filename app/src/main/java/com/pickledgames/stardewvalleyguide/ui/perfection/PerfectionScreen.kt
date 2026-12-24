@@ -77,6 +77,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRoutes
 import kotlin.coroutines.cancellation.CancellationException
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** Where a tap on the Perfection screen goes (iOS `PerfectionDestination`). */
 sealed interface PerfectionDestination {
@@ -223,7 +224,7 @@ fun PerfectionScreen(deps: ChecklistsDependencies, modifier: Modifier = Modifier
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble()
                         .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m),
                 ) {
                     PerfectionSections(

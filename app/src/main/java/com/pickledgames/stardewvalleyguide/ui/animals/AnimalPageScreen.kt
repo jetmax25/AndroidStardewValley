@@ -53,6 +53,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import kotlinx.coroutines.flow.first
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A farm animal type's page, `animal/{typeId}` on any tab (ASV-468): iOS `AnimalsFeatureFactory.makeDetail(animalID:)`
@@ -245,7 +246,7 @@ internal fun AnimalPage(
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(AnimalPageMetric.SCREEN_TAG)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l),
     ) {

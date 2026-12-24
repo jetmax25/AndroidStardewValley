@@ -31,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorModel
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipEditorState
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A villager's page on the Friendship tracker (ASV-176), iOS `FriendshipEditorView` /
@@ -113,7 +114,8 @@ internal fun FriendshipEditor(
                 false -> StardewMessage(VillagerDetailStrings.notFound(title))
                 true -> LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(StardewSpace.s),
-                    contentPadding = PaddingValues(horizontal = FriendshipEditorMetric.inset, vertical = StardewSpace.s),
+                    contentPadding = PaddingValues(horizontal = FriendshipEditorMetric.inset, vertical = StardewSpace.s)
+                        .clearOfAskBubble(),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) {
                     if (state != null) {

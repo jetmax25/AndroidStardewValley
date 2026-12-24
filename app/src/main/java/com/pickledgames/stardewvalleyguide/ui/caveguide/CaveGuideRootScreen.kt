@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * ASV-569: the Cave Guide's root, iOS `CaveGuideFeatureFactory.rootRows` and `CaveGuideRootView`
@@ -85,7 +86,7 @@ fun CaveGuideRootScreen(deps: ExploreDependencies, tab: ShellTab, modifier: Modi
                 Modifier.padding(vertical = StardewSpace.s),
                 coop = rememberCoopChrome(CoopScreen.CAVE_GUIDE),
             )
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = StardewSpace.m)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).clearOfAskBubble().padding(vertical = StardewSpace.m)) {
                 CaveGuideRoot.rows.forEach { row ->
                     StardewRow(
                         title = row.title,

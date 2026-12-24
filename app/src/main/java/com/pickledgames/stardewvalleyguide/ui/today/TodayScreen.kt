@@ -31,6 +31,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A row's sprite: an iOS asset name or `spriteKey` for an item [id] (null for a villager's face) named
@@ -132,7 +133,7 @@ fun TodayContent(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .testTag(TodayTags.SCREEN),
             ) {
                 TodayHeader(state, onNextDay)
