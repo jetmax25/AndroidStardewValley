@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -192,6 +193,20 @@ class FarmLayoutScreenTest {
         assertNull(runBlocking { grid.load(farmId) })
     }
 
+    /** The system takes the gesture (a notification shade, an edge swipe): the finger never lifted. */
+    @Test
+    fun aCancelledGesturePlacesNothing() {
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.GRID))
+        compose.onNodeWithTag(FarmLayoutTags.GRID).performTouchInput {
+            down(center)
+            cancel()
+        }
+        compose.waitForIdle()
+        settle()
+        assertNull(runBlocking { grid.load(farmId) })
+    }
+
     /** A finger is never quite still: a move within the touch slop is still a tap. */
     @Test
     fun aTapThatWobblesStillPlaces() {
@@ -273,6 +288,16 @@ class FarmLayoutScreenTest {
         val stored = stored()
         assertEquals(16 to 14, stored.width to stored.height)
         assertEquals("scarecrow", stored.items.single().kind)
+    }
+
+    /** The tool menu's title says its value, so it has no state for TalkBack to say again. */
+    @Test
+    fun theToolMenuSaysItsValueOnce() {
+        show()
+        waitFor(hasTestTag(FarmLayoutTags.GRID))
+        compose.onNode(hasParent(hasTestTag(FarmLayoutTags.TOOL)))
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+            .assert(hasContentDescription("${LayoutText.TOOL_TITLE}: ", substring = true))
     }
 
     @Test

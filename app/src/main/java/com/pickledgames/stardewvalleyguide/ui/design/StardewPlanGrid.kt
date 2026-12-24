@@ -38,7 +38,10 @@ import kotlin.math.max
 /** What one tile shows. [mark] is a tool placed on it, null for none. */
 data class PlanGridCell(val watered: Boolean = false, val protected: Boolean = false, val mark: ToolMark? = null)
 
-/** One thing drawn on a tile. [planGridGlyphs] lists them and the grid draws exactly that list. */
+/**
+ * One thing drawn on a tile. [planGridGlyphs] lists them and the grid draws that list, except [ProtectedOutline]: every
+ * tile's dashed outline is drawn in one path, built from [PlanGridCell.protected], which that entry mirrors.
+ */
 sealed interface PlanGridGlyph {
     /** The `planWatered` fill. */
     data object WateredFill : PlanGridGlyph

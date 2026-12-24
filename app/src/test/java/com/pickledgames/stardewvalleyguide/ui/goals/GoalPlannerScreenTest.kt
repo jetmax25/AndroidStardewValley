@@ -11,6 +11,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -148,6 +150,18 @@ class GoalPlannerScreenTest {
         compose.onNodeWithTag(GoalPlannerTags.REMOVE).performClick()
         waitFor(hasTestTag(GoalPlannerTags.START))
         assertEquals(0, runBlocking { GoalStore(store, farmId).all().size })
+    }
+
+    /** A menu's title says its value, so it has no state for TalkBack to say again. */
+    @Test
+    fun eachMenuSaysItsValueOnce() {
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.START))
+        for (tag in listOf(GoalPlannerTags.PICKER, GoalPlannerTags.SEASON)) {
+            compose.onNode(hasParent(hasTestTag(tag)))
+                .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+                .assert(hasContentDescription(": ", substring = true))
+        }
     }
 
     @Test

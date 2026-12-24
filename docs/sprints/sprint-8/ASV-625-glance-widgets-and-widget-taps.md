@@ -53,13 +53,13 @@ Debug `ShellActivity`: read `intent.data` through `WidgetDeepLink.parse` in `onC
 | The widgets' words are `WidgetStrings`; the `widget_needs_app` resource is removed. | One place, built at display time (ASV-668). |
 | The shell drops Today's held screens when Today's root is shown after another tab, by restoring and popping them. | Fixes both older faults: an old farm's page returning after a switch made on a Back-reached Today root, and a newer page being replaced by the earlier one. `clearBackStack` crashed (the NavHost composed a dropped entry). |
 | `NoRippleSourceTest` skips a `clickable` call only in a file importing `androidx.glance.action.clickable` and no Compose foundation tap modifier (orchestrator ruling, CI run 51472096270). | D3 is about Compose controls inside the app; Glance's `clickable` takes no `indication`. |
-| A Pro widget shows data only if the file and the live entitlement both say Pro (review). | A refund with no widget placed leaves `isPro = true` in the file. |
+| A Pro widget shows data only if the file and the live entitlement both say Pro (review). | A safeguard only: Pro is never revoked (ASV-601), so the file and the entitlement should not disagree. |
 | The Locator's minimum height is 180 dp, three cells (review). | Four rows clipped at 110 dp. They fit up to font scale 1.15; at 1.3 the last row still clips until the widget is made taller. |
 | `FarmSwitchPopTest.aPageOpenedOnABackReachedTodayRoot…` now expects the newer page, not the root. | Its old assertion pinned the second fault (the new page was lost). |
 
 ## Close-out
 
-Tests added: `WidgetContentTest` (12), `WidgetScreenshotTest` (5 goldens `widget_*_light.png`), `ShellDeepLinksTest` (6), `ShellActivityDeepLinkTest` (5), `FarmSwitchPopTest` (+2, 1 changed). The redraw test runs a real `PerfectionWidget` session (`runComposition`): the Glance unit-test composition does not recompose on a flow change.
+Tests added: `WidgetContentTest` (16), `WidgetScreenshotTest` (5 goldens `widget_*_light.png`), `WidgetSizeTest` (2), `ShellDeepLinksTest` (6), `ShellActivityDeepLinkTest` (5), `FarmSwitchPopTest` (+2, 1 changed), `NoRippleSourceTest` (+1). The redraw test runs a real `PerfectionWidget` session (`runComposition`): the Glance unit-test composition does not recompose on a flow change.
 
 Each guard broken once, its tests seen failing, then restored:
 
@@ -79,7 +79,7 @@ Each guard broken once, its tests seen failing, then restored:
 | `onNewIntent` ignored; pending link not cleared | `aNewTodayLink_returnsToToday` |
 | link never opened | both cold-start tests |
 | widgets given a null seed | `aWidgetInAProcessThatWroteNothing_drawsTheFile` |
-| live entitlement not read | `aRefundedUser_seesThePlaceholder…`, `aWidgetAddedAfterARefund_drawsNoData` |
+| live entitlement not read | `withNoLiveEntitlement_theFileSayingProShowsThePlaceholder`, `aWidgetWithNoStoredPurchase_drawsNoData…` |
 | Locator minimum back at 110 dp | both `WidgetSizeTest` cases |
 | manifest scheme changed | `aStardewguideViewIntentForThePackage_resolvesToTheShell` |
 | Today's held screens not dropped | the three new or changed `FarmSwitchPopTest` cases |
@@ -87,3 +87,11 @@ Each guard broken once, its tests seen failing, then restored:
 Not run: the emulator (the exit demo checks the placed widgets), including the Linux comparison of the goldens before CI.
 
 For ASV-668: the word "Year" in `WidgetText.dateLabel` (`widgets/WidgetSnapshot.kt`) is shown by the widgets and is outside `WidgetStrings`.
+
+Close-out fixes from the reviews (each changed or new test seen failing with its guard broken):
+
+- Pro is only ever granted (ASV-601), so the comments, two test names and the decision row no longer speak of a refund; the live check stays as a safeguard.
+- The free Birthdays content test now runs with no live entitlement; broken: the live flag gating every kind.
+- `aPurchase_redrawsARunningWidget`: a purchase redraws a running widget; broken: `isPro.value` in place of `isPro.collectAsState()`.
+- `WidgetSizeTest` uses the longest note ("Summer 28, Year 999" at "12:00 AM"): all four rows stay whole up to font scale 1.15, so no size changed. Broken: a 160 dp minimum (the large-font case fails).
+- The two running-session tests wait past empty first frames (`firstFrame`). Glance 1.2.0 `runSession` can read the recomposer as idle before `setContent` when its coroutines run on several threads (the tests collect on `Dispatchers.Default`); `SessionWorker` runs them in order on `Dispatchers.Main`, so a placed widget does not publish the empty root.
