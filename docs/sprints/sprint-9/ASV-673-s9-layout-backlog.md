@@ -54,7 +54,7 @@ Not taken: 11.2.3 (U+2212 is a fallback glyph, as on iOS), 11.6.4 (iOS has both 
 - [x] Each row has a named test or re-recorded golden that shows the fix (close-out table row → evidence).
 - [x] Goldens change only for screens a row names (list them in the PR).
 - [x] The `de` goldens of ASV-669 show no mid-word break in a title or button.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI run 51681275368 on 11e09e85, attempt 2. Attempt 1 had one failure of 5723, `WidgetRefreshTest.eachReceiversUpdateRefreshesTheSnapshotWithNoActivity`, a timing test of code this ticket does not touch.
 
 ## Decisions taken by agents
 
@@ -102,4 +102,4 @@ Tests: `LB` = `ui/design/LayoutBacklogTest.kt`. Each was seen to fail with its f
 | H | Done | `ListScrollRestoreTest.aShorterItem_keepsItsShareAboveTheTopEdge` |
 | I | Done, test-only | `DetailColumnTest.backFromAGiftOpenedInTheColumnFindsTheSameGift` (fails with the list not restored); the schedule wait in the same class no longer scrolls |
 
-Commands (local): touched test classes and every `ui.*`, `l10n.*`, `widgets.*` package, `verifyRoborazziDebug` on the screenshot classes, `assembleDebug lintDebug` (BUILD SUCCESSFUL) and the five Python checks (exit 0). Full validate runs in CI only.
+Commands (local): touched test classes and every `ui.*`, `l10n.*`, `widgets.*` package, `verifyRoborazziDebug` on the screenshot classes, `assembleDebug lintDebug` (BUILD SUCCESSFUL) and the five Python checks (exit 0). Full validate runs in CI only (green: run 51681275368).
