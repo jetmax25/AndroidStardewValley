@@ -127,9 +127,9 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | `assembleDebug lintDebug verifyRoborazziDebug --tests '*.l10n.*'` | BUILD SUCCESSFUL |
 | the five Python checks | all pass |
 
-The full validate command was not run locally (the Mac is shared). CI passed on `75f2111a` (run 51601867355; the build
-step took 22 min, the job 23 min, close to the merge tool's 25 min). The new tests take about 2 min here (sweep about 105 s, goldens 17 s,
-coverage 1 s).
+The full validate command was not run locally (the Mac is shared). CI passed on `ab24c48a` (run 51646626430, job 24 min,
+against the merge tool's 25 min); any later commit changes only this file. The new tests take about 2 min here (sweep
+about 105 s, goldens 17 s, coverage 1 s).
 
 After merging ASV-670 (split shell) the `l10n` tests passed again with unchanged goldens. The sweep and the goldens
 draw the narrow (tab strip) layout; the wide sidebar is not swept here.
