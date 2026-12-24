@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-612, ASV-615 |
+| in-review | ui | ASV-612, ASV-615 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Crop / layout planner
 
@@ -27,9 +27,9 @@
 
 ## Acceptance criteria
 
-- [ ] `StardewPlanGridTest` ports all 6 iOS cases (the contrast case in `StardewContrastTests` for the two new colours is ported as `planColoursContrast`, 3:1).
-- [ ] `FarmLayoutScreenTest.tappingATilePlacesAndTappingAgainRemoves` through real pointer input, including a corner tile (fails if touch mapping is wrong); `aScrollPlacesNothing`; `oneGridNodePlusOneRowPerItem` (under 40 semantics nodes); `talkBackCanPlaceAndRemove`; `freePlayerSeesTheLockAndUnlockOpensThePaywall`; `editsNeverCheckOff`.
-- [ ] Goldens committed: empty 15×15; mixed layout with all five tools and an overlapped tile; 30×30; locked; 200% font.
+- [x] `StardewPlanGridTest` ports all 6 iOS cases (the contrast case in `StardewContrastTests` for the two new colours is ported as `planColoursContrast`, 3:1).
+- [x] `FarmLayoutScreenTest.tappingATilePlacesAndTappingAgainRemoves` through real pointer input, including a corner tile (fails if touch mapping is wrong); `aScrollPlacesNothing`; `oneGridNodePlusOneRowPerItem` (under 40 semantics nodes); `talkBackCanPlaceAndRemove`; `freePlayerSeesTheLockAndUnlockOpensThePaywall`; `editsNeverCheckOff`.
+- [x] Goldens committed: empty 15×15; mixed layout with all five tools and an overlapped tile; 30×30; locked; 200% font.
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -38,7 +38,40 @@
 |---|---|
 | "Place on a tile" TalkBack action and dialog. | iOS lets VoiceOver touch the grid directly; Android has no equivalent (D5). |
 | Lettered squares replace SF Symbol marks. | No SF Symbols; shapes and letters stay distinct without colour. |
+| The letters are 5 × 7 pixel paths, not text. | No allocation or font measuring while drawing; same pixels on every machine. |
+| "1 px" lines and inset are 1 dp. | iOS's points, as elsewhere in the design system. |
+| TalkBack's click on the grid also opens "Place on a tile"; its click label is the hint. | A click has no tile; doing nothing would be a dead control. |
+| "Place" is disabled, with a line saying why, on a tile that holds a tool. | A tap there removes the tool. |
+| `FarmLayoutState.isCounting` added to `planner/FarmLayoutModel.kt` (outside the Files line). While true the summary reads "Counting tiles…" and rows name the tool without a count. | A large layout's recount trails its placements; an old total must not read as final. |
+| `ui/design/StardewColors.kt` not edited. | `planWatered` and `planProtected` were already there. |
+| No drag placing or erasing. | Scope: taps only (iOS has none). |
+| The grid keeps only tiles that show something and builds its paths once per snapshot and size. | No per-tile nodes or per-frame allocation per tile. |
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+- Tests: `StardewPlanGridTest` 7 (the 6 iOS cases and `planColoursContrast`), `FarmLayoutScreenTest` 16, `FarmLayoutScreenshotTest` 5.
+  With the goals, shell and layout-model classes: 132 run, 0 failed (`verifyRoborazziDebug`), and `assembleDebug`,
+  `lintDebug` and the four Python checks pass. The full validate command was not run locally; CI runs it.
+- Each new test was seen failing with its behaviour broken:
+
+| Break | Failed |
+|---|---|
+| Drop mark's condition inverted | four glyph tests |
+| Corner tick removed | protected, watered-and-protected |
+| `planWatered` darkened | `planColoursContrast` |
+| A semantics node per tile | `theGridIsOneElementWithItsLabel`, `oneGridNodePlusOneRowPerItem` |
+| Tap x and y swapped | tapping (square and non-square) |
+| Place on finger down | `aScrollPlacesNothing` |
+| "Place on a tile" action removed | `talkBackCanPlaceAndRemove` |
+| "Place" always enabled | taken-tile test |
+| Width and height setters swapped | steppers and menu |
+| Clear without asking | `clearLayoutAsksFirst` |
+| Dialog state not keyed on the farm | `aFarmSwitchClosesAnOpenDialog` |
+| Drawn before loaded | `anUnreadLayoutIsNotDrawnAsEmpty` |
+| Summary shown while counting | `whileCounting…` |
+| Gate always open | free-player test, locked golden |
+| Paywall opener kept after dispose | `aHiddenScreensHolderKeepsNoNavigator` |
+| A check-off noted on save | `editsNeverCheckOff` |
+| Model writer made cancellable | `leavingAtOnceLosesNothing` |
+| Bar title without the farm name | titled test, four goldens |
+| Protected outline solid | goldens |
