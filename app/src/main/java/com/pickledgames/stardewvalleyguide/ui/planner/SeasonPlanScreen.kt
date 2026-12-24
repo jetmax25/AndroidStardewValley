@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.planner
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -147,6 +151,8 @@ fun SeasonPlanScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SeasonPlan(model: SeasonPlanModel) {
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(model, configuration) { model.retranslate() }
     val state by model.state.collectAsState()
     if (!state.isLoaded) return
     val scope = rememberCoroutineScope()
@@ -327,11 +333,12 @@ private fun RemovePlantingDialog(title: String, onRemove: () -> Unit, onCancel: 
 
 /** The screen's app-written words that [PlanText] does not hold. */
 internal object SeasonPlanStrings {
-    const val ASKS_TO_REMOVE = "ask to remove this planting"
+    val ASKS_TO_REMOVE: String get() = tr("ask to remove this planting")
 
-    fun seasonValue(season: Season, year: Int): String = "${PlanText.season(season)}, Year $year"
+    fun seasonValue(season: Season, year: Int): String =
+        trc("FarmPlannerFeature", "%@, Year %@", PlanText.season(season), year)
 
-    fun removeQuestion(title: String): String = "Remove $title?"
+    fun removeQuestion(title: String): String = tr("Remove %@?", title)
 }
 
 /** The screen's tags, as iOS's accessibility identifiers. */

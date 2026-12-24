@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
+<resources>
+    <string name="app_name">SV Guide</string>
+    <string name="widget_birthdays_label">Anniversaires du jour</string>
+    <string name="widget_birthdays_description">Les villageois dont c’est l’anniversaire au jour de ta ferme, et un cadeau qu’ils adorent.</string>
+    <string name="widget_locator_label">Localisateur de villageois</string>
+    <string name="widget_locator_description">Où sont tes meilleurs amis, à l’heure réglée dans Aujourd’hui. Pro.</string>
+    <string name="widget_perfection_label">Perfection</string>
+    <string name="widget_perfection_description">Le pourcentage de Perfection de ta ferme. Pro.</string>
+</resources>

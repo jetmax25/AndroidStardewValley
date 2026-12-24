@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
+<resources>
+    <string name="app_name">SV Guide</string>
+    <string name="widget_birthdays_label">Geburtstage heute</string>
+    <string name="widget_birthdays_description">Dorfbewohner mit Geburtstag am Tag deiner Farm und ein Geschenk, das sie lieben.</string>
+    <string name="widget_locator_label">Dorfbewohner-Finder</string>
+    <string name="widget_locator_description">Wo deine engsten Freunde zu der zuletzt in „Heute“ gesetzten Uhrzeit sind. Pro.</string>
+    <string name="widget_perfection_label">Perfektion</string>
+    <string name="widget_perfection_description">Die Perfektion deiner Farm in Prozent. Pro.</string>
+</resources>

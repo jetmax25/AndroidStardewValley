@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android overlay translations (ASV-668), from iOS's widget catalog; state: needs_review. -->
+<resources>
+    <string name="app_name">SV Guide</string>
+    <string name="widget_birthdays_label">今天的生日</string>
+    <string name="widget_birthdays_description">在你农场当天过生日的村民，以及他们最爱的一件礼物。</string>
+    <string name="widget_locator_label">村民定位</string>
+    <string name="widget_locator_description">你最亲密的朋友在“今日”中上次设置的时间身在何处。Pro 功能。</string>
+    <string name="widget_perfection_label">完美度</string>
+    <string name="widget_perfection_description">你农场的完美度百分比。Pro 功能。</string>
+</resources>

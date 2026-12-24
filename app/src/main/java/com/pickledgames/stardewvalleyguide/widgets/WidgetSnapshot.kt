@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.widgets
 
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayVillagerLocation
@@ -14,7 +16,7 @@ import com.pickledgames.stardewvalleyguide.today.TodayVillagerLocation
 data class WidgetSnapshot(
     /** A file with another version reads as no snapshot ([WidgetSnapshotStore.read]). */
     val schemaVersion: Int,
-    /** "Spring 4, Year 2" as written; a widget shows [WidgetText.render]'s. */
+    /** "Spring 4, Year 2" in English, as written; a widget shows [WidgetText.render]'s. */
     val dateLabel: String,
     val birthdays: List<Birthday>,
     val locator: Locator,
@@ -39,7 +41,7 @@ data class WidgetSnapshot(
 
     data class VillagerLocation(
         val name: String,
-        /** The place at [Locator.time], or Today's "Not out yet". */
+        /** The place at [Locator.time], or "Not out yet" in English ([WidgetText.STORED_NOT_OUT_YET]). */
         val location: String,
         val villagerId: String? = null,
         /** The schedule entry's `locationId`; null when the villager is not out yet. */
@@ -82,10 +84,19 @@ object WidgetText {
         ),
     )
 
-    /** "Spring 4, Year 2"; null when a fact is missing or the season unknown. */
+    /**
+     * "Spring 4, Year 2" as drawn now; null when a fact is missing or the season unknown. The season stays English, as
+     * on Today.
+     */
     fun dateLabel(season: String?, day: Int?, year: Int?): String? {
         val known = Season.entries.firstOrNull { it.raw == season } ?: return null
         if (day == null || year == null) return null
-        return "${TodayStrings.season(known)} $day, Year $year"
+        return tr("%@ %@, Year %@", TodayStrings.season(known), day, year)
     }
+
+    /** The English label the snapshot stores (iOS `AppShellWidgets.swift:144`), whatever the language. */
+    fun storedDateLabel(season: Season, day: Int, year: Int): String = "${TodayStrings.season(season)} $day, Year $year"
+
+    /** The English place the snapshot stores for a villager not out yet; [render] draws it from the facts. */
+    val STORED_NOT_OUT_YET: String = L("Not out yet")
 }

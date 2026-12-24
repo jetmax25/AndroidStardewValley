@@ -1,0 +1,101 @@
+{
+ "Open SV Guide to set up this widget.": {
+  "es": "Abre SV Guide para configurar este widget.",
+  "pt-BR": "Abra o SV Guide para configurar este widget.",
+  "de": "Öffne SV Guide, um dieses Widget einzurichten.",
+  "fr": "Ouvre SV Guide pour configurer ce widget.",
+  "zh-Hans": "打开 SV Guide 来设置此小组件。",
+  "ja": "このウィジェットを設定するには、SV Guideを開いてください。",
+  "state": "needs_review"
+ },
+ "Could not reach Google Play. Please try again.": {
+  "es": "No se pudo conectar con Google Play. Inténtalo de nuevo.",
+  "pt-BR": "Não foi possível acessar o Google Play. Tente de novo.",
+  "de": "Google Play ist nicht erreichbar. Bitte versuch es erneut.",
+  "fr": "Impossible de joindre Google Play. Réessaie.",
+  "zh-Hans": "无法连接 Google Play。请重试。",
+  "ja": "Google Playに接続できませんでした。もう一度お試しください。",
+  "state": "needs_review"
+ },
+ "Check your Google Play account and try again.": {
+  "es": "Revisa tu cuenta de Google Play e inténtalo de nuevo.",
+  "pt-BR": "Verifique sua conta do Google Play e tente de novo.",
+  "de": "Prüfe dein Google-Play-Konto und versuch es erneut.",
+  "fr": "Vérifie ton compte Google Play et réessaie.",
+  "zh-Hans": "请检查你的 Google Play 账户后重试。",
+  "ja": "Google Playアカウントを確認して、もう一度お試しください。",
+  "state": "needs_review"
+ },
+ "Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import.": {
+  "es": "Gratis para todos: panel Hoy, seguimiento de amistad, notas y pendientes e importar partidas.",
+  "pt-BR": "Grátis para todos: painel Hoje, controle de amizade, notas e tarefas e importação de save.",
+  "de": "Gratis für alle: „Heute“-Übersicht, Freundschafts-Tracker, Notizen & To-dos und Spielstand-Import.",
+  "fr": "Gratuit pour tous : tableau Aujourd’hui, suivi d’amitié, notes et tâches et import de sauvegarde.",
+  "zh-Hans": "所有人均可免费使用：“今日”面板、友谊追踪、笔记与待办和存档导入。",
+  "ja": "どなたでも無料：「今日」ダッシュボード、友好度トラッカー、メモとToDo、セーブの取り込み。",
+  "state": "needs_review"
+ },
+ "%lld by %lld": {
+  "es": "%1$lld por %2$lld",
+  "pt-BR": "%1$lld por %2$lld",
+  "de": "%1$lld mal %2$lld",
+  "fr": "%1$lld sur %2$lld",
+  "zh-Hans": "%1$lld × %2$lld",
+  "ja": "%1$lld × %2$lld",
+  "state": "needs_review"
+ },
+ "ask to remove this planting": {
+  "es": "pedir quitar esta plantación",
+  "pt-BR": "pedir para remover este plantio",
+  "de": "Entfernen dieser Pflanzung anfragen",
+  "fr": "proposer de retirer cette plantation",
+  "zh-Hans": "询问是否移除此种植",
+  "ja": "この植え付けの削除を確認する",
+  "state": "needs_review"
+ },
+ "Place on a tile": {
+  "es": "Colocar en una casilla",
+  "pt-BR": "Posicionar em um bloco",
+  "de": "Auf ein Feld platzieren",
+  "fr": "Placer sur une case",
+  "zh-Hans": "放到格子上",
+  "ja": "マスに配置",
+  "state": "needs_review"
+ },
+ "That tile already has a tool.": {
+  "es": "Esa casilla ya tiene una herramienta.",
+  "pt-BR": "Esse bloco já tem um item.",
+  "de": "Auf diesem Feld steht schon ein Werkzeug.",
+  "fr": "Cette case a déjà un outil.",
+  "zh-Hans": "该格子上已有工具。",
+  "ja": "そのマスにはすでに道具があります。",
+  "state": "needs_review"
+ },
+ "Counting tiles…": {
+  "es": "Contando casillas…",
+  "pt-BR": "Contando blocos…",
+  "de": "Felder werden gezählt…",
+  "fr": "Comptage des cases…",
+  "zh-Hans": "正在统计格子…",
+  "ja": "マスを数えています…",
+  "state": "needs_review"
+ },
+ "Column": {
+  "es": "Columna",
+  "pt-BR": "Coluna",
+  "de": "Spalte",
+  "fr": "Colonne",
+  "zh-Hans": "列",
+  "ja": "列",
+  "state": "needs_review"
+ },
+ "Row": {
+  "es": "Fila",
+  "pt-BR": "Linha",
+  "de": "Zeile",
+  "fr": "Ligne",
+  "zh-Hans": "行",
+  "ja": "行",
+  "state": "needs_review"
+ }
+}

@@ -34,10 +34,8 @@ data class GoalPlanRow(
     val isCheckable: Boolean,
 )
 
-/** One plank of a plan and its rows. [title] is also its stable English key. */
-data class GoalPlanSection(val title: String, val rows: List<GoalPlanRow>) {
-    val key: String get() = title
-}
+/** One plank of a plan and its rows. [title] is drawn; [key] is its stable English name, never translated. */
+data class GoalPlanSection(val title: String, val rows: List<GoalPlanRow>, val key: String = title)
 
 /** The plans of the farm's stored goals, oldest first, as of [today]. */
 data class GoalPlannerSnapshot(val today: FarmDate, val plans: List<GoalPlan>)
@@ -298,7 +296,9 @@ class GoalPlannerModel(
             fun row(item: GoalRequirement, subtitle: String, checkable: Boolean = false) =
                 GoalPlanRow(item.id, item.title, subtitle, item.itemId, checkable)
 
-            val atRisk = GoalPlanSection(GoalStrings.AT_RISK, plan.atRisk.map { row(it.requirement, it.reason) })
+            val atRisk = GoalPlanSection(
+                GoalStrings.AT_RISK, plan.atRisk.map { row(it.requirement, it.reason) }, GoalStrings.AT_RISK_KEY,
+            )
             val seasons = plan.seasons.map { bucket ->
                 val now = bucket.season == today.season && bucket.year == today.year
                 GoalPlanSection(
@@ -306,22 +306,26 @@ class GoalPlannerModel(
                     bucket.items.map {
                         row(it, if (now) it.groupText else "${it.groupText} · ${GoalStrings.NOT_YET_NOTE}", now)
                     },
+                    bucket.key,
                 )
             }
             val rest = listOf(
                 GoalPlanSection(
                     GoalStrings.NO_KNOWN_SOURCE,
                     plan.noKnownSource.map { row(it, "${it.groupText} · ${GoalStrings.NO_SOURCE_NOTE}") },
+                    GoalStrings.NO_KNOWN_SOURCE_KEY,
                 ),
                 GoalPlanSection(
                     GoalStrings.LOCKED,
                     plan.locked.map { row(it, "${it.groupText} · ${it.lockedReason ?: GoalStrings.LOCKED}") },
+                    GoalStrings.LOCKED_KEY,
                 ),
                 GoalPlanSection(
                     GoalStrings.MILESTONES,
                     plan.milestones.map {
                         GoalPlanRow(it.id, it.title, GoalStrings.progress(it.completed, it.total), null, false)
                     },
+                    GoalStrings.MILESTONES_KEY,
                 ),
             )
             return (listOf(atRisk) + seasons + rest).filter { it.rows.isNotEmpty() }
