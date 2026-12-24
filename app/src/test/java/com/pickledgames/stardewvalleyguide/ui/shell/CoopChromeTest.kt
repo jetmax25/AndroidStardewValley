@@ -246,8 +246,8 @@ class CoopChromeTest {
 
     /**
      * Adding, renaming, switching (through the chip, twice) and removing write no progress: the farm's only rows after
-     * them are the roster's, and the only completion flag is the removed player's tombstone. (Android has no check-off
-     * sound or review-milestone hook yet; a completion row is what would fire one.)
+     * them are the roster's, and the only completion flag is the removed player's tombstone. (The check-off
+     * sound and the review milestone hang on `FarmStore.writes`, which a completion write feeds.)
      */
     @Test
     fun testRosterEditsAndSwitchesNeverFireACheckOffOrAMilestone() {

@@ -57,7 +57,10 @@ Tests added: `DetailRouterTest`, `DetailColumnTest`, `DetailColumnScreenshotTest
 golden changed); in `SplitShellTest`, ASV-670's review gaps: the left route, Explore keeping the Pro page after Ctrl+1,
 and the Farms sheet's Back, outside tap and re-creation.
 
-Run locally after merging `origin/master`: `assembleDebug lintDebug` and the `ui.shell` and `ads` tests, BUILD
+After ASV-693 merged: `assembleDebug lintDebug` with the `ui.shell` and `ads` tests, BUILD SUCCESSFUL; the other
+touched packages passed on the same merge.
+
+Run locally after the first merge of `origin/master`: `assembleDebug lintDebug` and the `ui.shell` and `ads` tests, BUILD
 SUCCESSFUL; before the lint fix, the tests of the touched packages (shell, ads, review, animals, checklists, farm, notes,
 save import, villagers, design, l10n, pro, search) passed. The Python checks passed. The full validate command is left to
 CI, so its box stays open here.
@@ -87,8 +90,10 @@ Not broken on its own: `predictiveBackActsOnTheColumnFirst` still passes with th
 
 Open points:
 
-- `foldAndUnfoldKeepTheDetail` checks the villager page's scroll at item 1: further down it moves after any re-creation
-  (ASV-693).
+- After ASV-693 merged, a villager page keeps a deep scroll over a re-creation at the same width, in the column too
+  (`aReCreatedColumnPageKeepsADeepScroll`). Across a **width change** it can still land further down (seen at items 3 and
+  4 on the content stack and in the column), so `foldAndUnfoldKeepTheDetail` checks item 1. Likely cause, not
+  confirmed: `VillagerDetailScreen`'s `ready` is true before the relationship cards exist.
 - A content villager page under a covering detail is still timed by the content tracker (only after a phone-pushed page
   is unfolded, opens a second detail and folds again).
 - The "Close" row draws the column's background above the page's own, a faint seam in the goldens.

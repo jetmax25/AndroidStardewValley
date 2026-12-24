@@ -43,13 +43,30 @@ data class GoalPlannerSnapshot(val today: FarmDate, val plans: List<GoalPlan>)
 /**
  * The plans of the goals stored in [goals] as of [today], oldest first; a stored kind this build does not know is
  * skipped. Each goal's requirements and milestones are read from [data] once, so with no goal nothing is read.
- * [onPlan] is called where each plan is built. The one loop behind the Goal Planner screen and Today's "Goal: today".
+ * [onPlan] is called where each plan is built.
  */
 suspend fun storedGoalPlans(
     goals: GoalStore,
     data: GoalDataSource,
     today: FarmDate,
     onPlan: () -> Unit = {},
+): List<GoalPlan> = goalPlans(goals, data, today, data::milestones, onPlan)
+
+/** [storedGoalPlans] for Today's "Goal: today", which draws no milestones, so none is read. */
+suspend fun todayGoalPlans(
+    goals: GoalStore,
+    data: GoalDataSource,
+    today: FarmDate,
+    onPlan: () -> Unit = {},
+): List<GoalPlan> = goalPlans(goals, data, today, { emptyList() }, onPlan)
+
+/** The one loop behind the Goal Planner screen and Today. */
+private suspend fun goalPlans(
+    goals: GoalStore,
+    data: GoalDataSource,
+    today: FarmDate,
+    readMilestones: suspend (GoalKind) -> List<GoalMilestone>,
+    onPlan: () -> Unit,
 ): List<GoalPlan> = goals.all()
     .mapNotNull { record ->
         val kind = GoalKind.fromRaw(record.kind) ?: return@mapNotNull null
@@ -59,7 +76,7 @@ suspend fun storedGoalPlans(
     }
     .map { goal ->
         val requirements = data.requirements(goal.kind)
-        val milestones = data.milestones(goal.kind)
+        val milestones = readMilestones(goal.kind)
         onPlan()
         GoalPlanner.plan(goal, today, requirements, milestones)
     }

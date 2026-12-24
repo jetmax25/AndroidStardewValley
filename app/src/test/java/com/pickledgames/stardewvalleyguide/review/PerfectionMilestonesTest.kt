@@ -300,6 +300,8 @@ class PerfectionMilestonesTest {
     fun creatingAFarmFromASaveRebaselinesTheNewFarm() {
         val created = newFarm("Willow")
         select(created)
+        // The new farm's own first pass, at 0%, ends its silent one: only the import's re-baseline makes 80% silent.
+        pass(at = 0)
         import(created)
         pass(at = 80)
         assertEquals("25,50,75", stored(created))

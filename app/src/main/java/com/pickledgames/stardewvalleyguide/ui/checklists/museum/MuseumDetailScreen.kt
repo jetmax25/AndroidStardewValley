@@ -159,7 +159,9 @@ private fun MuseumDetailPage(
     onToggle: (MuseumEntry) -> Unit,
     modifier: Modifier,
 ) {
-    Column(modifier.verticalScroll(rememberScrollState()).testTag(MuseumDetailTags.SCREEN)) {
+    // ASV-693: no scroll until the page is read, so an empty column never clamps the restored position to the top.
+    val scroll = if (detail != null) Modifier.verticalScroll(rememberScrollState()) else Modifier
+    Column(modifier.then(scroll).testTag(MuseumDetailTags.SCREEN)) {
         if (detail == null) return@Column
         val entry = detail.entry
         StardewDetailHeader(name = entry.name, art = StardewDetailArt.Sprite(sprite), line = detail.headerLine)

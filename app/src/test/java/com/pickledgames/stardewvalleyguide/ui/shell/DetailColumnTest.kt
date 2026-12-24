@@ -12,15 +12,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -33,12 +34,11 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -92,6 +92,8 @@ import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailMetric
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerRelationshipTags
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
 import java.time.Duration
@@ -789,7 +791,7 @@ class DetailColumnTest {
         val page = activityColumn(launched, villagers)!!
         val pageList = hasScrollToNodeAction() and inColumn
         waitFor(pageList)
-        // Index 1 is there from the first frame; further down the villager page lands elsewhere (ASV-693).
+        // Index 1: further down, this page lands elsewhere when its width changes, in the content column too.
         compose.onNode(pageList).performScrollToIndex(1)
         compose.waitForIdle()
         val scrolled = seen(inColumn)
@@ -873,6 +875,28 @@ class DetailColumnTest {
         compose.waitForIdle()
         assertEquals(page, column(villagers))
         assertEquals(grid, content())
+    }
+
+    /** ASV-693's late-rows restore, in the column: a re-created page comes back to the same gifts. */
+    @Test
+    fun aReCreatedColumnPageKeepsADeepScroll() {
+        val launched = showActivity()
+        tapRow(villagers)
+        launched.onActivity { it.navigator!!.push(ShellRoutes.villagerList(villagers)) }
+        waitFor(tiles)
+        tapTile(tileNames()[1])
+        val pageList = hasScrollToNodeAction() and inColumn
+        // The late rows ("Show on map", the Friendship cards) are in before anything is measured.
+        waitFor(hasTestTag(VillagerDetailMetric.SHOW_ON_MAP_TAG))
+        waitFor(hasTestTag(VillagerRelationshipTags.HEARTS))
+        compose.waitForIdle()
+        compose.onNode(pageList).performScrollToIndex(8)
+        compose.waitForIdle()
+        val scrolled = seen(inColumn)
+        launched.recreate()
+        compose.waitForIdle()
+        runCatching { compose.waitUntil(TIMEOUT) { seen(inColumn) == scrolled } }
+        assertEquals(scrolled, seen(inColumn))
     }
 
     // Two pages, one store

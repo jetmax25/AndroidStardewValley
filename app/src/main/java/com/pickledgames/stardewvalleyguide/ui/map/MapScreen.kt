@@ -344,7 +344,8 @@ private fun MenuRow(section: ListDisplayOptionsMenu.Section) {
     StardewMenuButton(
         title = MapScreenStrings.menuTitle(section.title, chosen),
         options = section.choices.mapIndexed { index, choice -> StardewMenuOption("$index", choice.title, choice.isOn) },
-        value = chosen,
+        // The title says the value, so TalkBack gets no state as well.
+        value = null,
         onChoose = { id -> id.toIntOrNull()?.let { section.choices.getOrNull(it) }?.select?.invoke() },
     )
 }

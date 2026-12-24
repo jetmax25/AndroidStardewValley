@@ -1,5 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.JojaSnapshot
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -188,6 +196,42 @@ class JojaChecklistTest {
         db.getTrackerProgressDao().allRows(farmId).filter { it.domain == TrackerDomains.JOJA && it.completed }.map { it.entityId }
 
     // Ticket criteria
+
+    /** ASV-693 E2: a restore draws the header alone until the projects are read again; the scroll comes back with them. */
+    @Test
+    @Config(qualifiers = "w411dp-h320dp")
+    fun theScrollSurvivesARestoreWhoseProjectsArriveLate() {
+        val snapshot = runBlocking {
+            val farm = checkNotNull(farmStore.currentFarm().first())
+            CommunityCenterJoja(farmStore, guideData).snapshot(farm).first()
+        }
+        var gate = CompletableDeferred<Unit>().apply { complete(Unit) }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val loaded by produceState<JojaSnapshot?>(null) {
+                gate.await()
+                value = snapshot
+            }
+            StardewTheme(darkTheme = false, language = "en") {
+                JojaChecklist(snapshot = loaded, store = listOptions, farmName = null, onToggle = {})
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        compose.waitForIdle()
+        fun drawn() = compose.onAllNodesWithTag(JojaChecklistMetric.ROW_TAG).fetchSemanticsNodes().map { it.boundsInRoot.top }
+        val before = drawn()
+        assertTrue("no rows", before.isNotEmpty())
+
+        gate = CompletableDeferred()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertTrue("the projects were not held back", drawn().isEmpty())
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.waitForIdle()
+
+        assertEquals(before, drawn())
+    }
 
     @Test
     fun aJojaFarm_opensTheJojaState_tickingBridgeRepair_andSwitchingBackKeepsTheBundles() {

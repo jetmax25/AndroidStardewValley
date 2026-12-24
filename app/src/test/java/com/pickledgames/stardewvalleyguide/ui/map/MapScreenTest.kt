@@ -208,7 +208,8 @@ class MapScreenTest {
     private fun timeMenu(chosen: String) = compose.onNode(hasContentDescription("Time: $chosen") and hasClickAction())
 
     private fun chooseTime(from: String, to: String) {
-        timeMenu(from).performClick()
+        // ASV-693 18.1.5: the name says the time; no state says it again.
+        timeMenu(from).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(to).performClick()
         compose.waitForIdle()

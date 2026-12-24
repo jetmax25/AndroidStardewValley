@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.saveimport.LocalSaveImportHold
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -135,10 +136,15 @@ class ShellServices(
                 }
             }
         }
-        CompositionLocalProvider(LocalShellBanner provides banner, LocalShellDwell provides columnDwell, content = content)
+        CompositionLocalProvider(
+            LocalShellBanner provides banner,
+            LocalShellDwell provides columnDwell,
+            LocalSaveImportHold provides saveImportHold,
+            content = content,
+        )
     }
 
-    /** ASV-607: the review prompt keeps away from the Pro page and Import from Save. Its own scope recomposes. */
+    /** ASV-607: the review prompt keeps away from the Pro page and Import from Save on screen. Its own scope recomposes. */
     @Composable
     private fun ReviewRoute(navController: NavHostController) {
         val entry by navController.currentBackStackEntryAsState()
@@ -153,6 +159,9 @@ class ShellServices(
             }
         }
     }
+
+    /** ASV-607: an import left open on a tab holds the prompt back. */
+    private val saveImportHold: () -> AutoCloseable = { review.openImport() }
 
     /** ASV-605: the ad banner the shell draws above its tab strip; [AdHost] has already started what leads to it. */
     private val banner: (@Composable () -> Unit)? = ads?.let { host -> { host.Banner() } }

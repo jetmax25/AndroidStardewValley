@@ -1,5 +1,11 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -88,6 +94,8 @@ object StardewStepperCard {
  * One TalkBack stop, as iOS's adjustable card: named [name] ("Pond capacity"), its value [value]
  * ("5"), adjusted by TalkBack's slider gestures (`setProgress`, see [StardewStepperCard.place]) or its
  * Increase / Decrease actions. The − and + buttons stay for touch only, hidden from TalkBack.
+ *
+ * With [repeats], holding − or + steps again and again, as iOS's `Stepper` does; a tap still steps once.
  */
 @Composable
 fun StardewStepperCard(
@@ -98,6 +106,7 @@ fun StardewStepperCard(
     canIncrement: Boolean,
     onStep: (up: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    repeats: Boolean = false,
 ) {
     fun step(up: Boolean): Boolean {
         if (if (up) !canIncrement else !canDecrement) return false
@@ -133,15 +142,42 @@ fun StardewStepperCard(
                 style = StardewTheme.textStyle(StardewTextRole.Body),
                 modifier = Modifier.weight(1f).clearAndSetSemantics {},
             )
-            StepperCardButton("−", enabled = canDecrement, tag = StardewStepperCard.MINUS_TAG) { onStep(false) }
-            StepperCardButton("+", enabled = canIncrement, tag = StardewStepperCard.PLUS_TAG) { onStep(true) }
+            StepperCardButton("−", canDecrement, StardewStepperCard.MINUS_TAG, repeats) { onStep(false) }
+            StepperCardButton("+", canIncrement, StardewStepperCard.PLUS_TAG, repeats) { onStep(true) }
         }
     }
 }
 
+/** How long a stepper button is held before it repeats, and how often it then steps. */
+private const val REPEAT_AFTER_MILLIS = 500L
+private const val REPEAT_EVERY_MILLIS = 100L
+
 /** The − / + button: [StardewHeartsStepper]'s look (that file is left as is, so the look is repeated here). */
 @Composable
-private fun StepperCardButton(sign: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
+private fun StepperCardButton(sign: String, enabled: Boolean, tag: String, repeats: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    // Whether the press under way has stepped already, so its release adds no step of its own.
+    val held = remember { booleanArrayOf(false) }
+    if (repeats) {
+        val step by rememberUpdatedState(onClick)
+        val canStep by rememberUpdatedState(enabled)
+        LaunchedEffect(interaction) {
+            interaction.interactions.collectLatest { event ->
+                // A release or a cancelled press (a scroll took it) ends the repeating, being the next event.
+                if (event is PressInteraction.Press) {
+                    held[0] = false
+                    delay(REPEAT_AFTER_MILLIS)
+                    while (canStep) {
+                        held[0] = true
+                        step()
+                        delay(REPEAT_EVERY_MILLIS)
+                    }
+                } else if (event is PressInteraction.Cancel) {
+                    held[0] = false
+                }
+            }
+        }
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -151,9 +187,9 @@ private fun StepperCardButton(sign: String, enabled: Boolean, tag: String, onCli
             .background(StardewTheme.colors.fillButton, RoundedCornerShape(StardewRadius.field))
             .clickable(
                 enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
-                onClick = onClick,
+                onClick = { if (held[0]) held[0] = false else onClick() },
             )
             .alpha(if (enabled) 1f else StardewNamedSize.Button.DISABLED_TEXT_ALPHA),
     ) {

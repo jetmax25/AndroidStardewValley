@@ -1,5 +1,12 @@
 package com.pickledgames.stardewvalleyguide.ui.quests
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -55,7 +62,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
-import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -161,6 +167,50 @@ class QuestDetailScreenTest {
     private fun progress() = QuestsProgress(store, farmId)
 
     // Criteria
+
+    /** ASV-693 E2: a restore draws the page empty until it is read again; the scroll comes back with the page. */
+    @Test
+    @Config(qualifiers = "w411dp-h240dp")
+    fun theScrollSurvivesARestoreWhoseContentArrivesLate() {
+        val deps = ChecklistsDependencies(
+            farmStore = store,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore(
+                context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+            ),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+        )
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                WithTestShell(deps.farmStore, deps.guideData) { QuestDetailScreen(deps, ShellTab.Checklists, DARK_REAGENT) }
+            }
+        }
+        fun scrollers() = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+        fun offset() = scrollers().firstOrNull()?.config?.get(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f
+        fun range() = scrollers().firstOrNull()?.config?.get(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(QuestDetailMetric.ABOUT)).fetchSemanticsNodes().size > 0 && range() > 0f }
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val before = offset()
+        assertTrue("the page did not scroll", before > 0f)
+
+        val release = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+            assertTrue("the page was not held back", !(compose.onAllNodes(hasTestTag(QuestDetailMetric.ABOUT)).fetchSemanticsNodes().size > 0))
+        } finally {
+            release.countDown()
+        }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(QuestDetailMetric.ABOUT)).fetchSemanticsNodes().size > 0 }
+        compose.waitForIdle()
+
+        assertEquals(before, offset())
+    }
 
     @Test
     fun aDarkReagent_showsItsVoidEssenceRequirement_openingTheItemOnTheSameTab() {
