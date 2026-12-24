@@ -7,6 +7,8 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -71,15 +73,15 @@ data class FriendshipTag(val text: String, val spoken: String = text, val icon: 
 /** The tracker's words, in one place: iOS `FriendshipText`. Nothing here is persisted. */
 object FriendshipText {
     /** Kent's class: away until Spring 1, Year 2. */
-    const val AWAY_UNTIL_YEAR_TWO = "Away until Year 2"
+    val AWAY_UNTIL_YEAR_TWO: String get() = tr("Away until Year 2")
 
     /** Leo's class: only once Ginger Island is unlocked. */
-    const val NEEDS_GINGER_ISLAND = "Needs Ginger Island"
-    const val GIFTED_TODAY = "Gifted today"
-    const val LOSES_POINTS_TONIGHT = "Loses points tonight"
-    const val NOT_SET = "Not set"
-    const val BIRTHDAY = "Birthday"
-    const val HEARTS_NOT_SET = "Hearts not set"
+    val NEEDS_GINGER_ISLAND: String get() = tr("Needs Ginger Island")
+    val GIFTED_TODAY: String get() = tr("Gifted today")
+    val LOSES_POINTS_TONIGHT: String get() = tr("Loses points tonight")
+    val NOT_SET: String get() = tr("Not set")
+    val BIRTHDAY: String get() = tr("Birthday")
+    val HEARTS_NOT_SET: String get() = tr("Hearts not set")
 
     /** Why a villager is away: Kent's or Leo's words; null for anyone available. */
     fun away(row: FriendshipRow): String? =
@@ -89,14 +91,14 @@ object FriendshipText {
     fun heartsFigure(row: FriendshipRow): String = row.hearts?.let { "$it/${row.cap}" } ?: NOT_SET
 
     /** What a screen reader says for the meter: "6 of 10 hearts", "Hearts not set". */
-    fun heartsSpoken(row: FriendshipRow): String = row.hearts?.let { "$it of ${row.cap} hearts" } ?: HEARTS_NOT_SET
+    fun heartsSpoken(row: FriendshipRow): String = row.hearts?.let { tr("%@ of %@ hearts", it, row.cap) } ?: HEARTS_NOT_SET
 
     /** "1/2"; the partner has no weekly counter. */
     fun giftsFigure(row: FriendshipRow): String = "${row.giftsThisWeek}/${FriendshipRules.GIFTS_PER_WEEK}"
 
     /** "1 of 2 gifts this week". */
     fun giftsSpoken(row: FriendshipRow): String =
-            "${row.giftsThisWeek} of ${FriendshipRules.GIFTS_PER_WEEK} gifts this week"
+            tr("%@ of %@ gifts this week", row.giftsThisWeek, FriendshipRules.GIFTS_PER_WEEK)
 
     /**
      * The birthday badge: "×8" for anyone but the partner. For the spouse or roommate the badge says "Birthday" alone:
@@ -106,7 +108,7 @@ object FriendshipText {
             if (row.isPartner) BIRTHDAY else "×${FriendshipRules.BIRTHDAY_GIFT_MULTIPLIER}"
 
     fun birthdaySpoken(row: FriendshipRow): String =
-            if (row.isPartner) BIRTHDAY else "Birthday, gifts count ×${FriendshipRules.BIRTHDAY_GIFT_MULTIPLIER}"
+            if (row.isPartner) BIRTHDAY else tr("Birthday, gifts count ×%@", FriendshipRules.BIRTHDAY_GIFT_MULTIPLIER)
 
     /**
      * The row's tags, in order: the meter, the week's gifts (not for the partner), gifted today, the birthday badge
@@ -294,7 +296,7 @@ class FriendshipListModel(
     companion object {
         /** The saved list id. Persisted: never change it. */
         const val LIST_ID = "friendship"
-        const val PLACEHOLDER = "Search villagers"
+        val PLACEHOLDER: String get() = tr("Search villagers")
 
         /** The extras key for "Needs attention". Persisted: never change it. */
         const val NEEDS_ATTENTION_EXTRA = "needsAttention"
@@ -303,9 +305,9 @@ class FriendshipListModel(
         const val NEEDS_ATTENTION_ON = "on"
 
         /** The Needs attention section's stable key: never localized. */
-        const val ATTENTION_SECTION_KEY = "Needs attention"
-        const val ATTENTION_TITLE = "Needs attention"
-        const val ATTENTION_ALL_TITLE = "All villagers"
+        val ATTENTION_SECTION_KEY: String = L("Needs attention")
+        val ATTENTION_TITLE: String get() = tr("Needs attention")
+        val ATTENTION_ALL_TITLE: String get() = tr("All villagers")
 
         /**
          * [villager]'s row on absolute day [today]: the same rules as [FriendshipProgress]'s per-villager reads (cap,

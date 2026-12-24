@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.shops
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trn
 
 // ASV-512: the Traveling Cart's alert in the shops header. iOS `TravelingCartAlert.swift:5-58` (`Packages/ShopsFeature/
 // Sources/ShopsFeature/` at `034ccf35`). English word for word (the iOS catalog's English values equal its keys, with
@@ -71,13 +73,16 @@ data class TravelingCartAlert(val items: List<Item>, val isRemixed: Boolean) {
     /** "Traveling Cart is here — 2 open bundle items can appear in its stock". */
     val text: String
         get() = when (count) {
-            0 -> "Traveling Cart is here — no open bundle items out of season can appear in its stock"
-            1 -> "Traveling Cart is here — 1 open bundle item can appear in its stock"
-            else -> "Traveling Cart is here — $count open bundle items can appear in its stock"
+            0 -> tr("Traveling Cart is here — no open bundle items out of season can appear in its stock")
+            else -> trn(
+                count,
+                "Traveling Cart is here — 1 open bundle item can appear in its stock",
+                "Traveling Cart is here — %lld open bundle items can appear in its stock",
+            )
         }
 
     companion object {
-        const val REMIX_NOTE: String = "Counts the standard bundles only: remixed bundle picks are not included."
+        val REMIX_NOTE: String get() = tr("Counts the standard bundles only: remixed bundle picks are not included.")
 
         /** The alert on one of [cartDays] (the cart's open weekdays), null on any other day. */
         fun make(

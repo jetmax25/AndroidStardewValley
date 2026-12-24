@@ -2,6 +2,9 @@ package com.pickledgames.stardewvalleyguide.calendar
 
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 
 /**
  * The words the Calendar screen shows: iOS `CalendarText` at `034ccf35`
@@ -11,20 +14,20 @@ import com.pickledgames.stardewvalleyguide.farm.Season
  */
 object CalendarText {
     fun season(season: Season): String = when (season) {
-        Season.SPRING -> "Spring"
-        Season.SUMMER -> "Summer"
-        Season.FALL -> "Fall"
-        Season.WINTER -> "Winter"
+        Season.SPRING -> tr("Spring")
+        Season.SUMMER -> tr("Summer")
+        Season.FALL -> tr("Fall")
+        Season.WINTER -> tr("Winter")
     }
 
     fun weekday(weekday: FarmWeekday): String = when (weekday) {
-        FarmWeekday.MONDAY -> "Monday"
-        FarmWeekday.TUESDAY -> "Tuesday"
-        FarmWeekday.WEDNESDAY -> "Wednesday"
-        FarmWeekday.THURSDAY -> "Thursday"
-        FarmWeekday.FRIDAY -> "Friday"
-        FarmWeekday.SATURDAY -> "Saturday"
-        FarmWeekday.SUNDAY -> "Sunday"
+        FarmWeekday.MONDAY -> tr("Monday")
+        FarmWeekday.TUESDAY -> tr("Tuesday")
+        FarmWeekday.WEDNESDAY -> tr("Wednesday")
+        FarmWeekday.THURSDAY -> tr("Thursday")
+        FarmWeekday.FRIDAY -> tr("Friday")
+        FarmWeekday.SATURDAY -> tr("Saturday")
+        FarmWeekday.SUNDAY -> tr("Sunday")
     }
 
     /** The grid's column heads, Monday first (day 1 of every season is a Monday): the weekday's first three letters. */
@@ -34,32 +37,32 @@ object CalendarText {
     fun date(day: CalendarDay): String = "${season(day.season)} ${day.day} · ${weekday(day.weekday)}"
 
     /** "Spring · Year 1" (the year with no grouping, as iOS `String(year)`). */
-    fun month(season: Season, year: Int): String = "${season(season)} · Year $year"
+    fun month(season: Season, year: Int): String = tr("%@ · Year %@", season(season), year)
 
     /** The kind's stable English name: its filter section's key, never localized (iOS `kindKey`). */
     fun kindKey(kind: CalendarEntryKind): String = when (kind) {
-        CalendarEntryKind.BIRTHDAY -> "Birthdays"
-        CalendarEntryKind.FESTIVAL -> "Festivals"
-        CalendarEntryKind.SHOP_CLOSURE -> "Shop closures"
-        CalendarEntryKind.QUEEN_OF_SAUCE -> "Queen of Sauce"
-        CalendarEntryKind.BOOKSELLER -> "Bookseller"
-        CalendarEntryKind.TRAVELING_CART -> "Traveling Cart"
+        CalendarEntryKind.BIRTHDAY -> L("Birthdays")
+        CalendarEntryKind.FESTIVAL -> L("Festivals")
+        CalendarEntryKind.SHOP_CLOSURE -> L("Shop closures")
+        CalendarEntryKind.QUEEN_OF_SAUCE -> L("Queen of Sauce")
+        CalendarEntryKind.BOOKSELLER -> L("Bookseller")
+        CalendarEntryKind.TRAVELING_CART -> L("Traveling Cart")
         CalendarEntryKind.KROBUS_SPECIAL -> "Krobus"
-        CalendarEntryKind.NIGHT_MARKET -> "Night Market"
-        CalendarEntryKind.TODO -> "To-dos"
+        CalendarEntryKind.NIGHT_MARKET -> L("Night Market")
+        CalendarEntryKind.TODO -> L("To-dos")
     }
 
     /** The filter sheet's section title for a kind: the kind's plural name. */
     fun kindTitle(kind: CalendarEntryKind): String = when (kind) {
-        CalendarEntryKind.BIRTHDAY -> "Birthdays"
-        CalendarEntryKind.FESTIVAL -> "Festivals"
-        CalendarEntryKind.SHOP_CLOSURE -> "Shop closures"
-        CalendarEntryKind.QUEEN_OF_SAUCE -> "Queen of Sauce"
-        CalendarEntryKind.BOOKSELLER -> "Bookseller"
-        CalendarEntryKind.TRAVELING_CART -> "Traveling Cart"
+        CalendarEntryKind.BIRTHDAY -> tr("Birthdays")
+        CalendarEntryKind.FESTIVAL -> tr("Festivals")
+        CalendarEntryKind.SHOP_CLOSURE -> tr("Shop closures")
+        CalendarEntryKind.QUEEN_OF_SAUCE -> tr("Queen of Sauce")
+        CalendarEntryKind.BOOKSELLER -> tr("Bookseller")
+        CalendarEntryKind.TRAVELING_CART -> tr("Traveling Cart")
         CalendarEntryKind.KROBUS_SPECIAL -> "Krobus"
-        CalendarEntryKind.NIGHT_MARKET -> "Night Market"
-        CalendarEntryKind.TODO -> "To-dos"
+        CalendarEntryKind.NIGHT_MARKET -> tr("Night Market")
+        CalendarEntryKind.TODO -> tr("To-dos")
     }
 
     /**
@@ -67,16 +70,16 @@ object CalendarText {
      * tell the nine sections' choices apart.
      */
     fun kindNoun(kind: CalendarEntryKind): String = when (kind) {
-        CalendarEntryKind.BIRTHDAY -> "birthdays"
-        CalendarEntryKind.FESTIVAL -> "festivals"
-        CalendarEntryKind.SHOP_CLOSURE -> "shop closures"
-        CalendarEntryKind.TODO -> "to-dos"
+        CalendarEntryKind.BIRTHDAY -> tr("birthdays")
+        CalendarEntryKind.FESTIVAL -> tr("festivals")
+        CalendarEntryKind.SHOP_CLOSURE -> tr("shop closures")
+        CalendarEntryKind.TODO -> tr("to-dos")
         CalendarEntryKind.QUEEN_OF_SAUCE, CalendarEntryKind.BOOKSELLER, CalendarEntryKind.TRAVELING_CART,
         CalendarEntryKind.KROBUS_SPECIAL, CalendarEntryKind.NIGHT_MARKET,
         -> kindTitle(kind)
     }
 
-    fun showChoice(kind: CalendarEntryKind): String = "Show ${kindNoun(kind)}"
+    fun showChoice(kind: CalendarEntryKind): String = trc("CalendarFeature", "Show %@", kindNoun(kind))
 
-    fun hideChoice(kind: CalendarEntryKind): String = "Hide ${kindNoun(kind)}"
+    fun hideChoice(kind: CalendarEntryKind): String = tr("Hide %@", kindNoun(kind))
 }

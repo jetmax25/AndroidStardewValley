@@ -4,6 +4,8 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -212,12 +214,12 @@ class ShopsListModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R17). */
         const val LIST_ID: String = "shops"
 
-        const val PLACEHOLDER: String = "Search shops"
+        val PLACEHOLDER: String get() = tr("Search shops")
 
-        const val TIME_LABEL: String = "Time"
+        val TIME_LABEL: String get() = trc("ShopsFeature", "Time")
 
         /** The alert's row title. */
-        const val CART_ITEMS_ROW_TITLE: String = "Bundle items the cart can sell"
+        val CART_ITEMS_ROW_TITLE: String get() = tr("Bundle items the cart can sell")
 
         /** The Traveling Cart's shop id: its open weekdays are the alert's days. */
         const val CART_ID: String = "traveling-cart"

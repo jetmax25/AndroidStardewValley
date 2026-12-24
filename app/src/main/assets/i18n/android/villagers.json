@@ -1,0 +1,38 @@
+{
+ "Dismiss bottom sheet": {
+  "es": "Cerrar el panel inferior",
+  "pt-BR": "Fechar o painel inferior",
+  "de": "Unteres Blatt schließen",
+  "fr": "Fermer le panneau du bas",
+  "zh-Hans": "关闭底部面板",
+  "ja": "下部シートを閉じる",
+  "state": "needs_review"
+ },
+ "Expand bottom sheet": {
+  "es": "Ampliar el panel inferior",
+  "pt-BR": "Expandir o painel inferior",
+  "de": "Unteres Blatt ausklappen",
+  "fr": "Développer le panneau du bas",
+  "zh-Hans": "展开底部面板",
+  "ja": "下部シートを展開する",
+  "state": "needs_review"
+ },
+ "Collapse bottom sheet": {
+  "es": "Contraer el panel inferior",
+  "pt-BR": "Recolher o painel inferior",
+  "de": "Unteres Blatt einklappen",
+  "fr": "Réduire le panneau du bas",
+  "zh-Hans": "收起底部面板",
+  "ja": "下部シートを折りたたむ",
+  "state": "needs_review"
+ },
+ "No villager named %@": {
+  "es": "No hay ningún aldeano llamado %@",
+  "pt-BR": "Não há nenhum morador chamado %@",
+  "de": "Kein Dorfbewohner namens %@",
+  "fr": "Aucun villageois nommé %@",
+  "zh-Hans": "没有名叫%@的村民",
+  "ja": "%@という村人はいません",
+  "state": "needs_review"
+ }
+}

@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
 import com.pickledgames.stardewvalleyguide.guidedata.sortedInGameOrder
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -22,19 +24,35 @@ import java.util.WeakHashMap
 enum class Reaction(
     val friendshipPoints: Int,
     /** iOS `displayLabel`. */
-    val displayLabel: String,
-    /** iOS `plankTitle`, legacy's `ReactionHeader`: one whole phrase per reaction, never the label plus "s". */
-    val plankTitle: String,
     /** Hearts drawn each side of the plank title: legacy's `ReactionStack`. */
     val heartCount: Int,
     /** The iOS imageset name of that heart (resolve it with `SpriteIndex.drawableName`). */
     val heartAsset: String,
 ) {
-    LOVE(80, "Love", "Loves +80", 3, FRIENDSHIP_ICON),
-    LIKE(45, "Like", "Likes +45", 2, FRIENDSHIP_ICON),
-    NEUTRAL(20, "Neutral", "Neutrals +20", 1, FRIENDSHIP_ICON),
-    DISLIKE(-20, "Dislike", "Dislikes -20", 1, HATE_ICON),
-    HATE(-40, "Hate", "Hates -40", 2, HATE_ICON);
+    LOVE(80, 3, FRIENDSHIP_ICON),
+    LIKE(45, 2, FRIENDSHIP_ICON),
+    NEUTRAL(20, 1, FRIENDSHIP_ICON),
+    DISLIKE(-20, 1, HATE_ICON),
+    HATE(-40, 2, HATE_ICON);
+
+    val displayLabel: String
+        get() = when (this) {
+            LOVE -> tr("Love")
+            LIKE -> tr("Like")
+            NEUTRAL -> tr("Neutral")
+            DISLIKE -> tr("Dislike")
+            HATE -> tr("Hate")
+        }
+
+    /** iOS `plankTitle`, legacy's `ReactionHeader`: one whole phrase per reaction, never the label plus "s". */
+    val plankTitle: String
+        get() = when (this) {
+            LOVE -> trc("GiftsFeature", "Loves %@", "+80")
+            LIKE -> tr("Likes %@", "+45")
+            NEUTRAL -> tr("Neutrals %@", "+20")
+            DISLIKE -> tr("Dislikes %@", "-20")
+            HATE -> tr("Hates %@", "-40")
+        }
 
     companion object {
         /**
@@ -112,7 +130,7 @@ data class GiftCategory(
 ) {
     companion object {
         /** The plank an item with no category goes under, last. */
-        const val OTHER_TITLE = "Other"
+        val OTHER_TITLE: String get() = tr("Other")
     }
 }
 
