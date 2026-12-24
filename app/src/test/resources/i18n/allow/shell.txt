@@ -1,13 +1,8 @@
 # literal<TAB>reason. A reason starting "id:" is an identity or asset literal: the source test accepts it, a sweep does not.
-Spring	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
-Summer	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
-Fall	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
-Winter	iOS leaves the season English in Today's date line (TodayViewModel.swift:218) and a birthday subtitle (GDSearch.swift:86)
 AM	iOS leaves the clock English (TodayViewModel.swift:182)
 PM	iOS leaves the clock English (TodayViewModel.swift:182)
-Quarry Mine	iOS leaves this area name English (MonsterText.swift:17)
-Mutant Bug Lair	iOS leaves this area name English (MonsterText.swift:18)
-Unnamed	id: the stored default farm name, matched in code
+Quarry Mine	iOS leaves this area name English (MonsterText.swift:16)
+Mutant Bug Lair	iOS leaves this area name English (MonsterText.swift:17)
 Today	id: tab key (route, icon and test tag)
 Villagers	id: tab key (route, icon and test tag)
 Checklists	id: tab key (route, icon and test tag)

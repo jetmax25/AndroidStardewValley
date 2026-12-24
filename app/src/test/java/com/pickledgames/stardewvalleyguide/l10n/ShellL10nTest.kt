@@ -95,15 +95,19 @@ class ShellL10nTest {
      * and the fixture's "Town Square" are its own. The rest is guide data that is also a catalog key ("Farming",
      * "Known from the start") and gold amounts, whose "g" iOS leaves as it is (`BuildingsText.swift:8`).
      */
-    private val sweep by lazy {
+    private val sweep by lazy { sweepWith() }
+
+    /** For the screens that draw a season in English, as iOS does: they name the sweep-only `shell-seasons`. */
+    private val seasonSweep by lazy { sweepWith("shell-seasons") }
+
+    private fun sweepWith(vararg sweepOnly: String) =
         L10nSweep(
-            compose, "shell", "component",
+            compose, "shell", "component", *sweepOnly,
             seeded = listOf(
                 "Sunny", "Robin", "Hazel Farm", "S", "R", "Water the crops", "Buy Parsnip Seeds", "zzqq", "Town Square",
                 "Farming", "Known from the start", "2,000g", "6,000g", "10,000g",
             ),
         )
-    }
 
     private val entities: List<SearchEntity> by lazy {
         runBlocking { SearchProviders.all(guide).flatMap { it.searchEntities() } }
@@ -153,7 +157,7 @@ class ShellL10nTest {
         val shown = sampled()
         assertEquals(SearchKind.entries.toSet(), shown.map { it.kind }.toSet())
         for (half in shown.chunked((shown.size + 1) / 2)) {
-            sweep.screen { Themed { SearchResults(results(half), onOpen = {}) } }
+            seasonSweep.screen { Themed { SearchResults(results(half), onOpen = {}) } }
         }
     }
 
@@ -203,14 +207,14 @@ class ShellL10nTest {
 
     @Test
     fun todayWithEverySection() {
-        sweep.screen {
+        seasonSweep.screen {
             val players = listOf(StardewSwitcherPlayer("", "Sunny"), StardewSwitcherPlayer("b", "Robin"))
             Today(
                 TodaySectionsFixtures.allKinds().copy(isForageExpanded = true),
                 coop = CoopChrome.Switcher(players, "", onSelect = {}),
             )
         }
-        sweep.screen { Today(TodaySectionsFixtures.allKinds(cartCount = 1), coop = CoopChrome.SharedBadge) }
+        seasonSweep.screen { Today(TodaySectionsFixtures.allKinds(cartCount = 1), coop = CoopChrome.SharedBadge) }
     }
 
     private fun birthdayState(): TodayUiState {
@@ -231,10 +235,10 @@ class ShellL10nTest {
 
     @Test
     fun todayBirthdaysAndPlaceholders() {
-        sweep.screen { Today(birthdayState()) }
-        sweep.screen { Today(TodayUiState()) }
-        sweep.screen { Today(birthdayState().copy(birthdayRows = emptyList())) }
-        sweep.screen {
+        seasonSweep.screen { Today(birthdayState()) }
+        seasonSweep.screen { Today(TodayUiState()) }
+        seasonSweep.screen { Today(birthdayState().copy(birthdayRows = emptyList())) }
+        seasonSweep.screen {
             Today(birthdayState().copy(snapshot = null, birthdayRows = emptyList(), dayFailed = true, inSeasonFailed = true))
         }
     }

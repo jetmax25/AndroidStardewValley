@@ -24,18 +24,17 @@ class SaveImportPreviewSource(
     private val itemName: (String) -> String?,
     private val farmhands: List<FarmhandImport> = emptyList(),
 ) {
-    private data class Drawn(val language: String, val pseudo: Boolean, val preview: SaveImportPreview)
+    private data class Drawn(val wording: Any, val preview: SaveImportPreview)
 
     @Volatile private var drawn: Drawn? = null
 
     /** The preview in the installed language. */
     val preview: SaveImportPreview
         get() {
-            val language = L10n.language
-            val pseudo = L10n.pseudo
-            drawn?.let { if (it.language == language && it.pseudo == pseudo) return it.preview }
+            val wording = L10n.wording
+            drawn?.let { if (it.wording == wording) return it.preview }
             val made = SaveImportPreview.make(snapshot, diff, farm, itemName, farmhands)
-            drawn = Drawn(language, pseudo, made)
+            drawn = Drawn(wording, made)
             return made
         }
 }

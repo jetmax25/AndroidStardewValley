@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -179,6 +180,40 @@ class L10nTest {
         tr("Anything")
 
         assertEquals(1, reads.get())
+    }
+
+    /** German is still being read when French is installed: French is what stays, also once German's read ends. */
+    @Test
+    fun theSecondOfTwoLanguageChangesDuringALoadWins() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var germanLoad: Thread? = null
+        fun source(word: String, hold: Boolean) = object : L10n.Source {
+            override fun read(path: String): String? {
+                if (hold) {
+                    germanLoad = Thread.currentThread()
+                    started.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                }
+                return if (path.startsWith("i18n/ios/")) """{"strings": {"Done": "$word"}}""" else null
+            }
+
+            override fun overlays(): List<String> = emptyList()
+        }
+        try {
+            L10n.install("de", source("Fertig", hold = true))
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            L10n.install("fr", source("Terminé", hold = false))
+            assertEquals("Terminé", tr("Done"))
+        } finally {
+            release.countDown()
+        }
+        val load = checkNotNull(germanLoad)
+        load.join(10_000)
+        assertFalse("German's load has ended", load.isAlive)
+
+        assertEquals("fr", L10n.language)
+        assertEquals("Terminé", tr("Done"))
     }
 
     @Test
