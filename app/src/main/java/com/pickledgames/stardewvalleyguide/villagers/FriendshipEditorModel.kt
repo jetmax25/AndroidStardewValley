@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.villagers
 
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -22,13 +23,13 @@ data class FriendshipEditorState(
     val stepperRange: IntRange get() = FriendshipEditorModel.NOT_SET..cap
 
     /** "Hearts with Abigail": the stepper's one screen-reader name. */
-    val heartsName: String get() = "Hearts with $villagerName"
+    val heartsName: String get() = tr("Hearts with %@", villagerName)
 
     /** "6 of 10", "not set". */
-    val heartsValue: String get() = hearts?.let { "$it of $cap" } ?: "not set"
+    val heartsValue: String get() = hearts?.let { tr("%@ of %@", it, cap) } ?: tr("not set")
 
     /** The card's words: "6 of 10 hearts", "Hearts not set". */
-    val heartsText: String get() = hearts?.let { "$it of $cap hearts" } ?: FriendshipText.HEARTS_NOT_SET
+    val heartsText: String get() = hearts?.let { tr("%@ of %@ hearts", it, cap) } ?: FriendshipText.HEARTS_NOT_SET
 }
 
 /**
@@ -91,7 +92,7 @@ class FriendshipEditorModel(
     companion object {
         /** The stepper's value for "not set". */
         const val NOT_SET = -1
-        const val DATING_TITLE = "Dating"
-        const val GIFTS_TITLE = "Gifts"
+        val DATING_TITLE: String get() = tr("Dating")
+        val GIFTS_TITLE: String get() = tr("Gifts")
     }
 }

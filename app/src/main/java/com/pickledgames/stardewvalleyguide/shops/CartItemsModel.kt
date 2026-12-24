@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.StoredFarm
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -89,7 +90,7 @@ class CartItemsModel(
     }
 
     companion object {
-        const val EMPTY_TEXT: String = "No open bundle item out of season is flagged for the Traveling Cart."
+        val EMPTY_TEXT: String get() = tr("No open bundle item out of season is flagged for the Traveling Cart.")
 
         /** The page over the store's current farm and [center]'s standard rooms. */
         fun of(

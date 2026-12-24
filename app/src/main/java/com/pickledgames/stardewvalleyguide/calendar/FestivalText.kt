@@ -3,6 +3,8 @@ package com.pickledgames.stardewvalleyguide.calendar
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import java.util.Locale
 
 // ASV-502: iOS `FestivalText.swift` at `034ccf35` (`Packages/CalendarFeature/Sources/CalendarFeature/`): the words the
@@ -54,13 +56,13 @@ object FestivalText {
     /** "Today", "Tomorrow", "in 5 days"; "Next year, in 98 days" once this year's has passed. */
     fun countdown(occurrence: FestivalOccurrence, todayYear: Int): String {
         val days = when (occurrence.daysUntil) {
-            0 -> "Today"
-            1 -> "Tomorrow"
-            else -> "in ${occurrence.daysUntil} days"
+            0 -> trc("CalendarFeature", "Today")
+            1 -> tr("Tomorrow")
+            else -> tr("in %@ days", occurrence.daysUntil)
         }
         if (occurrence.year <= todayYear) return days
         val lowered = days.take(1).lowercase(Locale.ROOT) + days.drop(1)
-        return "Next year, $lowered"
+        return tr("Next year, %@", lowered)
     }
 
     /** `"09:00"` → "9am", `"23:50"` → "11:50pm", `"00:00"` → "midnight", `"12:00"` → "noon". */
@@ -84,15 +86,15 @@ object FestivalText {
     fun hours(festival: FestivalRow): String {
         val range = "${clock(festival.startTime)}–${clock(festival.endTime)}"
         val endsNextDay = festival.endTime < festival.startTime && festival.endTime != "00:00"
-        return if (endsNextDay) "$range (next day)" else range
+        return if (endsNextDay) tr("%@ (next day)", range) else range
     }
 
     /** A bring entry's heading (iOS `purpose(_:)`). */
     fun purposeHeading(purpose: FestivalBringPurpose): String = when (purpose) {
-        FestivalBringPurpose.EGG_HUNT -> "For the egg hunt"
-        FestivalBringPurpose.LUAU_SOUP -> "For the potluck soup"
-        FestivalBringPurpose.GRANGE_DISPLAY -> "For the Grange display"
-        FestivalBringPurpose.OTHER -> "Before you go"
+        FestivalBringPurpose.EGG_HUNT -> tr("For the egg hunt")
+        FestivalBringPurpose.LUAU_SOUP -> tr("For the potluck soup")
+        FestivalBringPurpose.GRANGE_DISPLAY -> tr("For the Grange display")
+        FestivalBringPurpose.OTHER -> tr("Before you go")
     }
 
     /** "Calico Eggs" from "Calico Egg"; a name ending in "s" stays. */

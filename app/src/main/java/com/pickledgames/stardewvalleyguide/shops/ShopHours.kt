@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.calendar.seasonOrNull
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.guidedata.FestivalRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import java.util.Locale
 
 // ASV-510: "Open now?" as a pure function of the shop, its closures, the farm's day and an in-game time: iOS
@@ -99,10 +100,10 @@ data class ShopStatus(
     /** The badge: "Open", "Closed", "Opens at 9:00 AM", "Depends on the weather". */
     val badge: String
         get() = when (kind) {
-            is Kind.Open -> "Open"
-            is Kind.OpensAt -> "Opens at ${ShopTime.text(kind.time)}"
-            is Kind.Closed -> "Closed"
-            is Kind.Weather -> "Depends on the weather"
+            is Kind.Open -> tr("Open")
+            is Kind.OpensAt -> tr("Opens at %@", ShopTime.text(kind.time))
+            is Kind.Closed -> tr("Closed")
+            is Kind.Weather -> tr("Depends on the weather")
         }
 
     /**
@@ -113,13 +114,13 @@ data class ShopStatus(
     val text: String
         get() {
             val main = when (kind) {
-                is Kind.Open -> "Open until ${ShopTime.text(kind.closesAt)}"
+                is Kind.Open -> tr("Open until %@", ShopTime.text(kind.closesAt))
                 is Kind.OpensAt -> badge
                 is Kind.Weather -> "$badge: ${kind.note}"
                 is Kind.Closed -> when (val reason = kind.reason) {
-                    is Reason.DayOff -> "Closed on ${ShopsCalendar.name(reason.weekday)}s"
-                    is Reason.Festival -> "Closed for the ${reason.name}"
-                    is Reason.AfterHours -> "Closed at ${ShopTime.text(reason.closedAt)}"
+                    is Reason.DayOff -> tr("Closed on %@s", ShopsCalendar.name(reason.weekday))
+                    is Reason.Festival -> tr("Closed for the %@", reason.name)
+                    is Reason.AfterHours -> tr("Closed at %@", ShopTime.text(reason.closedAt))
                     is Reason.Dated -> noted(reason.note)
                     is Reason.OutOfSeason -> noted(reason.note)
                     is Reason.ClosedForGood -> noted(reason.note)
