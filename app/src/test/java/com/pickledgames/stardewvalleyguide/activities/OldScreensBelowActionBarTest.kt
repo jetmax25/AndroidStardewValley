@@ -14,6 +14,8 @@ import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.fragments.EditFarmDialogFragment
 import com.pickledgames.stardewvalleyguide.fragments.EditFarmsFragment
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -40,6 +42,8 @@ class OldScreensBelowActionBarTest {
 
     /** The real app, minus the Mobile Ads SDK start (the activity's banner stays unloaded either way). */
     class NoAdsStardewApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = NoAdSdk

@@ -37,6 +37,8 @@ import com.pickledgames.stardewvalleyguide.pro.PurchasesManagerTest
 import com.pickledgames.stardewvalleyguide.pro.ScriptedGateway
 import com.pickledgames.stardewvalleyguide.pro.owned
 import com.pickledgames.stardewvalleyguide.pro.purchase
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellBanner
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellServices
@@ -729,6 +731,8 @@ class AdHostTest {
     }
 
     class FakeAdsApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         val sdk = FakeAdSdk()
 
         override fun initializeAds() = Unit

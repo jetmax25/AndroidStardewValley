@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Build
 import android.view.View
+import androidx.annotation.VisibleForTesting
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
@@ -61,6 +62,30 @@ interface AdBanner {
 /** What has an [AdSdk]: `StardewApp`. */
 interface AdSdkProvider {
     fun adSdk(): AdSdk
+}
+
+/**
+ * Whether a consent or privacy form is up, so that nothing else is put over it (ASV-607: the review prompt). The ad
+ * code says so around each form; process-wide, main thread only.
+ */
+object ConsentForms {
+    private var up = 0
+
+    val isShowing: Boolean get() = up > 0
+
+    fun opened() {
+        up++
+    }
+
+    fun closed() {
+        if (up > 0) up--
+    }
+
+    /** For a test: a new process, with no form up (a test may leave one open). */
+    @VisibleForTesting
+    fun forget() {
+        up = 0
+    }
 }
 
 /** An [AdSdk] that does nothing: no consent form, no ad. */

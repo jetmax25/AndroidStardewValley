@@ -6,6 +6,8 @@ import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.animals.AnimalsDomains
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,6 +73,8 @@ class DailyDomainRegistrationsTest {
 
     /** The real app, with the ads SDK call stubbed and the registration call counted. */
     class RecordingStardewApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         var registrations = 0
             private set
 

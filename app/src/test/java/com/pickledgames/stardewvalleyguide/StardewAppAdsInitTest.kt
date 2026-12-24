@@ -6,6 +6,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.activities.MainActivity
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +57,8 @@ class StardewAppAdsInitTest {
 
     /** The real app, with the SDK call replaced by a counter. */
     class RecordingStardewApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         var adsInitializations = 0
             private set
 

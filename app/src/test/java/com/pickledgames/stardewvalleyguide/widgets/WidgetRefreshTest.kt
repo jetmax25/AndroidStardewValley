@@ -31,6 +31,8 @@ import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
 import com.pickledgames.stardewvalleyguide.ui.today.todayPreferences
@@ -469,6 +471,8 @@ class WidgetRefreshTest {
     }
 
     class NoAdsStardewApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = NoAdSdk

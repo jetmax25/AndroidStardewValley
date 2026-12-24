@@ -7,6 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
+import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
+import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -73,6 +75,8 @@ class AdsManagerProTest {
 
     /** The real app without starting the Mobile Ads SDK. */
     class NoAdsSdkApp : StardewApp() {
+        override fun reviewRequester(): ReviewRequester = NoReviewRequester
+
         override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = NoAdSdk

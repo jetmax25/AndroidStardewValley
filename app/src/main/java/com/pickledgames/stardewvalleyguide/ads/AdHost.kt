@@ -102,7 +102,12 @@ class AdStartup(private val scope: CoroutineScope = CoroutineScope(SupervisorJob
             sdk.updateConsentInfo(activity, debugEea)?.let { Log.w(TAG, "Consent info update failed", it) }
             activity.withResumed {}
             if (isPro()) return
-            sdk.showConsentFormIfRequired(activity)?.let { Log.w(TAG, "Consent form failed", it) }
+            ConsentForms.opened()
+            try {
+                sdk.showConsentFormIfRequired(activity)?.let { Log.w(TAG, "Consent form failed", it) }
+            } finally {
+                ConsentForms.closed()
+            }
             consentDone = true
         }
     }

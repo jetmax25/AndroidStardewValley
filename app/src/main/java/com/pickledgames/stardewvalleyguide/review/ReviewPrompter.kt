@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.pickledgames.stardewvalleyguide.BuildConfig
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.ConsentForms
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import kotlinx.coroutines.CoroutineScope
@@ -244,7 +245,7 @@ class ReviewPrompter(
                 PerfectionMilestones(preferences),
                 requester = { (application as? StardewApp)?.reviewRequester() },
                 ads = NoFullScreenAds,
-                isFormShowing = { false },
+                isFormShowing = { ConsentForms.isShowing },
                 ReviewSuppression(clock),
                 CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             ).also { cached = application to it }

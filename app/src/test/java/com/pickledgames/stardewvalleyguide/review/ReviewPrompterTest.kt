@@ -2,15 +2,30 @@ package com.pickledgames.stardewvalleyguide.review
 
 import android.app.Activity
 import android.app.Application
+import androidx.activity.ComponentActivity
+import androidx.test.core.app.ApplicationProvider
+import com.pickledgames.stardewvalleyguide.ads.AdStartup
+import com.pickledgames.stardewvalleyguide.ads.ConsentForms
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
+import com.pickledgames.stardewvalleyguide.ads.UmpPrivacyOptions
 import com.pickledgames.stardewvalleyguide.farm.FarmWrite
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -23,6 +38,9 @@ class ReviewPrompterTest {
     private val suppression = harness.suppression
     private val clock = harness.clock
     private val policy = harness.policy
+
+    @Before
+    fun noFormLeftUp() = ConsentForms.forget()
 
     private fun checkOn(milestone: Boolean = true) = harness.checkOn(milestone)
 
@@ -256,7 +274,7 @@ class ReviewPrompterTest {
     fun aRequesterThatThrowsIsIgnored() {
         val prompter = ReviewPrompter(
             policy, harness.milestones, { error("no Play") }, harness.ads, { false }, suppression,
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            CoroutineScope(Dispatchers.Unconfined),
         )
         prompter.session = 2
         prompter.resumed(this)
@@ -321,5 +339,52 @@ class ReviewPrompterTest {
         harness.play.answer()
         prompter.launch(Activity())
         assertEquals(0, harness.requests)
+    }
+
+    /** The signal the prompt reads while UMP's consent form is up. */
+    @Test
+    fun theConsentFormSaysItIsShowing() = runBlocking {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val sdk = FakeAdSdk().apply { formGate = CompletableDeferred() }
+        val startup = AdStartup(CoroutineScope(Dispatchers.Unconfined))
+        val pass = launch(Dispatchers.Unconfined) { startup.consent(activity, sdk, false) { false } }
+        assertTrue(ConsentForms.isShowing)
+        sdk.formGate!!.complete(Unit)
+        pass.join()
+        assertFalse(ConsentForms.isShowing)
+    }
+
+    @Test
+    fun aConsentPassCutShortStopsSayingSo() = runBlocking {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val sdk = FakeAdSdk().apply { formGate = CompletableDeferred() }
+        val startup = AdStartup(CoroutineScope(Dispatchers.Unconfined))
+        val pass = launch(Dispatchers.Unconfined) { startup.consent(activity, sdk, false) { false } }
+        pass.cancelAndJoin()
+        assertFalse(ConsentForms.isShowing)
+    }
+
+    @Test
+    fun thePrivacyFormSaysItIsShowing() {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val sdk = FakeAdSdk()
+        val options = UmpPrivacyOptions(sdk)
+        options.present(activity) {}
+        options.present(activity) {}
+        assertTrue(ConsentForms.isShowing)
+        sdk.privacyForms.single()(null)
+        assertFalse(ConsentForms.isShowing)
+
+        sdk.broken = true
+        options.present(activity) {}
+        assertFalse("a form that never came up", ConsentForms.isShowing)
+    }
+
+    @Test
+    fun theRealRequesterRefusesToRunUnderRobolectric() {
+        val refused = assertThrows(IllegalStateException::class.java) {
+            PlayReviewRequester(ApplicationProvider.getApplicationContext())
+        }
+        assertTrue(refused.message!!.contains("StardewApp.reviewRequester()"))
     }
 }
