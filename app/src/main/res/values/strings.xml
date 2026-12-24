@@ -106,5 +106,4 @@
     <string name="widget_locator_description">Where your closest friends are, at the time last set in Today. Pro.</string>
     <string name="widget_perfection_label">Perfection</string>
     <string name="widget_perfection_description">Your farm\'s Perfection percent. Pro.</string>
-    <string name="widget_needs_app">Open SV Guide to set up this widget.</string>
 </resources>
