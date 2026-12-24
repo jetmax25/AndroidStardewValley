@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.caveguide
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -35,12 +37,12 @@ data class ForgeRow(
     val accessibilityLabel: String
         get() = (
             listOf(name, effect, appliesToText) +
-                if (costs.isEmpty()) emptyList() else listOf("Cost: ${costs.joinToString(", ") { it.chipTitle }}")
+                if (costs.isEmpty()) emptyList() else listOf(tr("Cost: %@", costs.joinToString(", ") { it.chipTitle }))
             ).joinToString(", ")
 
     /** One "Open <item>" per cost chip, in drawn order. */
     val actions: List<CaveAreaAction>
-        get() = costs.map { CaveAreaAction("Open ${it.name}", CaveAreaAction.Target.Item(it.itemId)) }
+        get() = costs.map { CaveAreaAction(tr("Open %@", it.name), CaveAreaAction.Target.Item(it.itemId)) }
 }
 
 /** One snapshot of the Forge screen: iOS `ForgeViewModel`'s published values after `reload()`. */
@@ -113,7 +115,7 @@ class ForgeModel(
                 id = entry.id,
                 name = entry.enchantment.name,
                 effect = entry.enchantment.effect,
-                appliesToText = "For: ${entry.enchantment.appliesTo.joinToString(", ") { CaveAreasText.targetName(it) }}",
+                appliesToText = tr("For: %@", entry.enchantment.appliesTo.joinToString(", ") { CaveAreasText.targetName(it) }),
                 costs = entry.costLines.map { ForgeRow.Cost(it.itemId, it.name, it.quantity) },
             )
         }
@@ -180,18 +182,18 @@ class ForgeModel(
     companion object {
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID = "caveGuide.forge"
-        const val PLACEHOLDER = "Search enchantments"
-        const val SCREEN_NAME = "Forge"
+        val PLACEHOLDER: String get() = tr("Search enchantments")
+        val SCREEN_NAME: String get() = tr("Forge")
 
         /** The `extras` key of the pill. Persisted: never change it. */
         const val APPLIES_TO_EXTRA = "appliesTo"
 
         /** The section's stable key (never localized); [APPLIES_TO_SECTION_TITLE] is the words drawn. */
         const val APPLIES_TO_SECTION_KEY = "Applies to"
-        const val APPLIES_TO_SECTION_TITLE = "Applies to"
-        const val ALL_TITLE = "All"
+        val APPLIES_TO_SECTION_TITLE: String get() = tr("Applies to")
+        val ALL_TITLE: String get() = trc("CaveGuideFeature", "All")
 
         /** The in-game sort's title in the filter sheet: entries grouped by the item they go on. */
-        const val IN_GAME_SORT_TITLE = "By item"
+        val IN_GAME_SORT_TITLE: String get() = tr("By item")
     }
 }

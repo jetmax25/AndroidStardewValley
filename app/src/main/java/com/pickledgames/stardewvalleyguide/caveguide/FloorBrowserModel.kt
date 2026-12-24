@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.caveguide
 
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -172,9 +173,9 @@ class FloorBrowserModel(
         /** The saved list id. Persisted: never change it (iOS `listID`, R4). */
         const val LIST_ID: String = "caveGuide.floors"
 
-        const val PLACEHOLDER: String = "Search floors"
+        val PLACEHOLDER: String get() = tr("Search floors")
 
-        const val SCREEN_NAME: String = "Floor browser"
+        val SCREEN_NAME: String get() = tr("Floor browser")
 
         /** The floor number, the band, the theme, and every item and monster name on the floor (iOS `matches`). */
         internal fun matches(row: MinesFloorRow, query: StardewListSearch): Boolean {

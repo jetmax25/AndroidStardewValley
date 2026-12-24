@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.island
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -28,7 +29,7 @@ data class JournalScrapRow(
     val isFound: Boolean,
 ) : TrackerRow {
     /** "Journal Scrap 10". */
-    override val title: String get() = "Journal Scrap $number"
+    override val title: String get() = tr("Journal Scrap %@", number)
     override val isCompleted: Boolean get() = isFound
     override val inGameOrder: Int get() = number
 
@@ -90,10 +91,10 @@ class JournalScrapsModel(
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID: String = "island.journalScraps"
 
-        const val PLACEHOLDER: String = "Search scraps"
+        val PLACEHOLDER: String get() = tr("Search scraps")
 
         /** The bar title: the walnut tracker's header row names the same screen (one copy of the text, as iOS). */
-        const val SCREEN_NAME: String = WalnutTrackerModel.JOURNAL_SCRAPS_TITLE
+        val SCREEN_NAME: String get() = WalnutTrackerModel.JOURNAL_SCRAPS_TITLE
 
         /** The list as [foundIds] (the viewed player's), [options] and [searchText] leave it: iOS `reload()`. */
         internal fun state(

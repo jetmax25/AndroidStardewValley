@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -67,23 +68,23 @@ data class KillGoalRow(
         }
 
     /** "Reward: Slime Charmer Ring": the reward line. */
-    val rewardText: String get() = "Reward: $rewardTitle"
+    val rewardText: String get() = tr("Reward: %@", rewardTitle)
 
     /** "Monsters: Green Slime, Big Slime". */
-    val membersText: String get() = "Monsters: ${memberNames.joinToString(", ")}"
+    val membersText: String get() = tr("Monsters: %@", memberNames.joinToString(", "))
 
     /** The row's actions in drawn order, with their names: −10, −1, +1, +10, Set kills, then the reward chip. */
     val actions: List<Pair<String, KillGoalAction>>
         get() = buildList {
-            add("Subtract 10" to KillGoalAction.Add(-10))
-            add("Subtract 1" to KillGoalAction.Add(-1))
-            add("Add 1" to KillGoalAction.Add(1))
-            add("Add 10" to KillGoalAction.Add(10))
+            add(tr("Subtract 10") to KillGoalAction.Add(-10))
+            add(tr("Subtract 1") to KillGoalAction.Add(-1))
+            add(tr("Add 1") to KillGoalAction.Add(1))
+            add(tr("Add 10") to KillGoalAction.Add(10))
             add(KillGoalsModel.SET_KILLS_TITLE to KillGoalAction.SetKills)
-            if (reward is KillGoalReward.Item) add("Open ${reward.name}" to KillGoalAction.OpenReward(reward.itemId))
+            if (reward is KillGoalReward.Item) add(tr("Open %@", reward.name) to KillGoalAction.OpenReward(reward.itemId))
         }
 
-    val accessibilityLabel: String get() = "$name, $progressText kills, $rewardText, $membersText"
+    val accessibilityLabel: String get() = tr("%@, %@ kills, Reward: %@, %@", name, progressText, rewardTitle, membersText)
 }
 
 /** One snapshot of the kill goals list: iOS `EradicationViewModel` after `reload()`. */
@@ -168,20 +169,20 @@ class KillGoalsModel(
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID: String = "monsters.goals"
 
-        const val PLACEHOLDER: String = "Search monsters"
+        val PLACEHOLDER: String get() = tr("Search monsters")
 
         /** The bar title (iOS `screenName`). */
-        const val SCREEN_NAME: String = "Kill goals"
+        val SCREEN_NAME: String get() = tr("Kill goals")
 
-        const val SET_KILLS_TITLE: String = "Set kills"
-        const val READY_TEXT: String = "Reward ready at the Guild"
-        const val CLAIMED_TEXT: String = "Reward claimed"
+        val SET_KILLS_TITLE: String get() = tr("Set kills")
+        val READY_TEXT: String get() = tr("Reward ready at the Guild")
+        val CLAIMED_TEXT: String get() = tr("Reward claimed")
 
         /** "Reward claimed", "Reward ready at the Guild", or "N to go" (iOS `stateText`; the page's goal line too). */
         fun stateText(kills: Int, target: Int, isClaimed: Boolean): String = when {
             isClaimed -> CLAIMED_TEXT
             kills >= target -> READY_TEXT
-            else -> "${target - kills} to go"
+            else -> tr("%@ to go", target - kills)
         }
 
         /**

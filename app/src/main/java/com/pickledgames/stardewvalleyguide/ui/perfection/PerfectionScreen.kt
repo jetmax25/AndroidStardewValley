@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.guidedata.ItemGraph
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepSuggestion
 import com.pickledgames.stardewvalleyguide.perfection.NextBestStepTarget
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
@@ -120,25 +121,26 @@ object PerfectionDestinations {
         }
 }
 
-/** The screen's own words (iOS `PerfectionViewController.swift:216-239, 418-440`). English until S9 (D9). */
+/** The screen's own words (iOS `PerfectionViewController.swift:216-239, 418-440`), read through the catalog. */
 object PerfectionStrings {
-    val TITLE: String get() = ChecklistsHubRoute.Perfection.title
-    const val OVERALL_HEADER = "Overall (tracked categories)"
-    const val NEXT_STEP_HEADER = "Next best step"
-    const val CATEGORIES_HEADER = "Perfection Categories"
-    const val OTHER_HEADER = "Other Checklists (not part of Perfection)"
-    const val OVERALL_TITLE = "Perfection"
+    val TITLE: String get() = tr("Perfection")
+    val OVERALL_HEADER: String get() = tr("Overall (tracked categories)")
+    val NEXT_STEP_HEADER: String get() = tr("Next best step")
+    val CATEGORIES_HEADER: String get() = tr("Perfection Categories")
+    val OTHER_HEADER: String get() = tr("Other Checklists (not part of Perfection)")
+    val OVERALL_TITLE: String get() = tr("Perfection")
 
     /** The row drawn under the bar when the Perfection tables failed to load (Android only; ASV-448, BACKLOG 11.6.1). */
-    const val LOAD_FAILED = "Perfection could not be loaded."
-    const val CATEGORIES_FOOTER =
-        "Categories and weights from stardewvalleywiki.com/Perfection. As in the game, Stardrops, Monster Slayer Hero " +
-            "and the Gold Clock count toward the total only when complete. Fish excludes the five Qi's Extended Family " +
-            "legendaries, which don't count."
+    val LOAD_FAILED: String get() = tr("Perfection could not be loaded.")
+    val CATEGORIES_FOOTER: String get() =
+        tr("Categories and weights from stardewvalleywiki.com/Perfection. As in the game, Stardrops, Monster Slayer Hero and the Gold Clock count toward the total only when complete. Fish excludes the five Qi's Extended Family legendaries, which don't count.")
 
     fun overallFooter(tracked: Int, weight: Int): String =
-        "Averages the $tracked categories with a count, weighted as in the in-game Perfection Tracker. These categories " +
-            "are $weight% of the full Perfection score; categories marked Unavailable are left out."
+        tr(
+            "Averages the %@ categories with a count, weighted as in the in-game Perfection Tracker. These categories are %@%% of the full Perfection score; categories marked Unavailable are left out.",
+            tracked,
+            weight,
+        )
 
     /** The overall card's figure: "N%" or "Unavailable". */
     fun overall(summary: PerfectionSummary): String =
@@ -262,7 +264,7 @@ private fun PerfectionSections(
     Header(PerfectionStrings.OTHER_HEADER)
     summary.otherGoals.forEach { goal ->
         ProgressRow(
-            title = goal.title,
+            title = tr(goal.title),
             count = goal.count,
             value = goal.valueText,
             tag = PerfectionTags.goal(goal.title),

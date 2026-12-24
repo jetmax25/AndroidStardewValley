@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.FloorBrowserModel
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -62,13 +63,13 @@ object FloorBrowserTags {
     fun row(floor: Int): String = "caveGuide.floorBrowser.row.$floor"
 }
 
-/** The words the floor browser says beyond its model's (iOS string catalog keys). English only until S9 (D9). */
+/** The words the floor browser says beyond its model's (iOS string catalog keys). */
 object FloorBrowserStrings {
     /** A floor row's spoken value while it is open (iOS "Expanded"). */
-    const val EXPANDED: String = "Expanded"
+    val EXPANDED: String get() = tr("Expanded")
 
     /** A floor row's spoken value while it is closed (iOS "Collapsed"). */
-    const val COLLAPSED: String = "Collapsed"
+    val COLLAPSED: String get() = tr("Collapsed")
 }
 
 /**

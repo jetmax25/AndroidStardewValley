@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.skills
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,13 +65,13 @@ class SkillsRootModel(
     }
 
     companion object {
-        const val SKILLS_TITLE: String = "Skills"
-        const val MASTERY_ROW_TITLE: String = "Mastery"
+        val SKILLS_TITLE: String get() = tr("Skills")
+        val MASTERY_ROW_TITLE: String get() = tr("Mastery")
 
-        fun farmerLevelText(level: Int): String = "Farmer level $level"
+        fun farmerLevelText(level: Int): String = tr("Farmer level %@", level)
 
         /** "1 of 5 claimed". */
-        fun masterySubtitle(claimed: Int, total: Int): String = "$claimed of $total claimed"
+        fun masterySubtitle(claimed: Int, total: Int): String = tr("%@ of %@ claimed", claimed, total)
 
         /**
          * iOS `reload()`: each skill's chosen professions by (level, in-game order), whether or not their level is

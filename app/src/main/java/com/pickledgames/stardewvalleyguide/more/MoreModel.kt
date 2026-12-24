@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.FontStyle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import kotlinx.coroutines.flow.Flow
@@ -289,52 +291,53 @@ class MoreModel(
         const val LICENCE_URL: String = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
 
         /** About's footer (P1-3 data sourcing rule). iOS: `WikiAttribution.credit`. */
-        const val WIKI_CREDIT: String = "Game facts in this app come from the Stardew Valley Wiki " +
-            "(stardewvalleywiki.com), used under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 licence."
+        val WIKI_CREDIT: String get() =
+            tr("Game facts in this app come from the Stardew Valley Wiki (stardewvalleywiki.com), used under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 licence.")
 
         /**
          * Contact's footer. iOS says "iOS version"; here "Android version", which the email's body sends
          * (`FeedbackMessage.body`, "Android Version"; ticket Decisions).
          */
-        const val SUPPORT_FOOTER: String = "Emails go to ${FeedbackMessage.SUPPORT_ADDRESS}. Your app version, " +
-            "Android version, and device model are included to help us fix problems faster."
+        val SUPPORT_FOOTER: String get() = tr(
+            "Emails go to %@. Your app version, Android version, and device model are included to help us fix problems faster.",
+            FeedbackMessage.SUPPORT_ADDRESS,
+        )
     }
 }
 
 /**
- * The More screen's words. English only for now, as [FeedbackKind] keeps its words: the languages ticket (S9, D9)
- * moves them to string resources with the iOS translations.
+ * The More screen's words. Each one is read through the
+ * catalog (ASV-665).
  */
 object MoreStrings {
     /** The screen's bar title. */
-    const val TITLE: String = "More"
-    const val HEADER_CONTACT: String = "Contact the Developer"
-    const val HEADER_PRIVACY: String = "Privacy"
-    const val HEADER_PRO: String = "Pro"
-    const val HEADER_SOUND: String = "Sound"
-    const val HEADER_TEXT: String = "Text"
-    const val HEADER_ABOUT: String = "About"
-    const val FOOTER_PRIVACY: String = "Review or change how your data is used for ads."
-    const val FOOTER_PRO: String = "Reminders about your farm's next day."
-    const val FOOTER_SOUND: String = "Plays a sound when you check off or un-check an item."
-    const val FOOTER_TEXT: String = "Text size follows your device's setting."
-    const val SEND_FEEDBACK: String = "Send Feedback"
-    const val REPORT_INFO: String = "Report Missing/Incorrect Info"
-    const val PRO_SETTINGS: String = "Pro settings"
-    const val PRIVACY_OPTIONS: String = "Privacy Options"
+    val TITLE: String get() = tr("More")
+    val HEADER_CONTACT: String get() = tr("Contact the Developer")
+    val HEADER_PRIVACY: String get() = tr("Privacy")
+    val HEADER_PRO: String get() = tr("Pro")
+    val HEADER_SOUND: String get() = tr("Sound")
+    val HEADER_TEXT: String get() = tr("Text")
+    val HEADER_ABOUT: String get() = trc("MoreFeature", "About")
+    val FOOTER_PRIVACY: String get() = tr("Review or change how your data is used for ads.")
+    val FOOTER_PRO: String get() = tr("Reminders about your farm's next day.")
+    val FOOTER_SOUND: String get() = tr("Plays a sound when you check off or un-check an item.")
+    val FOOTER_TEXT: String get() = tr("Text size follows your device's setting.")
+    val SEND_FEEDBACK: String get() = tr("Send Feedback")
+    val REPORT_INFO: String get() = tr("Report Missing/Incorrect Info")
+    val PRO_SETTINGS: String get() = tr("Pro settings")
+    val PRIVACY_OPTIONS: String get() = tr("Privacy Options")
 
     /** The alert when the privacy form fails to open (`MoreViewController.swift:426-431`). */
-    const val PRIVACY_UNAVAILABLE_TITLE: String = "Privacy Options Unavailable"
-    const val PRIVACY_UNAVAILABLE_MESSAGE: String =
-        "We couldn't open your privacy options. Please check your connection and try again."
-    const val OK: String = "OK"
-    const val SOUND_EFFECTS: String = "Sound effects"
-    const val PIXEL_FONT: String = "Pixel font"
-    const val SYSTEM_FONT: String = "System font"
-    const val VERSION: String = "Version"
-    const val WIKI_ROW: String = "Game data: Stardew Valley Wiki"
+    val PRIVACY_UNAVAILABLE_TITLE: String get() = tr("Privacy Options Unavailable")
+    val PRIVACY_UNAVAILABLE_MESSAGE: String get() = tr("We couldn't open your privacy options. Please check your connection and try again.")
+    val OK: String get() = tr("OK")
+    val SOUND_EFFECTS: String get() = tr("Sound effects")
+    val PIXEL_FONT: String get() = tr("Pixel font")
+    val SYSTEM_FONT: String get() = tr("System font")
+    val VERSION: String get() = tr("Version")
+    val WIKI_ROW: String get() = tr("Game data: Stardew Valley Wiki")
     const val WIKI_HOST: String = "stardewvalleywiki.com"
-    const val LICENCE_ROW: String = "Licence: CC BY-NC-SA 3.0"
+    val LICENCE_ROW: String get() = tr("Licence: CC BY-NC-SA 3.0")
 
     /** What the More screen calls [style]. iOS: `FontStyle.title`. */
     fun fontTitle(style: FontStyle): String = when (style) {

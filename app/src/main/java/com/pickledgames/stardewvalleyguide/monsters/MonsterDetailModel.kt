@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.monsters
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,7 +25,7 @@ data class MonsterSpawnRow(
     val floor: Int? = null,
 ) {
     /** "Open floor 31": the row's named action when it opens a floor (iOS `actionName`); null: no tap, no mark. */
-    val actionName: String? get() = floor?.let { "Open floor $it" }
+    val actionName: String? get() = floor?.let { tr("Open floor %@", it) }
 }
 
 /** One "Drops" chip: "Ectoplasm 9.5%", with the condition note of a conditional drop. Opens its item. */
@@ -37,7 +38,7 @@ data class MonsterDropChip(
 ) {
     val id: String get() = itemId + (note ?: "")
 
-    val actionName: String get() = "Open $name"
+    val actionName: String get() = tr("Open %@", name)
 }
 
 /** What on the page follows the farm: iOS `MonsterDetailViewModel`'s published values after `reload()`. */
@@ -74,7 +75,7 @@ class MonsterDetailModel private constructor(
     val description: String get() = monster.description
 
     /** "HP 24 · Damage 5 · XP 3". */
-    val factsText: String = "HP ${monster.hp} · Damage ${monster.damage} · XP ${monster.xp}"
+    val factsText: String get() = tr("HP %@ · Damage %@ · XP %@", monster.hp, monster.damage, monster.xp)
 
     /** iOS `spawnRows`: a floor only for a Mines row, and only when the host passed [showCaveFloor]. */
     val spawnRows: List<MonsterSpawnRow> =
@@ -119,8 +120,8 @@ class MonsterDetailModel private constructor(
     }
 
     companion object {
-        const val SPAWNS_TITLE: String = "Where it spawns"
-        const val DROPS_TITLE: String = "Drops"
+        val SPAWNS_TITLE: String get() = tr("Where it spawns")
+        val DROPS_TITLE: String get() = tr("Drops")
 
         /** The page for [monsterId] over [source]; null when the table lacks it. */
         fun of(
@@ -136,7 +137,7 @@ class MonsterDetailModel private constructor(
             goal ?: return null
             val kills = snapshot.kills(goal.id)
             val stateText = KillGoalsModel.stateText(kills, goal.killTarget, snapshot.isClaimed(goal.id))
-            return "${goal.name}: $kills / ${goal.killTarget} kills · $stateText"
+            return tr("%@: %@ / %@ kills · %@", goal.name, kills, goal.killTarget, stateText)
         }
 
         fun state(monster: MonsterRow, goal: EradicationGoalRow?, snapshot: MonstersSnapshot): MonsterDetailState =

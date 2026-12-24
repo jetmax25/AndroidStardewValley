@@ -37,6 +37,8 @@ import com.pickledgames.stardewvalleyguide.caveguide.VolcanoFloorRow
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoModel
 import com.pickledgames.stardewvalleyguide.caveguide.VolcanoState
 import com.pickledgames.stardewvalleyguide.farm.currentFarmId
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -420,7 +422,7 @@ internal fun VolcanoFloorChips(
                     MinesItemIconButton(
                         name = item.name,
                         sprite = sprite(item.itemId, item.name),
-                        onClick = { perform(CaveAreaAction("Open ${item.name}", CaveAreaAction.Target.Item(item.itemId))) },
+                        onClick = { perform(CaveAreaAction(tr("Open %@", item.name), CaveAreaAction.Target.Item(item.itemId))) },
                         modifier = Modifier.testTag(VolcanoTags.icon(row.floor, item.itemId)),
                     )
                 }
@@ -435,7 +437,7 @@ internal fun VolcanoFloorChips(
                     row.monsters.forEach { monster ->
                         MinesMonsterNameButton(
                             name = monster.name,
-                            onClick = { perform(CaveAreaAction("Show ${monster.name}", CaveAreaAction.Target.Monster(monster.id))) },
+                            onClick = { perform(CaveAreaAction(trc("CaveGuideFeature", "Show %@", monster.name), CaveAreaAction.Target.Monster(monster.id))) },
                             modifier = Modifier.testTag(VolcanoTags.monster(row.floor, monster.id)),
                         )
                     }

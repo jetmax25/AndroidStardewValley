@@ -1,0 +1,20 @@
+{
+ "Deepest floor reached": {
+  "es": "Piso más profundo alcanzado",
+  "pt-BR": "Andar mais fundo",
+  "de": "Tiefste erreichte Ebene",
+  "fr": "Étage le plus profond atteint",
+  "zh-Hans": "已到达的最深楼层",
+  "ja": "到達した最深階",
+  "state": "needs_review"
+ },
+ "Ginger Island could not be loaded.": {
+  "es": "No se ha podido cargar la Isla Jengibre.",
+  "pt-BR": "Não foi possível carregar a Ilha Gengibre.",
+  "de": "Die Ingwerinsel konnte nicht geladen werden.",
+  "fr": "Impossible de charger l’Île Gingembre.",
+  "zh-Hans": "无法载入姜岛。",
+  "ja": "ジンジャーアイランドを読み込めませんでした。",
+  "state": "needs_review"
+ }
+}

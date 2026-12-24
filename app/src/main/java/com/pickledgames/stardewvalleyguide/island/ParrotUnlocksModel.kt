@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.island
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -45,7 +47,7 @@ data class ParrotUnlockRow(
             if (isBought) return ParrotUnlocksModel.BOUGHT_TEXT
             if (isAffordable) return ParrotUnlocksModel.AFFORDABLE_TEXT
             val short = cost - available
-            return if (short == 1) "Needs 1 more walnut" else "Needs $short more walnuts"
+            return if (short == 1) tr("Needs 1 more walnut") else tr("Needs %@ more walnuts", short)
         }
 
     /** "Island North · 10 walnuts · Affordable now". */
@@ -114,14 +116,14 @@ class ParrotUnlocksModel(
         /** The saved list id. Persisted: never change it (iOS R4). */
         const val LIST_ID: String = "island.parrotUnlocks"
 
-        const val PLACEHOLDER: String = "Search unlocks"
+        val PLACEHOLDER: String get() = tr("Search unlocks")
 
         /** The bar title: the walnut tracker's header row names the same screen (one copy of the text, as iOS). */
-        const val SCREEN_NAME: String = WalnutTrackerModel.PARROT_UNLOCKS_TITLE
-        const val AFFORDABLE_TEXT: String = "Affordable now"
-        const val BOUGHT_TEXT: String = "Bought"
-        const val NEXT_TITLE: String = "Next"
-        const val REST_TITLE: String = "Unlocks"
+        val SCREEN_NAME: String get() = WalnutTrackerModel.PARROT_UNLOCKS_TITLE
+        val AFFORDABLE_TEXT: String get() = tr("Affordable now")
+        val BOUGHT_TEXT: String get() = trc("IslandFeature", "Bought")
+        val NEXT_TITLE: String get() = trc("IslandFeature", "Next")
+        val REST_TITLE: String get() = tr("Unlocks")
 
         /** The list as [snapshot], [options] and [searchText] leave it: iOS `reload()`. */
         internal fun state(
