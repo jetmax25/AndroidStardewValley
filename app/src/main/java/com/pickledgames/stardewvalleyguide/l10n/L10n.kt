@@ -30,11 +30,12 @@ fun trc(table: String, key: String, vararg args: Any?): String = L10n.text(table
  * A counted string: [other] is the catalog key (iOS's, such as `%lld animals`); [one] is the English for a count of
  * one. With no [args] the count is the one argument.
  */
-fun trn(count: Number, one: String, other: String, vararg args: Any?): String {
-    val english = if (count.toLong() == 1L) one else other
-    val formatArgs: Array<out Any?> = if (args.isEmpty()) arrayOf<Any?>(count) else args
-    return L10n.text(null, other, formatArgs, count.toLong(), english)
-}
+fun trn(count: Number, one: String, other: String, vararg args: Any?): String =
+    L10n.counted(null, count, one, other, args)
+
+/** [trn] for a key whose translation differs between iOS packages, such as `%@: %lld hearts`: [table] is the package. */
+fun trnc(table: String, count: Number, one: String, other: String, vararg args: Any?): String =
+    L10n.counted(table, count, one, other, args)
 
 /** [key] itself: marks a key translated later with `tr(variable)`, such as an enum's title. */
 @Suppress("FunctionName")
@@ -58,7 +59,7 @@ object L10n {
     }
 
     /** One installed language. The catalog is read once, on first use or by [install]'s background thread. */
-    private class Installed(val language: String, source: Source?) {
+    private class Installed(val language: String, source: Source?, val fromApp: Boolean = false) {
         val catalog: Lazy<Catalog?> = lazy {
             if (source == null || language == ENGLISH) null else Catalog.load(source, language)
         }
@@ -72,7 +73,10 @@ object L10n {
     /** The installed language: `en` or one of [LANGUAGES]. */
     val language: String get() = installed.language
 
-    /** Tests only: wraps every result in `⟦…⟧`, so a sweep can tell translated text from a plain literal. */
+    /**
+     * Tests only: wraps the translation's own text in `⟦…⟧`, never an argument, so a sweep can tell translated text
+     * from a plain literal, and sees an argument that was not translated.
+     */
     @Volatile
     @VisibleForTesting
     var pseudo: Boolean = false
@@ -86,21 +90,30 @@ object L10n {
     /**
      * Installs the language of [locale] (default: the configuration's first). Cheap on the caller's thread: it only
      * records the language and starts a background thread that reads the catalog; a lookup made before that thread
-     * finishes waits for it. English reads nothing.
+     * finishes waits for it. English reads nothing. A language already installed, or still loading, is left alone.
      */
     fun install(context: Context, locale: Locale = context.resources.configuration.locales[0]) {
-        val language = languageOf(locale)
-        if (language == installed.language && installed.language != ENGLISH && installed.catalog.isInitialized()) return
         val assets = (context.applicationContext ?: context).assets
-        val next = Installed(language, object : Source {
-            override fun read(path: String): String? = try {
-                assets.open(path).bufferedReader().use { it.readText() }
-            } catch (_: IOException) {
-                null
-            }
+        install(
+            languageOf(locale),
+            object : Source {
+                override fun read(path: String): String? = try {
+                    assets.open(path).bufferedReader().use { it.readText() }
+                } catch (_: IOException) {
+                    null
+                }
 
-            override fun overlays(): List<String> = assets.list("$DIRECTORY/android").orEmpty().sorted()
-        })
+                override fun overlays(): List<String> = assets.list("$DIRECTORY/android").orEmpty().sorted()
+            },
+        )
+    }
+
+    /** What [install] does with the app's files as [source]. */
+    @VisibleForTesting
+    @Synchronized
+    internal fun install(language: String, source: Source) {
+        if (installed.fromApp && installed.language == language) return
+        val next = Installed(language, source, fromApp = true)
         installed = next
         if (language != ENGLISH) thread(name = "l10n-load", isDaemon = true) { next.catalog.value }
     }
@@ -140,13 +153,18 @@ object L10n {
         else -> count == 1L
     }
 
+    internal fun counted(table: String?, count: Number, one: String, other: String, args: Array<out Any?>): String {
+        val english = if (count.toLong() == 1L) one else other
+        val formatArgs: Array<out Any?> = if (args.isEmpty()) arrayOf<Any?>(count) else args
+        return text(table, other, formatArgs, count.toLong(), english)
+    }
+
     internal fun text(table: String?, key: String, args: Array<out Any?>, count: Long?, english: String): String {
         val state = installed
         val catalog = state.catalog.value
         val value = catalog?.find(table, key)
         if (catalog != null && value == null) missed.add(key)
-        val result = if (value == null) format(english, args) else render(state.language, value, args, count)
-        return if (pseudo) "⟦$result⟧" else result
+        return if (value == null) format(english, args) else render(state.language, value, args, count)
     }
 
     private fun render(language: String, value: Value, args: Array<out Any?>, count: Long?): String = when (value) {
@@ -177,25 +195,54 @@ object L10n {
         subArgument: Int? = null,
         substitution: (String) -> Substitution? = { null },
     ): String {
-        if ('%' !in template) return template
+        val marked = pseudo
+        if ('%' !in template && !marked) return template
+        val result = StringBuilder()
+        val own = StringBuilder()
+
+        fun flush() {
+            if (own.isEmpty()) return
+            if (marked) result.append('⟦').append(own).append('⟧') else result.append(own)
+            own.clear()
+        }
+
+        fun argument(value: String) {
+            flush()
+            result.append(value)
+        }
+
         var next = 0
-        return SPECIFIER.replace(template) { match ->
+        var end = 0
+        for (match in SPECIFIER.findAll(template)) {
+            own.append(template, end, match.range.first)
+            end = match.range.last + 1
             val spec = match.value
-            if (spec == "%%") return@replace "%"
+            if (spec == "%%") {
+                own.append('%')
+                continue
+            }
             val name = match.groupValues[2]
             if (name.isNotEmpty()) {
-                val sub = substitution(name) ?: return@replace spec
-                next = maxOf(next, sub.arg)
-                return@replace format(sub.template, args, subArgument = sub.arg)
+                val sub = substitution(name)
+                if (sub == null) {
+                    own.append(spec)
+                } else {
+                    next = maxOf(next, sub.arg)
+                    argument(format(sub.template, args, subArgument = sub.arg))
+                }
+                continue
             }
             val position = match.groupValues[1].toIntOrNull()
             val index = when {
-                match.groupValues[3] == "arg" -> (subArgument ?: return@replace spec) - 1
+                match.groupValues[3] == "arg" -> subArgument?.minus(1)
                 position != null -> position - 1
                 else -> next++
             }
-            if (index in args.indices) args[index].toString() else spec
+            if (index != null && index in args.indices) argument(args[index].toString()) else own.append(spec)
         }
+        own.append(template, end, template.length)
+        flush()
+        return result.toString()
     }
 
     private class Forms(val one: String?, val other: String) {

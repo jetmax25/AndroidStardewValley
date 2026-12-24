@@ -43,7 +43,7 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
     /** The device or per-app language changed while the process lives. */
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        L10n.install(this, newConfig.locales[0])
+        L10n.install(this)
     }
 
     /**

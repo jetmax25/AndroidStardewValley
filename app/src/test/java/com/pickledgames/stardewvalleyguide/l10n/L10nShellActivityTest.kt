@@ -15,6 +15,13 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextInput
+import com.pickledgames.stardewvalleyguide.ui.notes.NotesRoutes
+import com.pickledgames.stardewvalleyguide.ui.notes.NotesTags
+import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
@@ -94,6 +101,9 @@ class L10nShellActivityTest {
             .fetchSemanticsNodes().isNotEmpty()
     }
 
+    private fun waitFor(matcher: SemanticsMatcher) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+
     private fun probe(scenario: ActivityScenario<ShellActivity>): Probe {
         lateinit var probe: Probe
         scenario.onActivity { probe = ViewModelProvider(it)[Probe::class.java] }
@@ -120,6 +130,49 @@ class L10nShellActivityTest {
         }
     }
 
+    /** Clearing the models must not take the screens' saved state with them: what was typed stays. */
+    @Test
+    fun aNoteBeingTyped_survivesTheChange() {
+        ActivityScenario.launch(ShellActivity::class.java).use { scenario ->
+            shows(ENGLISH_FARM)
+            scenario.onActivity { it.navigator!!.push(NotesRoutes.note(ShellTab.Farm)) }
+            val field = hasTestTag(NotesTags.TEXT_FIELD)
+            waitFor(field)
+            compose.onNode(field).performTextInput(TYPED)
+            // The screen saves what was typed from an effect, a frame later.
+            compose.waitForIdle()
+            waitFor(field and hasText(TYPED))
+
+            RuntimeEnvironment.setQualifiers("+de")
+            scenario.recreate()
+            shows("Unbenannte Farm")
+
+            waitFor(field and hasText(TYPED))
+        }
+    }
+
+    /**
+     * A visible activity (split screen, `cmd locale`) hears the change after the application has installed the new
+     * language, and only then saves its state. Robolectric re-creates it from inside `setQualifiers`, so the
+     * application's install is made just before.
+     */
+    @Test
+    fun theApplicationInstallingFirst_stillGivesNewModels() {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        ActivityScenario.launch(ShellActivity::class.java).use { scenario ->
+            shows(ENGLISH_FARM)
+            val english = probe(scenario)
+
+            L10n.install(context, Locale.GERMANY) // StardewApp.onConfigurationChanged, before the activity saves
+            RuntimeEnvironment.setQualifiers("+de")
+            scenario.recreate()
+
+            shows("Unbenannte Farm")
+            assertTrue(english.cleared)
+            assertNotSame(english, probe(scenario))
+        }
+    }
+
     /** Widgets, reminders and receivers draw text with no activity: the application installs, and follows a change. */
     @Test
     @Config(application = StardewAppAdsInitTest.RecordingStardewApp::class, sdk = [35], qualifiers = "de")
@@ -128,7 +181,9 @@ class L10nShellActivityTest {
         assertEquals("de", L10n.language)
         assertEquals("Fertig", trc("CoreUI", "Done"))
 
-        app.onConfigurationChanged(Configuration(app.resources.configuration).apply { setLocale(Locale.FRANCE) })
+        // The application reads its resources, as onCreate does, not the configuration it is handed.
+        RuntimeEnvironment.setQualifiers("+fr")
+        app.onConfigurationChanged(Configuration(app.resources.configuration).apply { setLocale(Locale.ITALY) })
 
         assertEquals("fr", L10n.language)
         L10n.use("en", null)
@@ -145,6 +200,7 @@ class L10nShellActivityTest {
 
     private companion object {
         const val ENGLISH_FARM = "Unnamed Farm"
+        const val TYPED = "Buy parsnip seeds"
         const val TIMEOUT = 10_000L
     }
 }

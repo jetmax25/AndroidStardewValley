@@ -25,7 +25,8 @@ import java.io.File
  * Draws a screen and proves everything it shows and says is translated (ASV-660):
  *
  * 1. drawn in English;
- * 2. drawn again with [L10n.pseudo] on: after the `⟦…⟧` spans, the groups' allowed literals, guide-data strings and
+ * 2. drawn again with [L10n.pseudo] on: after the `⟦…⟧` spans (the translations' own text, never their arguments), the groups' allowed literals, guide-data
+ *    strings that are not catalog keys and
  *    [seeded] names are removed, no letter may be left in any node's text or spoken words;
  * 3. drawn again in German: [L10n.misses] may hold only allowed keys.
  *
@@ -101,7 +102,7 @@ class L10nSweep(
     fun assertAllTranslated() {
         val texts = texts()
         assertTrue("nothing with text on screen: the sweep would pass vacuously", texts.isNotEmpty())
-        val left = texts.filter { residue(it).any(Char::isLetter) }
+        val left = texts.filter { it !in LIBRARY_WORDS && residue(it).any(Char::isLetter) }
         assertEquals("not translated (left over: ${left.map(::residue)})", emptyList<String>(), left)
     }
 
@@ -163,13 +164,35 @@ class L10nSweep(
     private companion object {
         val SPAN = Regex("⟦[^⟦⟧]*⟧")
 
-        /** The guide data's names and texts, which are never translated (D9). Ids (one lower-case word) are left out. */
+        /** What Material 3 says of its own dialogs and sheets: a whole string, in the library's own translations. */
+        val LIBRARY_WORDS = setOf(
+            "Dialog", "Bottom Sheet", "Close sheet", "Dismiss bottom sheet", "Drag handle", "tooltip", "show tooltip",
+        )
+
+        /** Guide-data fields that no screen draws: ids, file and sprite names, search words. */
+        val METADATA = setOf(
+            "id", "table", "tables", "spriteKey", "sourceId", "gameKey", "targetId", "requesterId", "giverId",
+            "villagerId", "villagerIds", "ownerVillagerId", "attribution", "aliases", "term", "respecSourcePage",
+        )
+
+        /** Every catalog key. A screen that draws one of these untranslated is not excused by the guide data. */
+        val catalogKeys: Set<String> by lazy {
+            val ios = Catalogs.parse(File("src/main/assets/i18n/ios/de.json").readText())
+            Catalogs.map(ios["strings"]).keys +
+                Catalogs.map(ios["tables"]).values.flatMap { Catalogs.map(it).keys } +
+                Catalogs.overlays().values.flatMap { it.keys }
+        }
+
+        /**
+         * The guide data's names and texts, which are never translated (D9). Metadata fields, ids (one lower-case
+         * word) and strings that are also catalog keys are left out: a real exception goes in an allow file.
+         */
         val guideStrings: List<String> by lazy {
             val json = Moshi.Builder().build().adapter(Any::class.java)
             val out = LinkedHashSet<String>()
             fun walk(node: Any?) {
                 when (node) {
-                    is Map<*, *> -> node.values.forEach(::walk)
+                    is Map<*, *> -> node.forEach { (field, value) -> if (field !in METADATA) walk(value) }
                     is List<*> -> node.forEach(::walk)
                     is String -> if (node.length >= 2 && (' ' in node || node.first().isUpperCase())) out += node
                 }
@@ -177,7 +200,7 @@ class L10nSweep(
             File("src/main/assets/guidedata").walk()
                 .filter { it.extension == "json" && it.name != "MANIFEST.json" }
                 .forEach { walk(json.fromJson(it.readText())) }
-            out.toList()
+            out.filter { it !in catalogKeys }
         }
     }
 }

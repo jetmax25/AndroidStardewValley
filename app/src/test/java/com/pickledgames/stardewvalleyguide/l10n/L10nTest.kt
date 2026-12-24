@@ -1,10 +1,14 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** The lookup's rules (ASV-660), over a catalog held in memory. */
 class L10nTest {
@@ -122,10 +126,59 @@ class L10nTest {
     fun pseudoWrapsEveryResultOnce() {
         L10n.pseudo = true
         assertEquals("⟦Fertig⟧", trc("CoreUI", "Done"))
-        assertEquals("⟦2 Tiere⟧", trn(2, "%lld animal", "%lld animals"))
+        // The translation's own text is marked, never an argument.
+        assertEquals("2⟦ Tiere⟧", trn(2, "%lld animal", "%lld animals"))
+        assertEquals("b⟦ / ⟧a", tr("%@ of %@", "a", "b"))
         L10n.use("en", null)
         assertEquals("⟦Done⟧", tr("Done"))
         assertEquals("Done", L("Done"))
+    }
+
+    @Test
+    fun trncReadsACountedStringFromItsTable() {
+        val hearts = { words: String ->
+            """{"value": "%1${'$'}@: %#@hearts@", "subs": {"hearts": {"arg": 2, "plural": {"one": "%arg $words", "other": "%arg ${words}s"}}}}"""
+        }
+        val file = """{"strings": {"%@: %lld hearts": ${hearts("Herz")}},
+            "tables": {"SaveImportFeature": {"%@: %lld hearts": ${hearts("Punkt")}}}}"""
+        L10n.use("de", L10nMemorySource(mapOf("de" to file)))
+
+        fun spoken(table: String, n: Int) = trnc(table, n, "%@: %lld heart", "%@: %lld hearts", "Sam", n)
+        assertEquals("Sam: 1 Punkt", spoken("SaveImportFeature", 1))
+        assertEquals("Sam: 2 Punkts", spoken("SaveImportFeature", 2))
+        assertEquals("Sam: 2 Herzs", spoken("EventsFeature", 2))
+
+        L10n.use("en", null)
+        assertEquals("Sam: 1 heart", spoken("SaveImportFeature", 1))
+        assertEquals("Sam: 2 hearts", spoken("SaveImportFeature", 2))
+    }
+
+    /** A cold start installs from `Application.onCreate` and again from the first activity: one read. */
+    @Test
+    fun aLanguageStillLoadingIsNotReadAgain() {
+        val reads = AtomicInteger()
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val source = object : L10n.Source {
+            override fun read(path: String): String? {
+                reads.incrementAndGet()
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                return null
+            }
+
+            override fun overlays(): List<String> = emptyList()
+        }
+        try {
+            L10n.install("fr", source)
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            L10n.install("fr", source)
+        } finally {
+            release.countDown()
+        }
+        tr("Anything")
+
+        assertEquals(1, reads.get())
     }
 
     @Test

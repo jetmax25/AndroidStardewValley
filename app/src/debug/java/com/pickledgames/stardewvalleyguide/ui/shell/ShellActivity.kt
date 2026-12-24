@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Parcel
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -83,12 +84,19 @@ class ShellActivity : ComponentActivity() {
     /** A widget or notification tap not yet opened (ASV-625): set by the intent, cleared once the shell has opened it. */
     private var pendingLink by mutableStateOf<WidgetDeepLink.Host?>(null)
 
+    /** The language this activity drew in (ASV-660): [L10n.language] may have moved on by the time it saves. */
+    private var drawnLanguage: String? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
         // ASV-660: before anything draws text. A screen model kept over a language change holds old-language text.
         L10n.install(this)
+        drawnLanguage = L10n.language
         val drawnIn = savedInstanceState?.getString(LANGUAGE_STATE)
-        if (drawnIn != null && drawnIn != L10n.language) viewModelStore.clear()
+        val languageChanged = drawnIn != null && drawnIn != drawnLanguage
+        // Clearing the models makes Navigation remove its saveable state from the maps in the bundle the old screens
+        // saved into. The new screens restore from a copy of their own, or what was typed in a form is lost.
+        super.onCreate(if (languageChanged) savedInstanceState?.parcelCopy() else savedInstanceState)
+        if (languageChanged) viewModelStore.clear()
         // A re-created activity (rotation, process death) has already opened its intent's link.
         if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
@@ -160,7 +168,19 @@ class ShellActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(LANGUAGE_STATE, L10n.language)
+        outState.putString(LANGUAGE_STATE, drawnLanguage)
+    }
+
+    /** This bundle written out and read back, so that nothing in it is shared with the original. */
+    private fun Bundle.parcelCopy(): Bundle? {
+        val parcel = Parcel.obtain()
+        return try {
+            parcel.writeBundle(this)
+            parcel.setDataPosition(0)
+            parcel.readBundle(ShellActivity::class.java.classLoader)
+        } finally {
+            parcel.recycle()
+        }
     }
 
     override fun onStop() {

@@ -120,7 +120,7 @@ internal object SourceScan {
 
     private val OPEN = setOf("(", "[", "{")
     private val CLOSE = setOf(")", "]", "}")
-    private val TRANSLATIONS = setOf("tr", "trc", "trn")
+    private val TRANSLATIONS = setOf("tr", "trc", "trn", "trnc")
     private val EXEMPT_CALLS = setOf("require", "check", "error", "requireNotNull", "checkNotNull", "testTag")
 
     /** A call's opening bracket to the closing one, and its arguments' token ranges. */
@@ -172,14 +172,16 @@ internal object SourceScan {
             val isTranslation = (name in TRANSLATIONS || name == "L") && (dotted != "." || receiver == "l10n")
             if (!isTranslation) continue
             val arguments = call(tokens, i + 1).arguments
-            val wanted = when (name) {
-                "trc" -> 1
-                "trn" -> 2
-                else -> 0
+            val (tableArgument, keyArguments) = when (name) {
+                "trc" -> 0 to listOf(1)
+                "trn" -> null to listOf(1, 2)
+                "trnc" -> 0 to listOf(2, 3)
+                else -> null to listOf(0)
             }
-            val table = if (name == "trc") arguments.getOrNull(0)?.let { literalsOf(tokens, it).singleOrNull() } else null
-            val keyArguments = if (name == "trn") listOf(1, 2) else if (name == "trc") listOf(0, 1) else listOf(0)
-            for (index in keyArguments) {
+            // The catalog key is the last of them: `trn`'s and `trnc`'s `other`.
+            val wanted = keyArguments.last()
+            val table = tableArgument?.let { arguments.getOrNull(it) }?.let { literalsOf(tokens, it).singleOrNull() }
+            for (index in keyArguments + listOfNotNull(tableArgument)) {
                 val range = arguments.getOrNull(index) ?: continue
                 for (j in range) if (tokens[j].isString) exempt[j] = true
             }
@@ -189,19 +191,25 @@ internal object SourceScan {
         }
 
         // A test tag or a route named by its declaration: `const val TEST_TAG = "…"`, `fun rowTag(id) = "…"`.
+        // Only that declaration's own string (and what is concatenated to it) is excused.
         for (i in tokens.indices) {
             if (tokens[i].isString || tokens[i].text !in setOf("val", "var", "fun")) continue
             var j = i + 1
             var name = ""
-            while (j < tokens.size && tokens[j].text !in setOf("=", "(", ":", "{", "by")) name = tokens[j++].text
+            while (j < tokens.size && tokens[j].text !in setOf("=", "(", ":", "{", "}", "by")) name = tokens[j++].text
             if (!Regex("TAG|ROUTE|Tag|Route|tag$|route$").containsMatchIn(name)) continue
-            var depth = 0
-            while (j < tokens.size) {
-                val t = tokens[j]
-                if (depth == 0 && t.startsLine && t.text in DECLARATION_STARTS) break
-                if (!t.isString && t.text in OPEN) depth++
-                if (!t.isString && t.text in CLOSE && --depth < 0) break
-                exempt[j] = true
+            // Over a function's parameters and the declared type, to the `=`.
+            if (tokens.getOrNull(j)?.text == "(") j = call(tokens, j).close + 1
+            if (tokens.getOrNull(j)?.text == ":") {
+                while (j < tokens.size && tokens[j].text !in setOf("=", "{", "}") && !tokens[j].startsLine) j++
+            }
+            if (tokens.getOrNull(j)?.text != "=") continue
+            j++
+            while (j < tokens.size && tokens[j].isString) {
+                exempt[j++] = true
+                // The string's `${…}` code follows it, each in its own brackets.
+                while (tokens.getOrNull(j)?.text == "(") j = call(tokens, j).close + 1
+                if (tokens.getOrNull(j)?.text != "+") break
                 j++
             }
         }
@@ -319,7 +327,7 @@ internal object SourceScan {
             val problems = mutableListOf<String>()
             val override = overlay[key.key]
             if (override != null) return Catalogs.overlayProblems(key.key, override)
-            if (key.key in conflicting && key.function != "trc" && key.function != "L") {
+            if (key.key in conflicting && key.function !in setOf("trc", "trnc", "L")) {
                 problems += "\"${key.key}\" differs between iOS tables: call trc with the table"
             }
             for (language in L10n.LANGUAGES) {
@@ -452,6 +460,28 @@ class L10nSourceTest {
         """
         assertEquals(emptyList<String>(), unwrapped(excused))
         assertEquals(emptyList<String>(), unwrapped("""val x = "Allowed Name"""", "Allowed Name"))
+    }
+
+    @Test
+    fun aCountedStringNamesItsTableThroughTrnc() {
+        assertEquals(emptyList<String>(), problems("""fun f() = trnc("CoreUI", 2, "One", "Done")"""))
+        assertEquals(1, problems("""fun f() = trnc("CoreIU", 2, "One", "Done")""").size)
+        assertEquals(6, problems("""fun f() = trnc("CoreUI", 2, "Done", "Good byes")""").size)
+        assertEquals("trn cannot name a table", 1, problems("""fun f() = trn(2, "One", "Done")""").size)
+        assertEquals(emptyList<String>(), unwrapped("""fun f() = trnc("CoreUI", 2, "One cow", "%lld cows")"""))
+    }
+
+    /** A tag's or a route's name excuses its own string, never what stands after it. */
+    @Test
+    fun aTagOrRouteNameExcusesOnlyItsOwnString() {
+        assertEquals(1, unwrapped("""fun f() { val tag = g(); Text("Hello there") }""").size)
+        assertEquals(1, unwrapped("""fun TagsLine() { Text("Hello there") }""").size)
+        assertEquals(1, unwrapped("""val rowTag = "A Tag"; val title = "Hello there"""").size)
+        assertEquals(1, unwrapped("""fun homeRoute(id: String = g()): String { return "Hello there" }""").size)
+        assertEquals(
+            emptyList<String>(),
+            unwrapped("""fun rowTag(id: Int): String = "Row ${'$'}{id + 1}" + " Tag" + id"""),
+        )
     }
 
     @Test

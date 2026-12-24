@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.l10n
 
 import android.app.Application
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +60,34 @@ class L10nSweepTest {
             }
         }
     }
+
+    /** Material 3 names its dialogs and sheets itself; a translated one passes. */
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Test
+    fun theLibrarysOwnDialogAndSheetWordsPass() {
+        sweep.screen {
+            Text(tr("Shared"))
+            AlertDialog(onDismissRequest = {}, confirmButton = {}, text = { Text(tr("Shared")) })
+        }
+        sweep.screen {
+            ModalBottomSheet(onDismissRequest = {}) { Text(tr("Shared")) }
+        }
+    }
+
+    /** These titles are guide data too, and still the app's own words. */
+    @Test
+    fun anEnglishTitleThatIsAlsoGuideDataFails() {
+        fails("Quests") { Text("Quests") }
+        fails("Community Center") { Text("Community Center") }
+    }
+
+    /** A sprite's name is in the guide data, but no screen draws it. */
+    @Test
+    fun aGuideDataMetadataValueFails() = fails("Chipped_Amphora") { Text("Chipped_Amphora") }
+
+    /** Only the translation's own words are marked, so an argument left in English shows. */
+    @Test
+    fun anUntranslatedArgumentFails() = fails("Left in English") { Text(tr("%@ of %@", "Left in English", 2)) }
 
     @Test
     fun aLiteralTextFails() = fails("Unlock Pro") { Text("Unlock Pro") }
