@@ -10,6 +10,8 @@ import android.view.WindowInsets
 import androidx.recyclerview.widget.RecyclerView
 import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.fragments.EditFarmDialogFragment
 import com.pickledgames.stardewvalleyguide.fragments.EditFarmsFragment
 import org.junit.After
@@ -39,6 +41,8 @@ class OldScreensBelowActionBarTest {
     /** The real app, minus the Mobile Ads SDK start (the activity's banner stays unloaded either way). */
     class NoAdsStardewApp : StardewApp() {
         override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = NoAdSdk
     }
 
     private lateinit var controller: ActivityController<MainActivity>

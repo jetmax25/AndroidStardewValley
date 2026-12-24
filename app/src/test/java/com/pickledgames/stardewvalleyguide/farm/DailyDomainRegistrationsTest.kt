@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.farm
 
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.StardewApp
+import com.pickledgames.stardewvalleyguide.ads.AdSdk
+import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
 import com.pickledgames.stardewvalleyguide.animals.AnimalsDomains
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
 import org.junit.Assert.assertEquals
@@ -73,6 +75,8 @@ class DailyDomainRegistrationsTest {
             private set
 
         override fun initializeAds() = Unit
+
+        override fun adSdk(): AdSdk = NoAdSdk
 
         override fun registerDailyDomains() {
             registrations++
