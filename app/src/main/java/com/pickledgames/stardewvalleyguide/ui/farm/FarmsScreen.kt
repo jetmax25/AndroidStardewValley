@@ -1,5 +1,11 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -156,7 +162,6 @@ internal fun FarmsContent(
                     onEdit(sheetFarm.id)
                 },
                 onCancel = { sheetFarmId = null },
-                modifier = Modifier.fillMaxSize(),
             )
         }
     }
@@ -272,9 +277,9 @@ private fun FarmRow(
 
 /**
  * Another farm's sheet (iOS `presentActions`, a `UIAlertController` action sheet): titled with the farm's display name,
- * then "Switch to This Farm", "Edit Farm" and "Cancel", over a scrim whose tap (or Back) cancels. Drawn in the
- * screen's own window, as Kill goals' "Set kills" prompt, at the bottom, an opaque `surfaceOnArt` card with the
- * tint's words; the list under it is modal while it is open.
+ * then "Switch to This Farm", "Edit Farm" and "Cancel", over a scrim whose tap (or Back) cancels, at the bottom, an
+ * opaque `surfaceOnArt` card with the tint's words. A full-window [Dialog], as Kill goals' "Set kills" prompt (ASV-445):
+ * the whole app under it is modal while it is open, the strip or sidebar and the shell's keys included (ASV-670).
  */
 @Composable
 private fun FarmActionsSheet(
@@ -282,10 +287,35 @@ private fun FarmActionsSheet(
     onSwitch: () -> Unit,
     onEdit: () -> Unit,
     onCancel: () -> Unit,
+) {
+    // Back handed to the activity (not the dialog's window) cancels too, never the screen under the sheet.
+    BackHandler(onBack = onCancel)
+    Dialog(
+        onDismissRequest = onCancel,
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        // The sheet draws its own scrim: the window's dim would darken twice.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        FarmActionsSheetContent(title, onSwitch, onEdit, onCancel, Modifier.fillMaxSize())
+    }
+}
+
+/** The sheet's scrim and card, filling the dialog's window. */
+@Composable
+private fun FarmActionsSheetContent(
+    title: String,
+    onSwitch: () -> Unit,
+    onEdit: () -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = StardewTheme.colors
-    BackHandler(onBack = onCancel)
     Box(contentAlignment = Alignment.BottomCenter, modifier = modifier) {
         Box(
             Modifier
@@ -297,6 +327,8 @@ private fun FarmActionsSheet(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
+                // The dialog's window reaches under the bars and cutouts.
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(StardewSpace.m)
                 .widthIn(max = FarmsMetric.sheetMaxWidth)
                 .fillMaxWidth()
