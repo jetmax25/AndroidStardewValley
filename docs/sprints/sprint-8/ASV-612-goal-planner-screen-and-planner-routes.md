@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-600, ASV-611, ASV-602 (`ShellNavigator.openPro()`; `ShellHubsTest.kt`, `ShellActivityTest.kt`) |
+| in-review | ui | ASV-600, ASV-611, ASV-602 (`ShellNavigator.openPro()`; `ShellHubsTest.kt`, `ShellActivityTest.kt`) |
 
 **Parity row:** `docs/parity/MATRIX.md` → Goal planner
 
@@ -27,11 +27,11 @@
 
 ## Acceptance criteria
 
-- [ ] `ShellHubsTest.farmHub_rowsOpenTheirRoutes_andThePlannersStayComingSoon` is replaced by one asserting rows 9 and 10 open `tab/Farm/goalPlanner` and `tab/Farm/cropPlanner` (authorised change of an existing test).
-- [ ] `GoalPlannerScreenTest` ports the 4 cases of `GoalPlannerScreenTests.swift` (title; free player sees the lock naming Goal planner and Unlock Pro calls `onShowPaywall`; new goal offers deadline and Plan it; every part composes, controls act, rows ≥ 44 dp) and, over a real farm, `plannedParsnipBoxLeavesTheScreen`, which fails if the route, model or check-off is unwired.
-- [ ] `GoalPlannerScreenTest.aPurchaseUnlocksTheOpenScreen`.
-- [ ] Goldens committed: locked, not planned, planned with all section kinds (light only per the existing golden convention), and 200% font size.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `ShellHubsTest.farmHub_rowsOpenTheirRoutes_andThePlannersStayComingSoon` is replaced by one asserting rows 9 and 10 open `tab/Farm/goalPlanner` and `tab/Farm/cropPlanner` (authorised change of an existing test).
+- [x] `GoalPlannerScreenTest` ports the 4 cases of `GoalPlannerScreenTests.swift` (title; free player sees the lock naming Goal planner and Unlock Pro calls `onShowPaywall`; new goal offers deadline and Plan it; every part composes, controls act, rows ≥ 44 dp) and, over a real farm, `plannedParsnipBoxLeavesTheScreen`, which fails if the route, model or check-off is unwired.
+- [x] `GoalPlannerScreenTest.aPurchaseUnlocksTheOpenScreen`.
+- [x] Goldens committed: locked, not planned, planned with all section kinds (light only per the existing golden convention), and 200% font size.
+- [ ] Validate command green (`.claude/sprint-config.json`). Not run in full locally; CI runs it on the PR head and the PR body quotes the run.
 
 ## Decisions taken by agents
 
@@ -39,7 +39,36 @@
 |---|---|
 | Routes live on every tab's graph. | `farmDestinations` convention. |
 | One ticket owns planner routing; ASV-616/617 only fill their own files. | Keeps them parallel, no shared edits. |
+| `plannerDestinations(tab, deps)`, without the Scope's `isPro` and `onShowPaywall` parameters: screens read `deps(tab).isPro` and `deps(tab).onShowPaywall`. | The Scope also puts both on `FarmDependencies`, which exists only inside a destination; passing them at graph-build time would need shell edits and a second source. The contract for ASV-616/617 is in `PlannerRoutes.kt`'s KDoc. |
+| `FarmDependencies.isPro` is a `StateFlow<Boolean>` (default `MutableStateFlow(false)`), not `Flow` / `flowOf(false)`. | ASV-611's review: an owner never sees the lock flash. |
+| `FarmHubRoute.route` returns a non-null `String`. | Every row now has a route. |
+| The shell's openers are held in the screen's own `ViewModel` (`GoalPlannerScreenHolder`); it and the model holder are remembered once per screen. "Loading plan…" shows while `isLoading && !hasLoaded` (ASV-613's state field). | A14, A22. A farm switch under the open screen is a first load again. A first load that fails shows the not-planned screen (the model's state says neither loading nor loaded). |
+| `ui/shell/StardewShell.kt`, outside the Files line: one KDoc sentence that named the planners as Coming soon. | It would have been wrong after this ticket. |
+| A repeated requirement id in a section (Construction Bundle's two Wood slots) gets its occurrence number in the lazy key; test tags stay as iOS. | A duplicate lazy key crashes the list. |
+| The menus read "Goal: Community Center" and "Deadline season: Winter". | `StardewMenuButton` draws only its title; as Farm Settings' menus. |
 
 ## Close-out
 
-(Implementer fills: commit, test counts, deviations, follow-ups added to BACKLOG.)
+- Branch `parity/ASV-612-goal-planner-screen`.
+- Tests: `GoalPlannerScreenTest` (19), `GoalPlannerScreenshotTest` (4 goldens), `ShellHubsTest` (the replaced case), `ShellActivityTest` (the Coming soon case now on Crop Planner; new `goalPlannerRow_opensTheLockedPlanner_andUnlockProOpensTheProPage`).
+- Proven to fail by breaking the code:
+
+| Break | Test that failed |
+|---|---|
+| `GoalData` without the player | the farmhand case |
+| openers unset; paywall unset | the controls case; the locked case |
+| gate always open | the locked and purchase cases |
+| no reload on resume | the box-ticked-elsewhere case |
+| loading ignores `hasLoaded` | the first-load-and-reload case |
+| a holder flag in place of `hasLoaded` | the farm-switch case |
+| Plan it unwired; check-off unwired; another bar title | the new-goal case; `plannedParsnipBoxLeavesTheScreen`; the title case and the 4 goldens |
+| `scope.launch` for `launchEdit` | leaving-at-once: Plan it, deadline change, Remove goal |
+| `scope.launch` and `GoalCheckOff` without `NonCancellable` (either alone keeps it) | leaving-at-once: check-off |
+| deadline edit, Goal menu, no-deadline text, done text unwired | their four cases |
+| model built in `remember`, not the `ViewModel` | the restored-screen case |
+| no "not in season yet" note | `planned` (screenshot test) |
+| Crop Planner on another route; paywall opener unwired | `ShellHubsTest`; the shell activity case |
+
+- Files outside the ticket's list: `ui/shell/StardewShell.kt` (in Decisions).
+- Local runs: `assembleDebug`, `lintDebug`, the goals, shell, today, farm, pro and route test classes, `verifyRoborazziDebug` for them and the Python checks; the full validate command is CI's.
+- Follow-ups: quick taps on the year stepper can each step from the value drawn before the reload.

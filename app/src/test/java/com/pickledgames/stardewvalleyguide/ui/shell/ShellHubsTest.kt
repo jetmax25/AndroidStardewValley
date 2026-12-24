@@ -89,17 +89,17 @@ class ShellHubsTest {
         assertEquals(emptyList<ShellHubRow>(), ShellTab.Today.hubRows)
     }
 
-    /** ASV-400: the Farm hub's S6 rows open their routes; Goal Planner and Crop Planner stay Coming soon (S8). */
+    /** ASV-400, ASV-612: every Farm hub row opens its route, the two planners' included. */
     @Test
-    fun farmHub_rowsOpenTheirRoutes_andThePlannersStayComingSoon() {
+    fun farmHub_rowsOpenTheirRoutes_andThePlannersOpenTheirs() {
         val slugs = listOf(
             "farmSettings", "farms", "saveImport", "crops", "machines", "animals", "buildings", "fishPonds", "notes",
+            "goalPlanner", "cropPlanner",
         )
         slugs.forEachIndexed { row, slug -> assertEquals(ShellHubs.farm[row].title, "tab/Farm/$slug", ShellTab.Farm.hubRowRoute(row)) }
         assertEquals("Goal Planner", ShellHubs.farm[9].title)
         assertEquals("Crop Planner", ShellHubs.farm[10].title)
-        assertEquals(ShellTab.Farm.comingSoonRoute(9), ShellTab.Farm.hubRowRoute(9))
-        assertEquals(ShellTab.Farm.comingSoonRoute(10), ShellTab.Farm.hubRowRoute(10))
+        assertEquals(slugs.size, ShellHubs.farm.size)
     }
 
     /**
