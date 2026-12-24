@@ -1,15 +1,11 @@
 # literal<TAB>reason. A reason starting "id:" is an identity or asset literal: the source test accepts it, a sweep does not.
-Spring	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
-Summer	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
-Fall	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
-Winter	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
 Sprinkler	iOS leaves game item names English (FarmLayoutViewModel.swift:173-174)
 Quality Sprinkler	iOS leaves game item names English (FarmLayoutViewModel.swift:173-174)
 Iridium Sprinkler	iOS leaves game item names English (FarmLayoutViewModel.swift:173-174)
 Scarecrow	iOS leaves game item names English (FarmLayoutViewModel.swift:173-174)
 Deluxe Scarecrow	iOS leaves game item names English (FarmLayoutViewModel.swift:173-174)
 SV Guide	the app's name
- and 	iOS joins festival names with an English " and " (ReminderPlanner.swift:135)
+ and 	id: iOS joins festival names with an English " and " (ReminderPlanner.swift:135); no sweep draws it, and "%@ and %@" is translated elsewhere
 UMP ${}: ${}	id: exception message
 Abandoned JojaMart	id: guide-data room name, matched in code
 ${}, Year ${}	id: the English key of a goal section

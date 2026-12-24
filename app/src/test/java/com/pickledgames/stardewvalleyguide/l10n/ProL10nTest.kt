@@ -178,9 +178,10 @@ class ProL10nTest {
      * "Hazel" is the test's farm, and "4,99 €" the store's price. The planners' amounts keep iOS's "g" and the
      * reminder time is the device's clock text.
      */
-    private val sweep by lazy {
-        L10nSweep(compose, "pro", "component", seeded = listOf("Hazel", "4,99 €", "7:00 PM", "0g", "15g", "20g", "35g"))
-    }
+    private val sweep by lazy { sweepOf("pro", "component") }
+
+    private fun sweepOf(vararg groups: String) =
+        L10nSweep(compose, *groups, seeded = listOf("Hazel", "4,99 €", "7:00 PM", "0g", "15g", "20g", "35g"))
 
     @Composable
     private fun Themed(content: @Composable () -> Unit) {
@@ -374,13 +375,15 @@ class ProL10nTest {
 
     @Test
     fun goalPlanner() {
+        // Season names stay English here only, as iOS.
+        val goals = sweepOf("pro", "pro-goals", "component")
         val route = "tab/Farm/goalPlanner"
         check(farmId > 0)
-        sweep.screen(open = { waitFor(hasTestTag(GoalPlannerTags.START)) }) { Planner(route) }
+        goals.screen(open = { waitFor(hasTestTag(GoalPlannerTags.START)) }) { Planner(route) }
         runBlocking { GoalStore(store, farmId).add(GoalKind.COMMUNITY_CENTER.raw, Season.WINTER, 1) }
-        sweep.screen(open = { waitFor(hasTestTag(GoalPlannerTags.REMOVE)) }) { Planner(route) }
+        goals.screen(open = { waitFor(hasTestTag(GoalPlannerTags.REMOVE)) }) { Planner(route) }
         for (menu in listOf(GoalPlannerTags.PICKER, GoalPlannerTags.SEASON)) {
-            sweep.screen(open = {
+            goals.screen(open = {
                 waitFor(hasTestTag(GoalPlannerTags.REMOVE))
                 openMenu(menu)
             }) { Planner(route) }

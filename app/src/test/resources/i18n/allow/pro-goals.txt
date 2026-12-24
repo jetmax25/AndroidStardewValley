@@ -1,0 +1,5 @@
+# Sweep-only (no migrated/ partner): the goal planner's sweep. The season plan translates these same words.
+Spring	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
+Summer	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
+Fall	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)
+Winter	iOS keeps the season English in the goal planner (GoalModels.swift:186, GoalPlannerViewModel.swift:47)

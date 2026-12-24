@@ -39,7 +39,7 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 |---|---|
 | Notification text is rendered at delivery | iOS SVG-559 wants pending reminders in the new language; on Android it costs nothing. |
 | The widget snapshot stores English (date label, "Not out yet"); `WidgetText.render` translates | ASV-624's note: stored strings keep iOS's keys. iOS does not translate the date label (`AppShellWidgets.swift:143-144`); Android translates its template with `%@ %@, Year %@`, the season English as on Today. |
-| Season names in the goal planner stay English | iOS: `GoalModels.swift:186`, `GoalPlannerViewModel.swift:47`. |
+| Season names in the goal planner stay English | iOS: `GoalModels.swift:186`, `GoalPlannerViewModel.swift:47`. Allowed in `allow/pro-goals.txt`, which only that sweep reads: the season plan translates them. |
 | A running widget session is keyed on a language flow | The words are not Compose state, and an unchanged snapshot wakes nothing. |
 | The planner models make their rows again when the configuration changes | A model outlives the recreated screen; the goal planner already reloads on resume. |
 | `NewAppSurfacesGateTest`'s receiver list gains `LocaleChangedReceiver` | Scope adds the receiver; the test lists every receiver. |
@@ -68,6 +68,7 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 | `FarmLayoutModel.retranslate`, then `SeasonPlanModel.retranslate` | `plannerRowsFollowALanguageChange` |
 | English date label stored; English place stored (each alone) | `theSnapshotWrittenInGermanStoresEnglishAndDrawsGerman` |
 | `app_name` in `values-ja` | `ResourceTranslationTest` |
+| `tr` on the four season names in `PlanText` | `seasonPlanWithItsEditorMenusAndDialog`, `L10nSourceTest` |
 
 **Run locally:** the test classes of the touched packages, `assembleDebug lintDebug` and the five Python checks. The full Validate command was not run locally; CI runs it.
 
