@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.quests
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -101,8 +102,8 @@ class SpecialOrdersListModel(
         }
 
         fun placeholder(board: SpecialOrderBoard): String = when (board) {
-            SpecialOrderBoard.TOWN -> "Search special orders"
-            SpecialOrderBoard.QI -> "Search Qi orders"
+            SpecialOrderBoard.TOWN -> tr("Search special orders")
+            SpecialOrderBoard.QI -> tr("Search Qi orders")
         }
 
         fun state(

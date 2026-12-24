@@ -1,34 +1,40 @@
 package com.pickledgames.stardewvalleyguide.checklists.fishing
 
 import com.pickledgames.stardewvalleyguide.guidedata.TimeRange
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import java.util.Locale
 
 /*
  * Fishing's three stored filters: iOS `FishFilters.swift` (`Packages/FishingFeature/Sources/FishingFeature/` at
  * `034ccf35`). Each [raw] is the value saved in the `fishing` list's `extras` (ASV-206): never change one. A stored
- * value this build does not know reads as the filter's default (`fromRaw`). Words are English until the languages
- * ticket (S9, decision D9).
+ * value this build does not know reads as the filter's default (`fromRaw`).
  */
 
 /** Fishing's "Time of day" section: five presets on the game's 6–26 hour scale (24–26 are midnight to 2 am). */
 enum class FishTimeOfDay(
     val raw: String,
-    /** The menu's words, with the hours. */
-    val title: String,
+    private val titleKey: String,
     /**
      * The pill's word. "Midday", not "Afternoon": iOS SVG-176 (the five words must fit one pill row); the stored value
      * stays `afternoon` and the menu keeps "Afternoon (12pm–5pm)".
      */
-    val pillTitle: String,
+    private val pillKey: String,
     private val start: Int?,
     private val end: Int?,
 ) {
-    ANY("any", "Any time", "Any", null, null),
-    MORNING("morning", "Morning (6am–12pm)", "Morning", 6, 12),
-    AFTERNOON("afternoon", "Afternoon (12pm–5pm)", "Midday", 12, 17),
-    EVENING("evening", "Evening (5pm–9pm)", "Evening", 17, 21),
-    NIGHT("night", "Night (9pm–2am)", "Night", 21, 26),
+    ANY("any", L("Any time"), L("Any"), null, null),
+    MORNING("morning", L("Morning (6am–12pm)"), L("Morning"), 6, 12),
+    AFTERNOON("afternoon", L("Afternoon (12pm–5pm)"), L("Midday"), 12, 17),
+    EVENING("evening", L("Evening (5pm–9pm)"), L("Evening"), 17, 21),
+    NIGHT("night", L("Night (9pm–2am)"), L("Night"), 21, 26),
     ;
+
+    /** The menu's words, with the hours. */
+    val title: String get() = tr(titleKey)
+
+    val pillTitle: String get() = tr(pillKey)
 
     /**
      * True when any of [windows] overlaps these hours (always for [ANY]). Legacy's `overlaps(start:end:)`: a window
@@ -47,16 +53,18 @@ enum class FishTimeOfDay(
 }
 
 /** Fishing's "Location" section: legacy's water-type filter (iOS #91), by keywords in the location's words. */
-enum class FishLocationFilter(val raw: String, val title: String) {
-    ALL("all", "All locations"),
-    OCEAN("ocean", "Ocean"),
-    RIVER("river", "River"),
-    LAKE("lake", "Lake"),
-    OTHER("other", "Other"),
+enum class FishLocationFilter(val raw: String, private val titleKey: String) {
+    ALL("all", L("All locations")),
+    OCEAN("ocean", L("Ocean")),
+    RIVER("river", L("River")),
+    LAKE("lake", L("Lake")),
+    OTHER("other", L("Other")),
     ;
 
     /** The pill's word: "All" beside the water types. */
-    val pillTitle: String get() = if (this == ALL) "All" else title
+    val title: String get() = tr(titleKey)
+
+    val pillTitle: String get() = if (this == ALL) trc("FishingFeature", "All") else title
 
     /**
      * True when one of [locations] is under this water type. [OTHER] keeps a fish with a location no water type's
@@ -97,14 +105,16 @@ enum class FishLocationFilter(val raw: String, val title: String) {
  */
 enum class FishWeatherFilter(
     val raw: String,
-    val title: String,
+    private val titleKey: String,
     /** The art a pill draws before the word (iOS asset name, legacy's Sunny and Rainy); null for [ANY]. */
     val icon: String?,
 ) {
-    ANY("any", "Any", null),
-    SUNNY("sunny", "Sunny", "Sunny"),
-    RAINY("rainy", "Rainy", "Rainy"),
+    ANY("any", L("Any"), null),
+    SUNNY("sunny", L("Sunny"), "Sunny"),
+    RAINY("rainy", L("Rainy"), "Rainy"),
     ;
+
+    val title: String get() = tr(titleKey)
 
     /** [weather] is the `Fish.json` value (`any`, `sunny`, `rainy`), or null for none. */
     fun matches(weather: String?): Boolean = when (this) {

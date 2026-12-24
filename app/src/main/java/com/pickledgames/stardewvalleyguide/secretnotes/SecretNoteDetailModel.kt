@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.secretnotes
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -107,19 +109,19 @@ class SecretNoteDetailModel private constructor(
     }
 
     companion object {
-        const val HINT_TITLE: String = "Hint"
-        const val SOLUTION_TITLE: String = "Solution"
-        const val REVEAL_TITLE: String = "Reveal solution"
-        const val FOUND_TITLE: String = "Found"
-        const val SOLVED_TITLE: String = "Solved"
-        const val REWARDS_TITLE: String = "Rewards"
-        const val VILLAGERS_TITLE: String = "Villagers"
+        val HINT_TITLE: String get() = tr("Hint")
+        val SOLUTION_TITLE: String get() = tr("Solution")
+        val REVEAL_TITLE: String get() = tr("Reveal solution")
+        val FOUND_TITLE: String get() = trc("SecretNotesFeature", "Found")
+        val SOLVED_TITLE: String get() = tr("Solved")
+        val REWARDS_TITLE: String get() = tr("Rewards")
+        val VILLAGERS_TITLE: String get() = tr("Villagers")
 
         /** "Abigail", "Haley and Emily", "Sam, Sebastian and Penny" (iOS `SecretNotesText.list`). */
         fun villagerList(names: List<String>): String = when (names.size) {
             0 -> ""
             1 -> names[0]
-            else -> "${names.dropLast(1).joinToString(", ")} and ${names.last()}"
+            else -> trc("SecretNotesFeature", "%@ and %@", names.dropLast(1).joinToString(", "), names.last())
         }
 
         /** The page for note [noteId] over [source]; null when the table lacks it. Each call is a new model. */

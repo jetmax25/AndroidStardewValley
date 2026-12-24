@@ -19,6 +19,7 @@ import com.pickledgames.stardewvalleyguide.extras.FishPondSource
 import com.pickledgames.stardewvalleyguide.extras.PondDestination
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependenciesProvider
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -85,7 +86,7 @@ object FishPondsRoutes {
 /** The words the Fish Ponds screens say beyond their models'. English only until the languages ticket (S9, D9). */
 object FishPondsStrings {
     /** The Farm hub row's title and the root's bar title (iOS `ExtrasFeatureFactory.fishPondsTitle`). */
-    const val TITLE: String = "Fish Ponds"
+    val TITLE: String get() = tr("Fish Ponds")
 }
 
 /**

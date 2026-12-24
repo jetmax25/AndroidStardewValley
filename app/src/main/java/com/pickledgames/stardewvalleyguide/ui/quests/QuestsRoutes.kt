@@ -5,8 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
@@ -74,7 +75,7 @@ object QuestsRoutes {
 /** The words this feature's screens say. English only until the languages ticket (S9, decision D9). */
 object QuestsScreenStrings {
     /** The hub row's screen and its bar title (iOS `QuestsFeatureFactory.title`). */
-    const val TITLE: String = "Quests"
+    val TITLE: String get() = tr("Quests")
 }
 
 /**

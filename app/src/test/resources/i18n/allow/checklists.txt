@@ -1,0 +1,53 @@
+# literal<TAB>reason. A reason starting "id:" names an identity or asset literal in the source; a sweep does not allow it.
+# Game content names (bundles, rooms, rewards, items, dishes, fish, donations, quests, orders, books) come from the guide data
+# and stay English as on iOS, which draws them as read (CommunityCenterListViewController.swift:227, QuestsRows.swift, ExtrasRows.swift).
+AM	iOS leaves the clock words English: CoreKit/StringExtension.swift:12-20 (StardewTimeFormatter)
+PM	iOS leaves the clock words English: CoreKit/StringExtension.swift:12-20 (StardewTimeFormatter)
+checked	iOS leaves the toggle state's words English: CoreUI/Foundation/StardewFontBindings.swift:279-281
+not checked	iOS leaves the toggle state's words English: CoreUI/Foundation/StardewFontBindings.swift:279-281
+g	the gold unit after an amount; iOS has no string for it: CommunityCenterJoja.swift, QuestsText.swift
+Spring	iOS draws the season's raw name: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Summer	iOS draws the season's raw name: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Fall	iOS draws the season's raw name: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Winter	iOS draws the season's raw name: FishingFeature/FishingViewModel.swift:49, CommunityCenterViewModel.swift:193
+Season	id: section key
+Time of day	id: section key
+Location	id: section key
+Weather	id: section key
+Materials	id: section key
+Learned	id: section key
+Category	id: section key
+Unlock	id: section key
+Kind	id: section key
+Solutions	id: section key
+My ponds	id: the hub row's key, in its test tag
+Fish	id: the hub row's key, in its test tag
+JojaProjects	id: guide table name
+Books	id: guide table name
+RaccoonRequests	id: guide table name
+FishPonds	id: guide table name
+Quests	id: guide table name
+SpecialOrders	id: guide table name
+SecretNotes	id: guide table name
+Diamond	id: art asset name
+Lost Book	id: art asset name
+Sunny	id: art asset name
+Rainy	id: art asset name
+Silver_Icon	id: art asset name
+Gold_Icon	id: art asset name
+Iridium_Icon_Icon	id: art asset name
+Traveling_Cart	id: art asset name
+Gold	id: art asset name
+Health	id: art asset name
+Energy	id: art asset name
+Map_${}	id: art asset name
+arrowhead island	id: keyword matched in a location's English guide text
+four corners	id: the guide data's farm type value
+\s+\(?(High|Silver|Gold|Gold or iridium) Quality\)?$	id: pattern matched in a bundle row's English name
+Community Center: ${}	id: report context sent in feedback, English as iOS: ItemInfoDetailViewController.swift:297
+Dish: ${}	id: report context sent in feedback, never drawn
+Fish: ${}	id: report context sent in feedback, never drawn
+Museum: ${}	id: report context sent in feedback, never drawn
+Artifact	id: art asset name
+Add to to-do	notes/TodoLink.kt:32 is package notes, translated by ASV-664
+Added	notes/TodoLink.kt:35 is package notes, translated by ASV-664
