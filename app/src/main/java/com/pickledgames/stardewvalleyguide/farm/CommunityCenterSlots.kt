@@ -133,9 +133,12 @@ class CommunityCenterSlots(private val store: FarmStore, private val guideData: 
     fun forageRecord(farm: StoredFarm, itemId: String): Flow<StandardRecord?> =
             standardRecords(farm).map { records -> forageRecordIn(records, itemId) }
 
-    /** A check-off: flips the flag at [key] on [farm], the read and the write in one transaction. */
-    suspend fun toggle(farm: StoredFarm, key: CcKey) {
-        store.toggleCommunityCenter(guideData, farm.id, key)
+    /**
+     * A check-off: flips the flag at [key] on [farm], the read and the write in one transaction. With [from], only while
+     * the stored flag is still [from] (ASV-671: a box that asks for one state never undoes a write made meanwhile).
+     */
+    suspend fun toggle(farm: StoredFarm, key: CcKey, from: Boolean? = null) {
+        store.toggleCommunityCenter(guideData, farm.id, key, from)
     }
 
     private data class Progress(val standard: Set<String>, val remixed: Set<String>, val choices: Map<String, String?>)
@@ -326,7 +329,7 @@ class CommunityCenterSlotResolver(val slots: List<BundleSlotRow>) {
  * report: if it fails the flag is written all the same. Not cancellable, so the read adds no point where leaving a page
  * loses the check-off.
  */
-internal suspend fun FarmStore.toggleCommunityCenter(guideData: GuideData, farmId: Long, key: CcKey) {
+internal suspend fun FarmStore.toggleCommunityCenter(guideData: GuideData, farmId: Long, key: CcKey, from: Boolean? = null) {
     withContext(NonCancellable) {
         val milestone = key.domain == TrackerDomains.CC_STANDARD && try {
             val done = rows(farmId, key.domain).filterValues { it.completed }.keys
@@ -334,6 +337,10 @@ internal suspend fun FarmStore.toggleCommunityCenter(guideData: GuideData, farmI
         } catch (e: Exception) {
             false
         }
-        toggleCompleted(farmId, key.domain, key.entityId, completedMilestone = milestone)
+        if (from == null) {
+            toggleCompleted(farmId, key.domain, key.entityId, completedMilestone = milestone)
+        } else {
+            toggleCompletedIf(farmId, key.domain, key.entityId, completedMilestone = milestone) { it == from }
+        }
     }
 }

@@ -92,8 +92,9 @@ class FarmStore(
     }.distinctUntilChanged()
 
     /**
-     * One element after each write to the current farm's tracker rows, edits and check-offs alike (ASV-671): for a
-     * screen that reads once and can stand beside a detail page that writes. Nothing for what is stored already.
+     * One element after each write to the tracker table, edits and check-offs alike (ASV-671): for a screen that reads
+     * once and can stand beside a detail page that writes. Room watches the table, so another farm's write wakes it too;
+     * the collector then only reads the current farm again. Nothing for what is stored already.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun currentFarmChanges(): Flow<Unit> = currentFarm().map { it?.id }.distinctUntilChanged().flatMapLatest { id ->

@@ -194,12 +194,6 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
             dependencies.guideData.packGeneration.collect { reloadIfChanged() }
         }
         viewModelScope.launch {
-            dependencies.changes
-                    // A failing watch costs the live update only; the resume reload stays.
-                    .catch { e -> if (e is CancellationException) throw e }
-                    .collect { reload() }
-        }
-        viewModelScope.launch {
             // ASV-411: keyed on the viewed player too (distinct), so a player switch re-reads the day as that player.
             combine(
                     dependencies.farm,
@@ -243,6 +237,17 @@ class TodayViewModel(private val dependencies: TodayDependencies) : ViewModel() 
         val date = FarmDate.of(farm?.context ?: FarmContext.NEW_FARM_DEFAULT)
         if (lastKey == LoadKey(farm?.id, date, player, dependencies.guideData.packGeneration.value)) return
         reload()
+    }
+
+    /**
+     * Reads the day again on every [TodayDependencies.changes] element, until cancelled: the screen follows only while it
+     * is shown, and its resume reload covers what was written while it was not. A failing watch costs the live update
+     * only.
+     */
+    suspend fun followChanges() {
+        dependencies.changes
+                .catch { e -> if (e is CancellationException) throw e }
+                .collect { reload() }
     }
 
     /** Waits until every load and action in flight has finished (tests, and the screen's first paint). */

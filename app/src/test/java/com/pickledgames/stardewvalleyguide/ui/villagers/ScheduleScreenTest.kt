@@ -464,6 +464,24 @@ class ScheduleScreenTest {
         assertEquals(listOf(UNDER_SIX_HEARTS), cards())
     }
 
+    /** ASV-671: hearts written while the schedule stays shown (a villager's page beside it) reach the resolver. */
+    @Test
+    fun heartsStoredWhileTheScheduleIsShown_pickTheHeartsVariant() {
+        val farmId = farm(FarmContext(day = 11, season = Season.SPRING))
+        val friendship = FriendshipProgress(store, farmId, ProgressScope.HOST) { ProgressScope.HOST }
+        val deps = deps()
+        setScreen { StardewTheme(darkTheme = false, language = "en") { ScheduleScreen("Abigail", deps) } }
+        waitForHeading("Abigail — Schedule, Test Farm")
+        waitForCards { it.isNotEmpty() }
+        assertTrue(cards().toString(), UNDER_SIX_HEARTS !in cards())
+        runBlocking {
+            friendship.setHearts(3, "Sebastian")
+            friendship.setHearts(3, "Abigail")
+        }
+        waitForCards { UNDER_SIX_HEARTS in it }
+        assertEquals(listOf(UNDER_SIX_HEARTS), cards())
+    }
+
     /** Nothing stored: a hearts bound is unmet (gate G3), so Spring 11 shows the plain day-11 variant. */
     @Test
     fun noStoredHearts_leaveTheHeartsVariantUnmet() {

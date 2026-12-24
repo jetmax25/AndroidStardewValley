@@ -3,9 +3,13 @@ package com.pickledgames.stardewvalleyguide.ui.today
 import android.app.Application
 import android.content.Context
 import android.os.Looper
-import androidx.room.Room
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.DailyDomains
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
@@ -20,10 +24,10 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
+import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.TodayDependencies
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -35,6 +39,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -50,7 +55,12 @@ import org.robolectric.annotation.Config
 class TodayRouteTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val db = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java).allowMainThreadQueries().build()
+    @get:Rule(order = RoomTestDb.ORDER)
+    val room = RoomTestDb()
+    private val db = room.db
+
+    /** The view models a test builds, cleared before [room] closes the database. */
+    private val viewModels = ViewModelStore()
     private val preferences = context.getSharedPreferences("today-route-test", Context.MODE_PRIVATE)
     private val guide = GuideDataTestFiles.guideData()
 
@@ -62,7 +72,18 @@ class TodayRouteTest {
     }
 
     @After
-    fun close() = db.close()
+    fun clearViewModels() = viewModels.clear()
+
+    /** A view model over the real dependencies, followed as the shown screen follows it. */
+    private fun shownModel(key: String = "today"): TodayViewModel {
+        val owner = object : ViewModelStoreOwner {
+            override val viewModelStore = viewModels
+        }
+        val factory = viewModelFactory { initializer { TodayViewModel(dependencies()) } }
+        val model = ViewModelProvider.create(owner, factory)[key, TodayViewModel::class]
+        model.viewModelScope.launch { model.followChanges() }
+        return model
+    }
 
     private fun dependencies(): TodayDependencies = todayDependencies(store, guide, preferences) { null }
 
@@ -188,8 +209,8 @@ class TodayRouteTest {
         val farm = runBlocking { farm(FarmContext.NEW_FARM_DEFAULT) }
         val real = dependencies()
         var emissions = 0
-        val watched = CoroutineScope(Dispatchers.Main).launch { store.currentFarmChanges().collect { emissions++ } }
-        val model = TodayViewModel(real)
+        room.scope(Dispatchers.Main).launch { store.currentFarmChanges().collect { emissions++ } }
+        val model = shownModel()
         fun box() = model.state.value.forage.firstOrNull { it.id == DAFFODIL }?.isDone
         await { box() == false && model.state.value.snapshot != null }
         settle()
@@ -198,7 +219,17 @@ class TodayRouteTest {
         await { box() == true }
         settle()
         assertEquals("a load writes nothing, so nothing loops", 1, emissions)
-        watched.cancel()
+    }
+
+    /** The box was read unticked and ticked elsewhere before its write: the store writes nothing. */
+    @Test
+    fun aForageBoxReadBeforeAWriteElsewhereDoesNotUndoIt() = runBlocking {
+        val farm = farm(FarmContext.NEW_FARM_DEFAULT)
+        val dependencies = dependencies()
+        val box = dependencies.forageCheckOff(farm, DAFFODIL)!!
+        dependencies.forageCheckOff(farm, DAFFODIL)!!.toggle()
+        box.toggle()
+        assertTrue(dependencies.forageCheckOff(farm, DAFFODIL)!!.isDone)
     }
 
     @Test
@@ -206,7 +237,7 @@ class TodayRouteTest {
         val farm = runBlocking { farm(FarmContext.NEW_FARM_DEFAULT) }
         val todos = TodoStore(store, farm.id, today = { NotesSource.dayOf(farm) })
         val id = runBlocking { todos.add("Water", dueDay = NotesSource.dayOf(farm))!!.id }
-        val model = TodayViewModel(dependencies())
+        val model = shownModel()
         fun rows() = model.state.value.snapshot?.todos?.map { it.id }
         await { rows() == listOf(id) }
         // Done elsewhere, and the box tapped before the row has left.

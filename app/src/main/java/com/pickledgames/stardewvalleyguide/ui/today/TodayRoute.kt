@@ -153,7 +153,7 @@ fun todayDependencies(
         navigator()?.action()
     }
     fun checkOff(farm: StoredFarm, record: StandardRecord) =
-        TodayCheckOff(isDone = record.completed) { slots.toggle(farm, record.key) }
+        TodayCheckOff(isDone = record.completed) { slots.toggle(farm, record.key, from = record.completed) }
     return TodayDependencies(
         farm = store.currentFarm(),
         guideData = guideData,

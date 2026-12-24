@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.goals
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.l10n.trc
 import androidx.compose.foundation.layout.Arrangement
@@ -135,7 +138,12 @@ fun GoalPlannerScreen(deps: FarmDependencies, modifier: Modifier = Modifier) {
         onPauseOrDispose { }
     }
     // ASV-671: a detail page beside the plan writes while this screen stays resumed.
-    LaunchedEffect(model) { environment.farmStore.currentFarmChanges().collect { model.reload() } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            environment.farmStore.currentFarmChanges().collect { model.reload() }
+        }
+    }
     val state by model.state.collectAsState()
     val scope = rememberCoroutineScope()
     val actions = GoalPlannerActions(

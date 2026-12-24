@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.pickledgames.stardewvalleyguide.today.TodaySectionKind
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
@@ -66,6 +70,9 @@ fun TodayScreen(
         viewModel.reload()
         onPauseOrDispose {}
     }
+    // ASV-671: a detail page beside Today writes while it stays shown.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.followChanges() } }
     TodayContent(
         state = state,
         onNextDay = viewModel::nextDay,

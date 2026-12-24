@@ -48,6 +48,7 @@
 | Today and the goal planner re-read on every tracker write (`FarmStore.currentFarmChanges`, a row-count query on `TrackerProgressDao`; no schema change) | A detail page beside them writes while they stay resumed. `FarmStore.writes` reports check-offs only, and "Add to to-do" is not one. Extra files: `FarmStore.kt`, `TrackerProgressDao.kt`, `TodayViewModel.kt`, `TodayRoute.kt`, `GoalPlannerScreen.kt`. |
 | Today's forage and to-do boxes write only when the stored value is not yet what the tap asks for | A box that has not caught up never undoes a tick made elsewhere. |
 | `GoalPlannerScreenTest`'s "ticked elsewhere" case now expects the row to leave with no resume | It asserted the stale row this fix removes. |
+| Forage boxes write through `toggleCompletedIf` (`CommunityCenterSlots.kt`); the schedule reads again on a write (`ui/villagers/ScheduleScreen.kt`) | One step against the detail column; the schedule can stand beside a villager page that edits hearts. |
 | A paywall tap, by navigator, link or interstitial, closes Explore's detail when it covers the Pro page (`ShellServices.Provide` takes the columns) | The tap changed nothing on screen. |
 | The open column is a pane titled "Details" | TalkBack says that it opened; the string is already translated. |
 
@@ -109,9 +110,11 @@ Open points:
 
 ### Review round 1
 
-Stale lists beside a detail: every list reads Room flows except Today and the goal planner, which read once and reloaded
-on resume. Both now re-read on each tracker write. No other stale box is left that could write: Today's boxes set what
-was asked, the goal planner's only ever tick, and the flow-backed lists show what is stored.
+Stale lists beside a detail: Today, the goal planner and the schedule read once; every other list reads Room flows. All
+three now read again on a tracker write (Today and the goal planner only while shown; they also read on resume). No stale
+box is left that could write: Today's forage write is conditional in one transaction (`toggleCompletedIf`), its to-do tap
+checks under the screen's lock (`TodoStore` has no conditional tick), the goal planner's boxes only ever tick, and the
+schedule has none.
 
 | Broken | Failed |
 |---|---|
@@ -122,5 +125,11 @@ was asked, the goal planner's only ever tick, and the flow-backed lists show wha
 | Goal planner not told of writes | `aBoxTickedElsewhereLeavesWhileTheScreenStaysShown` |
 | Navigator's or link's paywall tap leaves the detail over Pro | `aPaywallTapUncoversTheProPage…` |
 | Column has no pane title | `theDetailColumnIsATitledPaneOnlyWhileItIsOpen` |
+| No lock on the forage box | `twoQuickTapsOnAForageBoxWriteOnce` |
+| No lock on the to-do box | `twoQuickTapsOnAToDosBoxWriteOnce` |
+| Forage write not conditional | `aForageBoxReadBeforeAWriteElsewhereDoesNotUndoIt` |
+| Schedule not told of writes | `heartsStoredWhileTheScheduleIsShown…` |
+| Today follows writes while stopped | `aWriteReadsTheDayAgainOnlyWhileTodayIsShown` |
+| Goal planner follows writes while stopped, or no resume reload | `aBoxTickedWhileTheScreenIsStoppedLeaves…` |
 
 Not covered by a test: the interstitial's own paywall path (`ShellServices`) uses the same `openPro` as the link.

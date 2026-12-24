@@ -277,6 +277,25 @@ class GoalPlannerScreenTest {
         compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
     }
 
+    /** Stopped, the screen follows no write; shown again, it reads what was written meanwhile. */
+    @Test
+    fun aBoxTickedWhileTheScreenIsStoppedLeavesWhenItIsShownAgain() {
+        addGoal()
+        show()
+        waitFor(hasTestTag(GoalPlannerTags.REMOVE))
+        scrollTo(row(PARSNIP))
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.CREATED }
+        compose.waitForIdle()
+        runBlocking { store.setCompleted(farmId, TrackerDomains.CC_STANDARD, "spring-crops-bundle.(O)24", true) }
+        repeat(20) {
+            compose.waitForIdle()
+            Thread.sleep(10)
+        }
+        assertTrue("a stopped screen reads nothing", exists(row(PARSNIP)))
+        compose.runOnUiThread { owner.registry.currentState = Lifecycle.State.RESUMED }
+        compose.waitUntil(TIMEOUT) { !exists(row(PARSNIP)) }
+    }
+
     @Test
     fun aPlannedGoalsDeadlineFollowsTheSeasonMenuAndTheYearStepper() {
         addGoal()
