@@ -137,8 +137,8 @@ private fun ResultRow(entity: SearchEntity, art: String?, onOpen: () -> Unit) {
             },
     ) {
         StardewRow(
-            title = entity.title,
-            subtitle = entity.subtitle,
+            title = entity.shownTitle,
+            subtitle = entity.shownSubtitle,
             sprite = art,
             showsSprite = true,
             accessory = StardewRowAccessory.Opens,

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import androidx.compose.runtime.Immutable
 import com.pickledgames.stardewvalleyguide.ui.checklists.checklistsHubRowRoute
 import com.pickledgames.stardewvalleyguide.ui.explore.exploreHubRowRoute
@@ -8,18 +9,18 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.villagersHubRowRoute
 
 /**
  * The shell's five tabs, in the strip's order. [key] is the stable English name the strip picks
- * the icon and test tag by (iOS `ShellTabItem.key`); [title] is the words shown, which are also
- * the hub's bar title.
+ * the icon and test tag by (iOS `ShellTabItem.key`); [title] is the English of the words shown, which are also
+ * the hub's bar title: identity, translated where it is drawn (ASV-661), as a hub row's title and group are.
  *
  * iOS source: `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift:277`
  * (`tabs.viewControllers = [today, villagers, checklists, farm, explore]`).
  */
 enum class ShellTab(val key: String, val title: String) {
-    Today("Today", "Today"),
-    Villagers("Villagers", "Villagers"),
-    Checklists("Checklists", "Checklists"),
-    Farm("Farm", "Farm"),
-    Explore("Explore", "Explore");
+    Today("Today", L("Today")),
+    Villagers("Villagers", L("Villagers")),
+    Checklists("Checklists", L("Checklists")),
+    Farm("Farm", L("Farm")),
+    Explore("Explore", L("Explore"));
 
     /** The tab's navigation graph. */
     val route: String get() = "tab/$key"
@@ -80,66 +81,66 @@ data class ShellHubRow(
  */
 object ShellHubs {
 
-    private const val GUIDES = "Guides"
-    private const val APP = "App"
-    private const val VILLAGERS = "Villagers"
-    private const val TOWN = "Town"
-    private const val SKILLS = "Skills"
-    private const val PROGRESS = "Progress"
-    private const val YOUR_FARM = "Your Farm"
-    private const val PLANNING = "Planning"
+    private val GUIDES = L("Guides")
+    private val APP = L("App")
+    private val VILLAGERS = L("Villagers")
+    private val TOWN = L("Town")
+    private val SKILLS = L("Skills")
+    private val PROGRESS = L("Progress")
+    private val YOUR_FARM = L("Your Farm")
+    private val PLANNING = L("Planning")
 
     /** iOS lines 207–214. */
     val villagers: List<ShellHubRow> = listOf(
-        ShellHubRow("Villagers", "Lewis", VILLAGERS),
-        ShellHubRow("Gifts", "Golden_Pumpkin", VILLAGERS),
-        ShellHubRow("Birthdays", "CakeIcon", VILLAGERS),
-        ShellHubRow("Heart Events", "Fairy_Rose", VILLAGERS),
-        ShellHubRow("Friendship", "Pink_Cake", VILLAGERS),
+        ShellHubRow(L("Villagers"), "Lewis", VILLAGERS),
+        ShellHubRow(L("Gifts"), "Golden_Pumpkin", VILLAGERS),
+        ShellHubRow(L("Birthdays"), "CakeIcon", VILLAGERS),
+        ShellHubRow(L("Heart Events"), "Fairy_Rose", VILLAGERS),
+        ShellHubRow(L("Friendship"), "Pink_Cake", VILLAGERS),
     )
 
     /** iOS lines 217–242. */
     val checklists: List<ShellHubRow> = listOf(
-        ShellHubRow("Community Center", "Spring_Crops_Bundle", TOWN),
-        ShellHubRow("Museum", "Ancient_Doll", TOWN),
-        ShellHubRow("Quests", "Bulletin_Board", TOWN),
-        ShellHubRow("Secret Notes", "Dwarf_Scroll_I", TOWN),
-        ShellHubRow("Raccoon Requests", "Hazelnut", TOWN),
-        ShellHubRow("Fishing", "Fish_Icon", SKILLS),
-        ShellHubRow("Cooking", "Fried_Egg", SKILLS),
-        ShellHubRow("Monsters", "Slime", SKILLS),
-        ShellHubRow("Crafting", "Sprinkler", SKILLS),
-        ShellHubRow("Books", "Lost Book", SKILLS),
-        ShellHubRow("Perfection", "Prismatic_Shard", PROGRESS),
-        ShellHubRow("Skills", "Iridium_Bar", PROGRESS),
-        ShellHubRow("Achievements", "Golden_Mask", PROGRESS),
-        ShellHubRow("Equipment", "Ancient_Sword", PROGRESS),
+        ShellHubRow(L("Community Center"), "Spring_Crops_Bundle", TOWN),
+        ShellHubRow(L("Museum"), "Ancient_Doll", TOWN),
+        ShellHubRow(L("Quests"), "Bulletin_Board", TOWN),
+        ShellHubRow(L("Secret Notes"), "Dwarf_Scroll_I", TOWN),
+        ShellHubRow(L("Raccoon Requests"), "Hazelnut", TOWN),
+        ShellHubRow(L("Fishing"), "Fish_Icon", SKILLS),
+        ShellHubRow(L("Cooking"), "Fried_Egg", SKILLS),
+        ShellHubRow(L("Monsters"), "Slime", SKILLS),
+        ShellHubRow(L("Crafting"), "Sprinkler", SKILLS),
+        ShellHubRow(L("Books"), "Lost Book", SKILLS),
+        ShellHubRow(L("Perfection"), "Prismatic_Shard", PROGRESS),
+        ShellHubRow(L("Skills"), "Iridium_Bar", PROGRESS),
+        ShellHubRow(L("Achievements"), "Golden_Mask", PROGRESS),
+        ShellHubRow(L("Equipment"), "Ancient_Sword", PROGRESS),
     )
 
     /** iOS lines 243–273. Farm Settings shows the current farm (iOS line 249). */
     val farm: List<ShellHubRow> = listOf(
-        ShellHubRow("Farm Settings", "House", YOUR_FARM, showsCurrentFarm = true),
-        ShellHubRow("Farms", "Barn", YOUR_FARM),
-        ShellHubRow("Import from Save", "Traveling_Cart", YOUR_FARM),
-        ShellHubRow("Crops", "Strawberry", PLANNING),
-        ShellHubRow("Machines", "Keg", PLANNING),
-        ShellHubRow("Animals", "Egg", PLANNING),
-        ShellHubRow("Buildings", "Hardwood", PLANNING),
-        ShellHubRow("Fish Ponds", "Roe", PLANNING),
-        ShellHubRow("Notes & To-dos", "Dwarf_Scroll_II", PLANNING),
-        ShellHubRow("Goal Planner", "Golden_Relic", PLANNING),
-        ShellHubRow("Crop Planner", "Parsnip_Seeds", PLANNING),
+        ShellHubRow(L("Farm Settings"), "House", YOUR_FARM, showsCurrentFarm = true),
+        ShellHubRow(L("Farms"), "Barn", YOUR_FARM),
+        ShellHubRow(L("Import from Save"), "Traveling_Cart", YOUR_FARM),
+        ShellHubRow(L("Crops"), "Strawberry", PLANNING),
+        ShellHubRow(L("Machines"), "Keg", PLANNING),
+        ShellHubRow(L("Animals"), "Egg", PLANNING),
+        ShellHubRow(L("Buildings"), "Hardwood", PLANNING),
+        ShellHubRow(L("Fish Ponds"), "Roe", PLANNING),
+        ShellHubRow(L("Notes & To-dos"), "Dwarf_Scroll_II", PLANNING),
+        ShellHubRow(L("Goal Planner"), "Golden_Relic", PLANNING),
+        ShellHubRow(L("Crop Planner"), "Parsnip_Seeds", PLANNING),
     )
 
     /** iOS lines 191–205. */
     val explore: List<ShellHubRow> = listOf(
-        ShellHubRow("Map", "Map", GUIDES),
-        ShellHubRow("Ginger Island", "Mango_Sticky_Rice", GUIDES),
-        ShellHubRow("Cave Guide", "Geode", GUIDES),
-        ShellHubRow("Calendar", "Jack-O-Lantern", GUIDES),
-        ShellHubRow("Shops", "Pierre", GUIDES),
-        ShellHubRow("Pro", "Gold", APP),
-        ShellHubRow("More", "Lost Book", APP),
+        ShellHubRow(L("Map"), "Map", GUIDES),
+        ShellHubRow(L("Ginger Island"), "Mango_Sticky_Rice", GUIDES),
+        ShellHubRow(L("Cave Guide"), "Geode", GUIDES),
+        ShellHubRow(L("Calendar"), "Jack-O-Lantern", GUIDES),
+        ShellHubRow(L("Shops"), "Pierre", GUIDES),
+        ShellHubRow(L("Pro"), "Gold", APP),
+        ShellHubRow(L("More"), "Lost Book", APP),
     )
 
     fun rows(tab: ShellTab): List<ShellHubRow> = when (tab) {

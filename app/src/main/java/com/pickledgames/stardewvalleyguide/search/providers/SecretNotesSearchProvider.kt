@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -23,7 +25,10 @@ class SecretNotesSearchProvider(private val guideData: GuideData) : SearchEntity
         const val KEYWORD = "Secret note"
 
         internal fun entities(notes: List<SecretNoteSearchRow>): List<SearchEntity> = notes.map { note ->
-            SearchEntity(ID_PREFIX + note.id, SearchKind.SECRET_NOTE, note.title, note.hint, listOf(KEYWORD), null)
+            SearchEntity(
+                ID_PREFIX + note.id, SearchKind.SECRET_NOTE, note.title, note.hint, listOf(KEYWORD), null,
+                drawnTitle = DrawnText.Key(L("Secret Note #%@"), listOf(note.number)),
+            )
         }
 
         /** The note id a result's entity id names (the prefix dropped once), or null for another kind's. */
