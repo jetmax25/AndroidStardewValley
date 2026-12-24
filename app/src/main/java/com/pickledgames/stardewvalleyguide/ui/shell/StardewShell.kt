@@ -297,7 +297,7 @@ fun StardewShell(
         }
     }
     LaunchedEffect(selected) { detailColumns.shown(selected) }
-    LaunchedEffect(detailColumns) { navController.currentBackStack.collect(detailColumns::contentChanged) }
+    LaunchedEffect(detailColumns) { detailColumns.followContent() }
     val columnState = rememberSaveableStateHolder()
     // The tab whose hub search Ctrl+F asked for, until that hub has focused it.
     var searchRequest by remember { mutableStateOf<ShellTab?>(null) }

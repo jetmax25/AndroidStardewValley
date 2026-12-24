@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -133,11 +134,18 @@ class DetailColumns internal constructor(
     fun closeAll() = ShellTab.entries.forEach { close(it, userLeft = false) }
 
     /**
+     * Follows the content column's back stack, for [contentChanged]. The stack is restricted API, read as
+     * `DetailDwellTracker` reads it: no public one says which screens have left.
+     */
+    @SuppressLint("RestrictedApi")
+    internal suspend fun followContent(): Nothing = content.currentBackStack.collect(::contentChanged)
+
+    /**
      * The content column's [stack] changed. The selected section's detail closes when the screen that opened it has left
      * (iOS `closeDetailIfItsOpenerLeft`); a Pro page newly on top closes a detail that would cover it (iOS's folded stack
      * pops to the hub under it).
      */
-    internal fun contentChanged(stack: List<NavBackStackEntry>) {
+    private fun contentChanged(stack: List<NavBackStackEntry>) {
         val top = stack.lastOrNull() ?: return
         val section = sectionOf(top) ?: return
         val last = lastTop
