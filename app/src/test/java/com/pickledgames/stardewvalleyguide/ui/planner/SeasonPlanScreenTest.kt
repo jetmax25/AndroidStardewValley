@@ -359,9 +359,15 @@ class SeasonPlanScreenTest {
     fun anotherFarmClosesTheOpenEditor() = farmSwitchCloses(SeasonPlanTags.CROP) { openEditor() }
 
     @Test
-    fun anotherFarmClosesTheRemoveQuestion() = farmSwitchCloses(SeasonPlanTags.REMOVE_PROMPT) {
+    fun anotherFarmClosesTheRemoveQuestion() {
+        farmSwitchCloses(SeasonPlanTags.REMOVE_PROMPT) {
+            addPlanting()
+            compose.onNodeWithTag(SeasonPlanTags.line(0)).performScrollTo().performClick()
+        }
+        // A new line in the same place is not asked about: the question was dropped, not just hidden.
         addPlanting()
-        compose.onNodeWithTag(SeasonPlanTags.line(0)).performScrollTo().performClick()
+        compose.onNodeWithTag(SeasonPlanTags.line(0)).assertExists()
+        compose.onNodeWithTag(SeasonPlanTags.REMOVE_PROMPT).assertDoesNotExist()
     }
 
     private fun farmSwitchCloses(tag: String, open: () -> Unit) {
