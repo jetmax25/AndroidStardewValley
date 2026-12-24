@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.testing
 
+import java.util.concurrent.ConcurrentHashMap
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
@@ -467,6 +468,34 @@ class RoomTestDbTest {
             held.forEach { (label, lock) -> assertTrue("$label left its map", now.getValue(label) !== lock) }
         } finally {
             held.values.forEach { it.releaseIfHeld() }
+        }
+    }
+
+    /** A lock map declared by its interface, as a store may. */
+    private class InterfaceTypedLocks {
+        companion object {
+            @JvmStatic
+            val locks: MutableMap<Long, Mutex> = ConcurrentHashMap()
+        }
+    }
+
+    /** ASV-693 18.2.1: a held lock of a `MutableMap`-typed lock map is named and leaves its map. */
+    @Test
+    fun aHeldLockInAMutableMapTypedLockMap_isReportedAndReleased() {
+        val lock = Mutex()
+        lock.lockNow()
+        InterfaceTypedLocks.locks[7L] = lock
+        try {
+            val rule = RoomTestDb(knownHeldLocks = emptyList(), lockWaitMillis = SHORT_WAIT, extraLocks = {
+                listOf(RoomTestDb.mapLock("InterfaceTypedLocks.lockFor", InterfaceTypedLocks::class.java, 7L, lock))
+            })
+            val message = runRule(rule) {}?.message.orEmpty()
+
+            assertTrue(message, message.contains("`InterfaceTypedLocks.lockFor(7)` still held at teardown"))
+            assertFalse(message, message.contains("could not be released"))
+            assertTrue("$message", InterfaceTypedLocks.locks.isEmpty())
+        } finally {
+            InterfaceTypedLocks.locks.clear()
         }
     }
 

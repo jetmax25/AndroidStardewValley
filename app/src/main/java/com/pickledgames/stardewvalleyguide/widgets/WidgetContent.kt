@@ -102,10 +102,19 @@ private fun Birthdays(content: WidgetEntryContent.Birthdays) {
     }
 }
 
+/** The largest font scale at which the Locator's note may take a second line. */
+private const val LOCATOR_WRAPPING_FONT_SCALE = 1.15f
+
 @Composable
 private fun Locator(content: WidgetEntryContent.Locator) {
     Title(WidgetStrings.LOCATOR)
-    Text(WidgetStrings.locatorNote(content.dateLabel, content.locator.timeLabel), style = secondary())
+    // One line past the font scale the four rows still fit at with two, so they stay whole (BACKLOG 18.1.9).
+    val large = LocalContext.current.resources.configuration.fontScale > LOCATOR_WRAPPING_FONT_SCALE
+    Text(
+        WidgetStrings.locatorNote(content.dateLabel, content.locator.timeLabel),
+        style = secondary(),
+        maxLines = if (large) 1 else 2,
+    )
     if (content.locator.villagers.isEmpty()) Text(WidgetStrings.NO_VILLAGERS, style = body())
     content.locator.villagers.forEach { villager ->
         Row(GlanceModifier.fillMaxWidth()) {

@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasParent
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -203,6 +207,8 @@ class FarmsScreenTest {
         compose.onNodeWithTag(FarmsMetric.ADD_TAG).performClick()
         waitFor(FarmEditorMetric.TYPE_TAG)
         compose.onNodeWithContentDescription("Farm type: Standard").assertExists()
+        // ASV-693 18.1.5: the name says the type; no state says it again.
+        compose.onNode(hasParent(hasTestTag(FarmEditorMetric.TYPE_TAG)) and hasClickAction()).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
 
         compose.onNodeWithContentDescription("Farm type: Standard").performClick()
         compose.onNodeWithText("Beach").performClick()

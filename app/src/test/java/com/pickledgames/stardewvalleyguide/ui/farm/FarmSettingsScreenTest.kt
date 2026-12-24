@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
+import androidx.compose.ui.test.assert
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -208,7 +209,10 @@ class FarmSettingsScreenTest {
         compose.onNodeWithText(FarmSettingsStrings.JOJA).performClick()
 
         waitForStored { it.route == FarmRoute.JOJA }
-        waitFor(hasContentDescription(routeTitle(FarmSettingsStrings.JOJA)) and hasState(FarmSettingsStrings.JOJA))
+        waitFor(hasContentDescription(routeTitle(FarmSettingsStrings.JOJA)) and hasClickAction())
+        // ASV-693 18.1.5: the title says the chosen route, so the menu has no state to say it again.
+        compose.onNode(hasContentDescription(routeTitle(FarmSettingsStrings.JOJA)) and hasClickAction())
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
         compose.onNode(
             hasContentDescription(CommunityCenterStrings.TITLE) and hasClickAction() and

@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
-import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
@@ -32,7 +31,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * ASV-572: [SkullCavernProgress] over a Room [FarmStore]. Ports iOS `SkullCavernProgressTests`
@@ -218,49 +216,31 @@ class SkullCavernProgressTest {
     }
 
     /**
-     * The lock: two [SkullCavernProgress] on one farm each `update { staircases + 1 }` from 10 at once, on two real
-     * threads. A Room query callback holds each read of the luck rows, which [SkullCavernProgress.update] makes after
-     * the kit's text, until both have read (or [GATE_SECONDS] pass), so both have the kit they will change. Under the per-farm lock the second update reads only after the
-     * first wrote 11, so the kit ends at 12. With the lock removed, or the read taken before the lock, both read 10 and
-     * both write 11.
-     *
-     * Its own database (two threads, a query callback) and `io = Dispatchers.IO`, never [RoomTestDb.io] (one thread,
-     * which would queue the second writer behind the first). One [SkullCavernProgress] per writer, as two screens on two
-     * tabs: they share only the process-wide lock.
+     * Two quick changes of the kit both land. Each change waits, between its read and its write, for the other to have
+     * read too: with no lock both have then read 10 before either writes, on every run. With the lock the second cannot
+     * read until the first has written, so the first gives up the wait after [GATE_SECONDS].
      */
     @Test
     fun twoKitChangesOnTwoThreadsBothLand() {
         val reads = CountDownLatch(2)
-        val armed = AtomicBoolean(false)
-        val racing = Room.inMemoryDatabaseBuilder(context, StardewDatabase::class.java)
-            .allowMainThreadQueries()
-            .setQueryCallback(
-                { sql, args ->
-                    if (armed.get() && sql.startsWith(ROWS_READ) && CaveGuideDomains.SKULL_LUCK in args && reads.count > 0) {
-                        reads.countDown()
-                        reads.await(GATE_SECONDS, TimeUnit.SECONDS)
-                    }
-                },
-                Runnable::run,
-            )
-            .build()
         val pool = Executors.newFixedThreadPool(2)
         try {
-            val racingFarm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard))
-            fun racingStore() = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
-            runBlocking { SkullCavernProgress(racingStore(), racingFarm).setLastKit(RunKit(staircases = 10, bombs = 6)) }
-            armed.set(true) // the setup's write is not gated
+            runBlocking { progress.setLastKit(RunKit(staircases = 10, bombs = 6)) }
             val writers = List(2) {
-                val writer = SkullCavernProgress(racingStore(), racingFarm)
-                pool.submit { runBlocking(Dispatchers.IO) { writer.update { it.copy(staircases = it.staircases + 1) } } }
+                pool.submit {
+                    runBlocking(Dispatchers.IO) {
+                        SkullCavernProgress(store, farm).update {
+                            reads.countDown()
+                            reads.await(GATE_SECONDS, TimeUnit.SECONDS)
+                            it.copy(staircases = it.staircases + 1)
+                        }
+                    }
+                }
             }
             writers.forEach { it.get(20, TimeUnit.SECONDS) }
-            assertEquals("no read reached the gate: has the luck query changed?", 0L, reads.count)
-            val stored = runBlocking { SkullCavernProgress(racingStore(), racingFarm).observe().first() }
-            assertEquals("a change was lost: both read 10", RunKit(staircases = 12, bombs = 6), stored)
+            assertEquals("a change was lost: both read 10", RunKit(staircases = 12, bombs = 6), kit())
         } finally {
             pool.shutdownNow()
-            racing.close()
         }
     }
 
@@ -291,8 +271,6 @@ class SkullCavernProgressTest {
     }
 
     private companion object {
-        /** `TrackerProgressDao.rowsOfDomainNow`: the luck read inside [SkullCavernProgress.update]. */
-        const val ROWS_READ = "SELECT * FROM tracker_progress WHERE farmId = ? AND domain = ? ORDER BY entityId, playerId"
 
         const val LAST_WRITE_FAILS = "the last row write fails"
 

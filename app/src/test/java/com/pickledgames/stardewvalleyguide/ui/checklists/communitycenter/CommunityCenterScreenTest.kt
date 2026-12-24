@@ -1,5 +1,13 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import kotlinx.coroutines.CompletableDeferred
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
+import androidx.compose.ui.semantics.getOrNull
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -223,6 +231,47 @@ class CommunityCenterScreenTest {
     }
 
     // Ticket criteria
+
+    /** ASV-693 E2: a restore draws the header alone until the rooms are read again; the scroll comes back with them. */
+    @Test
+    @Config(qualifiers = "w411dp-h500dp")
+    fun theScrollSurvivesARestoreWhoseRoomsArriveLate() {
+        val rooms = runBlocking {
+            farmStore.ensureFirstFarm()
+            val farm = checkNotNull(farmStore.currentFarm().first())
+            CommunityCenterRooms(farmStore, guideData).rooms(farm).first()
+        }
+        var gate = CompletableDeferred<Unit>().apply { complete(Unit) }
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            val loaded by produceState<List<CcRoom>?>(null) {
+                gate.await()
+                value = rooms
+            }
+            StardewTheme(darkTheme = false, language = "en") {
+                CommunityCenterList(
+                    rooms = loaded, isRemixed = false, changeOptions = { emptyList() }, store = listOptions,
+                    farmName = null, sprite = { null }, onToggle = {}, onChoose = { _, _ -> }, onOpen = {}, onOpenShopping = {},
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(12)
+        compose.waitForIdle()
+        fun drawn() = compose.onAllNodesWithTag(CommunityCenterListMetric.ROW_TAG).fetchSemanticsNodes()
+            .map { it.boundsInRoot.top to it.config.getOrNull(SemanticsProperties.ContentDescription) }
+        val before = drawn()
+        assertTrue("no rows", before.isNotEmpty())
+
+        gate = CompletableDeferred()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertTrue("the rooms were not held back", drawn().isEmpty())
+        compose.runOnIdle { gate.complete(Unit) }
+        compose.waitForIdle()
+
+        assertEquals(before, drawn())
+    }
 
     @Test
     fun theHubsCommunityCenterRow_opensIt() {

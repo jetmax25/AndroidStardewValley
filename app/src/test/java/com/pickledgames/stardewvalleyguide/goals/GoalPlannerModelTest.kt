@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.goals
 
+import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -57,7 +58,11 @@ class GoalPlannerModelTest {
 
     @Volatile
     private var hold: CompletableDeferred<Unit>? = null
+    @Volatile
     private var broken = false
+
+    @Volatile
+    private var milestoneReads = 0
     private val built = ArrayList<Boolean>()
 
     // Wiki "Parsnip": Spring. Wiki "Pufferfish": Summer.
@@ -95,7 +100,10 @@ class GoalPlannerModelTest {
             return this@GoalPlannerModelTest.requirements[kind].orEmpty()
         }
 
-        override suspend fun milestones(kind: GoalKind) = this@GoalPlannerModelTest.milestones[kind].orEmpty()
+        override suspend fun milestones(kind: GoalKind): List<GoalMilestone> {
+            milestoneReads++
+            return this@GoalPlannerModelTest.milestones[kind].orEmpty()
+        }
     }
 
     /** Counts the loads handed to it, so a test sees one start the moment the model asks. */
@@ -198,6 +206,18 @@ class GoalPlannerModelTest {
         assertEquals("Golden Walnuts · Needs: Dig Site", locked.subtitle)
         model.run { checkOff(locked) }
         assertTrue(calls.none { it.startsWith("checkOff") })
+    }
+
+    /** ASV-693 18.1.7: Today draws no milestones, so its loop reads none; the Goal Planner screen's load does. */
+    @Test
+    fun todaysPlansReadNoMilestonesAndTheScreensDo() {
+        plan(GoalKind.COMMUNITY_CENTER)
+        val today = runBlocking { todayGoalPlans(goals, source, FarmDate(absoluteDay = 0)) }
+        assertEquals(1, today.size)
+        assertEquals(0, milestoneReads)
+
+        model().await { it.sections.isNotEmpty() }
+        assertTrue(milestoneReads > 0)
     }
 
     @Test

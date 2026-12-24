@@ -213,7 +213,8 @@ private fun Calculator(input: ItemRow, state: ChainCalculatorState, actions: Cha
         StardewMenuButton(
             title = ChainCalculatorMetric.menuTitle(ChainCalculatorModel.QUALITY_TITLE, quality),
             options = CropQuality.entries.map { StardewMenuOption(it.name, ArtisanText.title(it), isChosen = it == state.quality) },
-            value = quality,
+            // The title says the value, so TalkBack gets no state as well.
+            value = null,
             onChoose = { id -> CropQuality.entries.firstOrNull { it.name == id }?.let(actions.chooseQuality) },
             modifier = Modifier.fillMaxWidth().testTag(ChainCalculatorMetric.QUALITY_TAG),
         )

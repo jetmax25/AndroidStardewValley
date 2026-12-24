@@ -21,6 +21,7 @@ import androidx.glance.testing.unit.hasTextEqualTo
 import androidx.test.core.app.ApplicationProvider
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -224,6 +225,13 @@ class WidgetContentTest {
         }
     }
 
+    /**
+     * The sessions' thread: one at a time, as a placed widget's session runs on the main thread. Its first frame is then
+     * the content's (BACKLOG 18.2.5: on several threads an empty root could come first).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val oneThread = Dispatchers.Default.limitedParallelism(1)
+
     /** A placed widget's live session: the store's new write reaches the widget already drawn. */
     @OptIn(ExperimentalGlanceApi::class)
     @Test
@@ -232,14 +240,14 @@ class WidgetContentTest {
         val store = WidgetSnapshotStore.create(context)
         store.write(widgetSnapshot())
         val drawn = Channel<List<String>>(Channel.UNLIMITED)
-        val session = launch(Dispatchers.Default) {
+        val session = launch(oneThread) {
             PerfectionWidget()
                 .runComposition(context, sizes = listOf(DpSize(250.dp, 200.dp)))
                 .collect { drawn.send(texts(it.apply(context, FrameLayout(context)))) }
         }
         try {
             withTimeout(60.seconds) {
-                assertEquals(listOf("Perfection", "42%"), drawn.firstFrame())
+                assertEquals(listOf("Perfection", "42%"), drawn.receive())
                 store.write(widgetSnapshot(percent = 57))
                 var texts = drawn.receive()
                 while (texts == listOf("Perfection", "42%")) texts = drawn.receive()
@@ -257,14 +265,14 @@ class WidgetContentTest {
         WidgetSnapshotStore.create(context).write(widgetSnapshot())
         val locked = listOf("Pro", "Unlock Pro to see this widget.")
         val drawn = Channel<List<String>>(Channel.UNLIMITED)
-        val session = launch(Dispatchers.Default) {
+        val session = launch(oneThread) {
             PerfectionWidget()
                 .runComposition(context, sizes = listOf(DpSize(250.dp, 200.dp)))
                 .collect { drawn.send(texts(it.apply(context, FrameLayout(context)))) }
         }
         try {
             withTimeout(60.seconds) {
-                assertEquals(locked, drawn.firstFrame())
+                assertEquals(locked, drawn.receive())
                 buyPro()
                 var texts = drawn.receive()
                 while (texts == locked) texts = drawn.receive()
@@ -273,17 +281,6 @@ class WidgetContentTest {
         } finally {
             session.cancel()
         }
-    }
-
-    /**
-     * The first frame that shows anything. Glance's `runSession` starts composing and watching the recomposer in two
-     * coroutines; a collector on a multi-threaded dispatcher, as here, can see the recomposer idle before the content is
-     * set and get the empty root first. A placed widget's session runs on the main thread, in order, so never there.
-     */
-    private suspend fun Channel<List<String>>.firstFrame(): List<String> {
-        var texts = receive()
-        while (texts.isEmpty()) texts = receive()
-        return texts
     }
 
     private fun texts(view: View): List<String> = when (view) {

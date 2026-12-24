@@ -15,7 +15,8 @@ class LatestOnlyTest {
 
     @Test
     fun overtakenRefreshesAreSkippedAndTheLastSettingWins() = runBlocking {
-        val latest = LatestOnly(CoroutineScope(Dispatchers.Default))
+        // Unconfined: a work nothing holds back runs inside `run`, so one that starts beside the first is seen at once.
+        val latest = LatestOnly(CoroutineScope(Dispatchers.Unconfined))
         var setting = "on"
         val seen = java.util.Collections.synchronizedList(mutableListOf<String>())
         val started = CompletableDeferred<Unit>()

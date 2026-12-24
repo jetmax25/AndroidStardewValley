@@ -1,5 +1,11 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.museum
 
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -170,6 +176,50 @@ class MuseumDetailScreenTest {
     }
 
     // Ticket criteria
+
+    /** ASV-693 E2: a restore draws the page empty until it is read again; the scroll comes back with the page. */
+    @Test
+    @Config(qualifiers = "w411dp-h240dp")
+    fun theScrollSurvivesARestoreWhoseContentArrivesLate() {
+        val deps = ChecklistsDependencies(
+            farmStore = farmStore,
+            guideData = guideData,
+            listDisplayOptions = ListDisplayOptionsStore(
+                context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+            ),
+            sprite = { SpriteResolver.resolve(context, it) },
+            openItem = {},
+            push = {},
+        )
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                WithTestShell(deps.farmStore, deps.guideData) { MuseumDetailScreen(deps, ShellTab.Checklists, "lostbook:1", onDone = {}) }
+            }
+        }
+        fun scrollers() = compose.onAllNodes(hasScrollAction()).fetchSemanticsNodes()
+        fun offset() = scrollers().firstOrNull()?.config?.get(SemanticsProperties.VerticalScrollAxisRange)?.value?.invoke() ?: 0f
+        fun range() = scrollers().firstOrNull()?.config?.get(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f
+        compose.waitUntil(TIMEOUT) { range() > 0f && range() > 0f }
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val before = offset()
+        assertTrue("the page did not scroll", before > 0f)
+
+        val release = CountDownLatch(1)
+        try {
+            room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
+            restoration.emulateSavedInstanceStateRestore()
+            compose.waitForIdle()
+            assertTrue("the page was not held back", !(range() > 0f))
+        } finally {
+            release.countDown()
+        }
+        compose.waitUntil(TIMEOUT) { range() > 0f }
+        compose.waitForIdle()
+
+        assertEquals(before, offset())
+    }
 
     @Test
     fun lostBook1_showsTheBook_withNoPrice_andItsLocationsFromMuseumJson() {

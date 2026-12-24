@@ -182,7 +182,8 @@ internal fun FarmEditorContent(
                         options = FarmType.entries.map { option ->
                             StardewMenuOption(option.name, option.displayName, isChosen = option == type)
                         },
-                        value = type.displayName,
+                        // The title says the value, so TalkBack gets no state as well.
+                        value = null,
                         onChoose = { chosen -> typeName = chosen },
                         modifier = Modifier.fillMaxWidth().testTag(FarmEditorMetric.TYPE_TAG),
                     )

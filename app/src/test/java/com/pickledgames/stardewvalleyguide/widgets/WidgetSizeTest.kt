@@ -40,7 +40,7 @@ class WidgetSizeTest {
 
     @Test
     fun theLocatorsFourRows_fitItsSmallestSize_atALargeFont() {
-        RuntimeEnvironment.setFontScale(1.15f)
+        RuntimeEnvironment.setFontScale(1.3f)
         assertAllRowsWhole()
     }
 

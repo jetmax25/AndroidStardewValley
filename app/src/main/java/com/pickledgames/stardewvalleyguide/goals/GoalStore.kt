@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.goals
 
+import com.pickledgames.stardewvalleyguide.utils.Iso8601
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerSlots
@@ -14,9 +15,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
-import java.time.format.DateTimeParseException
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -118,9 +116,6 @@ class GoalStore(
         /** The lock every goal store of farm [farmId] writes under. */
         internal fun lockFor(farmId: Long): Mutex = locks.computeIfAbsent(farmId) { Mutex() }
 
-        /** Swift's `.iso8601` strategy reads `yyyy-MM-ddTHH:mm:ss` and a `Z` or `±hh:mm` offset; no fraction. */
-        private val ISO_8601 = Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})""")
-
         /** The readable goals of one read of the domain, in index order. */
         private fun records(rows: Map<String, TrackerSlots>): List<GoalRecord> =
                 TrackerDomainIndex.union(rows).mapNotNull { id ->
@@ -139,7 +134,7 @@ class GoalStore(
         /** [payload] as Swift's `JSONEncoder` with `.sortedKeys` and `.iso8601` writes it; a nil key is left out. */
         internal fun encode(payload: Payload): String = IosJsonObject.write(
                 listOfNotNull(
-                        "created" to IosJson.quote(DateTimeFormatter.ISO_INSTANT.format(payload.created)),
+                        "created" to IosJson.quote(Iso8601.format(payload.created)),
                         "kind" to IosJson.quote(payload.kind),
                         payload.targetSeason?.let { "targetSeason" to IosJson.quote(it.raw) },
                         payload.targetYear?.let { "targetYear" to it.toString() }
@@ -153,7 +148,7 @@ class GoalStore(
         internal fun decode(text: String?): Payload? {
             val fields = IosJsonObject.read(text) ?: return null
             val kind = fields["kind"] as? String ?: return null
-            val created = (fields["created"] as? String)?.let(::parseIso) ?: return null
+            val created = (fields["created"] as? String)?.let(Iso8601::parse) ?: return null
             val rawSeason = fields["targetSeason"]
             val season = if (rawSeason == null) null else Season.entries.firstOrNull { it.raw == rawSeason } ?: return null
             val rawYear = fields["targetYear"]
@@ -161,13 +156,5 @@ class GoalStore(
             return Payload(kind, season, year, created)
         }
 
-        private fun parseIso(text: String): Instant? {
-            if (!ISO_8601.matches(text)) return null
-            return try {
-                OffsetDateTime.parse(text).toInstant()
-            } catch (_: DateTimeParseException) {
-                null
-            }
-        }
     }
 }

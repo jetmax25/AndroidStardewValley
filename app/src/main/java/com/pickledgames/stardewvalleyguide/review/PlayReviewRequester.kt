@@ -28,8 +28,8 @@ fun interface PreparedReview {
 }
 
 /**
- * `requestReviewFlow` then `launchReviewFlow`; errors are ignored. It cannot be built under Robolectric, so a test
- * application that forgets to override `StardewApp.reviewRequester` fails instead of calling Play.
+ * `requestReviewFlow` then `launchReviewFlow`; errors are ignored. Its `init` check refuses to run under Robolectric,
+ * so a test application that forgets to override `StardewApp.reviewRequester` fails instead of calling Play.
  */
 class PlayReviewRequester(context: Context) : ReviewRequester {
 
