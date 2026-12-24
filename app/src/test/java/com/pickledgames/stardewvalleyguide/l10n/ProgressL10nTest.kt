@@ -158,7 +158,7 @@ class ProgressL10nTest {
     fun achievements() {
         val deps = deps()
         screen(deps, waitFor = { hasTextNow("Greenhorn") }) { AchievementsListScreen(deps, ShellTab.Checklists) }
-        screen(deps, waitFor = { hasTextNow("Gourmet Chef") }) {
+        screen(deps, waitFor = { hasTextNow(tr("Requirement")) }) {
             AchievementDetailScreen(deps, ShellTab.Checklists, "gourmet-chef")
         }
     }
@@ -177,13 +177,9 @@ class ProgressL10nTest {
     @Test
     fun equipmentPages() {
         val deps = deps()
-        for ((id, name) in listOf(
-            "rusty-sword" to "Rusty Sword",
-            "sneakers" to "Sneakers",
-            "parrot-egg" to "Parrot Egg",
-            "cowboy-hat" to "Cowboy Hat",
-        )) {
-            screen(deps, waitFor = { hasTextNow(name) }) {
+        // The bar names the entry before its page has loaded: wait for the page's own plank.
+        for (id in listOf("rusty-sword", "sneakers", "parrot-egg", "cowboy-hat")) {
+            screen(deps, waitFor = { hasTextNow(tr("Where to find")) }) {
                 EquipmentPageScreen(deps, ShellTab.Checklists, EquipmentPageTarget.Row(id))
             }
         }
@@ -223,7 +219,7 @@ class ProgressL10nTest {
             },
         ) { KillGoalsScreen(deps) }
         screen(deps, waitFor = { hasTextNow("Green Slime") }) { MonsterListScreen(deps) }
-        screen(deps, waitFor = { hasTextNow("Green Slime") }) { MonsterDetailScreen(deps, "green-slime") }
+        screen(deps, waitFor = { hasTextNow(tr("Where it spawns")) }) { MonsterDetailScreen(deps, "green-slime") }
     }
 
     // More and feedback
