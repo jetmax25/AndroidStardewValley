@@ -21,9 +21,9 @@
   "es": "La granja a la que ibas a importar ya no existe. Vuelve atrás, elige una granja e inténtalo de nuevo.",
   "pt-BR": "A fazenda de destino não existe mais. Volte, escolha uma fazenda e tente de novo.",
   "de": "Die Farm, in die importiert werden sollte, gibt es nicht mehr. Geh zurück, wähle eine Farm und versuch es erneut.",
-  "fr": "La ferme à remplir n’existe plus. Reviens en arrière, choisis une ferme et réessaie.",
+  "fr": "La ferme de destination n’existe plus. Reviens en arrière, choisis une ferme et réessaie.",
   "zh-Hans": "要导入的农场已不存在。请返回，选择一个农场后重试。",
-  "ja": "インポート先の牧場はもうありません。戻って牧場を選び、もう一度お試しください。",
+  "ja": "取り込み先の牧場はもうありません。戻って牧場を選び、もう一度お試しください。",
   "state": "needs_review"
  },
  "Save too large": {

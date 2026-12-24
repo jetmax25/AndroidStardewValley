@@ -13,6 +13,10 @@ import java.io.File
  *   specifier rule, and `trc` where the translation differs between iOS tables;
  * - in the paths of `i18n/migrated/<group>.txt`: no other literal that reads as text;
  * - in all of `src/main`: no translation stored in a `val` of an object, a companion or a file, nor in an enum entry.
+ *
+ * It cannot see: a stored copy of a translating getter (`A(Words.DONE)`, `val ROWS = build()`, which would need the
+ * call graph across files), an unwrapped single lower-case word, nor which `tr(variable)` reads an `L("…")` key, so
+ * a key that differs between tables and is marked with `L` must be drawn with `trc` by hand. Only `src/main` is read.
  */
 internal object SourceScan {
     class Token(val text: String, val line: Int, val isString: Boolean = false, val startsLine: Boolean = false)
@@ -116,7 +120,8 @@ internal object SourceScan {
 
     class Literal(val text: String, val line: Int)
 
-    class Found(val keys: List<Key>, val literals: List<Literal>, val stored: List<Int>)
+    /** [singulars]: the `one` words of `trn` and `trnc`, which are drawn but are no catalog key. */
+    class Found(val keys: List<Key>, val literals: List<Literal>, val stored: List<Int>, val singulars: List<String>)
 
     private val OPEN = setOf("(", "[", "{")
     private val CLOSE = setOf(")", "]", "}")
@@ -153,6 +158,7 @@ internal object SourceScan {
     fun scan(source: String): Found {
         val tokens = tokens(source)
         val keys = mutableListOf<Key>()
+        val singulars = mutableListOf<String>()
         val exempt = BooleanArray(tokens.size)
 
         for (i in tokens.indices) {
@@ -185,6 +191,9 @@ internal object SourceScan {
                 val range = arguments.getOrNull(index) ?: continue
                 for (j in range) if (tokens[j].isString) exempt[j] = true
             }
+            for (index in keyArguments - wanted) {
+                arguments.getOrNull(index)?.let { range -> singulars += literalsOf(tokens, range).map { it.text } }
+            }
             arguments.getOrNull(wanted)?.let { range ->
                 for (literal in literalsOf(tokens, range)) keys += Key(name, table?.text, literal.text, literal.line)
             }
@@ -200,8 +209,16 @@ internal object SourceScan {
             if (!Regex("TAG|ROUTE|Tag|Route|tag$|route$").containsMatchIn(name)) continue
             // Over a function's parameters and the declared type, to the `=`.
             if (tokens.getOrNull(j)?.text == "(") j = call(tokens, j).close + 1
+            // A parameter's type ends at the next parameter too: `route: String, title: String = "…"`.
             if (tokens.getOrNull(j)?.text == ":") {
-                while (j < tokens.size && tokens[j].text !in setOf("=", "{", "}") && !tokens[j].startsLine) j++
+                var depth = 0
+                while (j < tokens.size && !tokens[j].startsLine) {
+                    val text = tokens[j].text
+                    if (depth == 0 && text in setOf("=", "{", "}", ",", ")")) break
+                    if (text == "(" || text == "<") depth++
+                    if (text == ")" || text == ">") depth--
+                    j++
+                }
             }
             if (tokens.getOrNull(j)?.text != "=") continue
             j++
@@ -217,7 +234,7 @@ internal object SourceScan {
         val literals = tokens.indices
             .filter { tokens[it].isString && !exempt[it] && readsAsText(tokens[it].text) }
             .map { Literal(tokens[it].text, tokens[it].line) }
-        return Found(keys, literals, stored(tokens))
+        return Found(keys, literals, stored(tokens), singulars)
     }
 
     private fun literalsOf(tokens: List<Token>, range: IntRange): List<Token> {
@@ -328,7 +345,7 @@ internal object SourceScan {
             val override = overlay[key.key]
             if (override != null) return Catalogs.overlayProblems(key.key, override)
             if (key.key in conflicting && key.function !in setOf("trc", "trnc", "L")) {
-                problems += "\"${key.key}\" differs between iOS tables: call trc with the table"
+                problems += "\"${key.key}\" differs between iOS tables: call trc (trnc for a counted string) with the table"
             }
             for (language in L10n.LANGUAGES) {
                 val file = ios.getValue(language)
@@ -396,6 +413,66 @@ class L10nSourceTest {
             SourceScan.unwrapped(path, sources.getValue(path), literals)
         }
         assertEquals(problems.joinToString("\n"), 0, problems.size)
+    }
+
+    /**
+     * A plain allow entry excuses its word in the source scan and in every sweep that names its file, so a group's
+     * own file may not hold a word the group also translates: an unwrapped copy of it would pass both. Such a word
+     * goes in a narrow, sweep-only file ([NARROW]) named only by the sweeps that draw it untranslated.
+     */
+    @Test
+    fun noAllowEntryExcusesAWordItsGroupTranslates() {
+        assertEquals(emptyList<String>(), translatedAllowEntries(sources()))
+    }
+
+    /**
+     * [files] are allow file names with their entries. A file is checked against the group its name starts with; a
+     * sweep-only file of no group (no `migrated/` partner) is checked against every group's words.
+     */
+    private fun translatedAllowEntries(
+        sources: Map<String, String>,
+        files: Map<String, List<L10nAllow.Entry>> = allowFiles(),
+    ): List<String> {
+        val migrated = File("src/test/resources/i18n/migrated")
+        val groups = migrated.listFiles().orEmpty().map { it.nameWithoutExtension }
+        val translated = HashMap<String, Set<String>>()
+        fun wordsOf(group: String) = translated.getOrPut(group) {
+            val paths = File(migrated, "$group.txt").readLines().map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") }
+            sources.filterKeys { file -> paths.any { file == it || file.startsWith("$it/") } }.values
+                .flatMap { source -> SourceScan.scan(source).let { found -> found.keys.map { it.key } + found.singulars } }
+                .toSet()
+        }
+        return files.toSortedMap().filterKeys { it !in NARROW }.flatMap { (name, entries) ->
+            val group = name.substringBefore('-')
+            val owners = if (group in groups) listOf(group) else groups
+            val words = owners.flatMapTo(HashSet()) { wordsOf(it) }
+            entries.filter { !it.isSourceOnly && it.literal in words }
+                .map { "$name.txt: \"${it.literal}\" is translated screen text" }
+        }
+    }
+
+    private fun allowFiles(): Map<String, List<L10nAllow.Entry>> =
+        File("src/test/resources/i18n/allow").listFiles().orEmpty().map { it.nameWithoutExtension }
+            .associateWith { L10nAllow.of(it) }
+
+    /** A file of no group is still held to every group's words, a plural's `one` form among them. */
+    @Test
+    fun aSweepOnlyFileWithNoGroupIsHeldToEveryGroupsWords() {
+        val sources = mapOf("farm/F.kt" to """fun f(n: Int) = trn(n, "One thing", "%lld things")""")
+        fun entry(literal: String) = L10nAllow.Entry(literal, "a reason")
+
+        val found = translatedAllowEntries(sources, mapOf("nogroup" to listOf(entry("One thing"), entry("g"))))
+
+        assertEquals(listOf("nogroup.txt: \"One thing\" is translated screen text"), found)
+    }
+
+    private companion object {
+        /** The sweep-only files: each is named by the few sweeps that draw its words as iOS does, in English. */
+        val NARROW = setOf(
+            "checklists-seasons", "explore-english", "farm-keg", "farm-seasons", "farm-typelines", "farm-typenames",
+            "pro-goals", "progress-island", "progress-names", "shell-seasons", "villagers-dates", "villagers-names",
+        )
     }
 
     // One negative fixture per rule.
@@ -482,6 +559,21 @@ class L10nSourceTest {
             emptyList<String>(),
             unwrapped("""fun rowTag(id: Int): String = "Row ${'$'}{id + 1}" + " Tag" + id"""),
         )
+    }
+
+    /** A `route` or `tag` parameter does not excuse the default of the parameter after it. */
+    @Test
+    fun aRouteParameterDoesNotExcuseTheNextDefault() {
+        assertEquals(1, unwrapped("""class C(val route: String, val title: String = "Hello there")""").size)
+        assertEquals(1, unwrapped("""class C(val testTag: Map<String, Int>, val title: String = "Hello there")""").size)
+        assertEquals(emptyList<String>(), unwrapped("""class C(val route: Map<String, Int> = m(), val tag: String = "A Tag")"""))
+    }
+
+    /** The message names both ways to give a table. */
+    @Test
+    fun aConflictNamesTrcAndTrnc() {
+        val message = problems("""fun f() = tr("Done")""").single()
+        assertTrue(message, "trc" in message && "trnc" in message)
     }
 
     @Test

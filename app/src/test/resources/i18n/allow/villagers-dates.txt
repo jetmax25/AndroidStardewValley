@@ -1,0 +1,13 @@
+# Sweep-only (no migrated/ partner): weekday and season words iOS leaves English on some screens and the Calendar and
+# Schedule translate. Named only by the VillagersL10nTest sweeps that draw them in English.
+Monday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Tuesday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Wednesday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Thursday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Friday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Saturday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Sunday	iOS leaves weekday names English here (ShopsFeature/ShopHours.swift:45-47, BirthdaysFeature/BirthdaysModels.swift:29)
+Spring	iOS leaves season names English here (ShopsFeature/ShopsRows.swift:47-49, BirthdaysFeature/BirthdaysViewModel.swift:12,21, ItemDetailFeature/ItemDetailViewModel.swift:174)
+Summer	iOS leaves season names English here (ShopsFeature/ShopsRows.swift:47-49, BirthdaysFeature/BirthdaysViewModel.swift:12,21, ItemDetailFeature/ItemDetailViewModel.swift:174)
+Fall	iOS leaves season names English here (ShopsFeature/ShopsRows.swift:47-49, BirthdaysFeature/BirthdaysViewModel.swift:12,21, ItemDetailFeature/ItemDetailViewModel.swift:174)
+Winter	iOS leaves season names English here (ShopsFeature/ShopsRows.swift:47-49, BirthdaysFeature/BirthdaysViewModel.swift:12,21, ItemDetailFeature/ItemDetailViewModel.swift:174)

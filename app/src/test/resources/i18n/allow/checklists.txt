@@ -45,6 +45,3 @@ Dish: ${}	id: report context sent in feedback, never drawn
 Fish: ${}	id: report context sent in feedback, never drawn
 Museum: ${}	id: report context sent in feedback, never drawn
 Artifact	id: art asset name
-# TEMPORARY: delete these two entries when ASV-664 (which translates package notes) has merged.
-Add to to-do	notes/TodoLink.kt:32 is package notes, translated by ASV-664
-Added	notes/TodoLink.kt:35 is package notes, translated by ASV-664

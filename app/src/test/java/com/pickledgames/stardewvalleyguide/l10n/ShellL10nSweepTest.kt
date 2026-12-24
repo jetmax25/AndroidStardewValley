@@ -163,7 +163,8 @@ class ShellL10nSweepTest {
         page("tab/Checklists/skills", { tr("Mastery") }, listOf("Farming", "Fishing", "Combat")),
         page("tab/Checklists/achievements", "Greenhorn", listOf("Artisan")),
         page("tab/Checklists/equipment", { tr("Compare weapons") }),
-        page("tab/Farm/farmSettings", { tr("Remixed Bundles") }, SEASONS + "Community Center"),
+        // The farm type's name is a game name, English as iOS draws it (FarmSettingsView.swift:113, Farm.swift:31-37).
+        page("tab/Farm/farmSettings", { tr("Remixed Bundles") }, SEASONS + "Community Center" + "Standard"),
         page("tab/Farm/farms", { "· " + tr("Current") }, listOf("Standard Farm")),
         whole("tab/Farm/saveImport", { tr("Where are my saves?") }),
         page("tab/Farm/crops", "Cactus Fruit", SEASONS),
@@ -226,7 +227,8 @@ class ShellL10nSweepTest {
             page("$checklists/perfection/shipping", "Daffodil", SEASONS),
             page("$checklists/perfection/villagers", "Vincent"),
             page("$checklists/equipment/compare", "Rusty Sword"),
-            whole("$farm/farms/edit/-1", { tr("Submit") }),
+            // English as iOS draws it (FarmCreatorViewController.swift:116, Farm.swift:31-37).
+            whole("$farm/farms/edit/-1", { tr("Submit") }, listOf("Standard")),
             tagged("$farm/crops/plantings", PlantingsMetric.rowTag(PLANTING)),
             page("$farm/crop/${encoded("(O)24")}", "3.75", SEASONS),
             page("$farm/crop/${encoded("(O)24")}/calculator", "Parsnip", SEASONS + "Keg"),
@@ -261,7 +263,7 @@ class ShellL10nSweepTest {
             page("$farm/fruitTree/${encoded(TREE)}/item", "Apple"),
             page("$farm/animals/entry/$ENTRY", { tr("Products") }),
             page("$farm/animals/edit/$ENTRY", "Bessie"),
-            page("$farm/farms/edit/$farmId", "Zyxwell"),
+            page("$farm/farms/edit/$farmId", "Zyxwell", listOf("Standard")), // the same editor and type line
             page("$farm/todo/$todoId", "Water the crops"),
             page("$farm/note/$noteId", "Buy seeds"),
             page("$explore/festivals", "Flower Dance"),

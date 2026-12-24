@@ -58,7 +58,13 @@ held (`noMarkerShowsWhileAPageLoads`; pages that draw whole, with nothing to loa
 A page is also read only once it has settled (no guide or store read running, the words unchanged): the first CI run
 after the review caught a villager page whose map link loads after its marker.
 
-With the bodies read, what stays English is guide data or text iOS leaves English: map times ("9:00 AM",
+What the settle wait cannot catch: a part that arrives after three identical looks with no guide or store read running,
+such as one that waits on a database query alone, on another dispatcher, or on a timer. Such a part is read by a run
+that happens to be slow enough and missed by one that is not; only a marker on that part holds the walk to it (as for
+the villager page's map link).
+
+With the bodies read, what stays English is guide data or text iOS leaves English: the farm type's name on Farm
+settings and the two farm editors (`FarmSettingsView.swift:113`, `FarmCreatorViewController.swift:116`, after ASV-674), map times ("9:00 AM",
 `MapFeature.swift:19`), skill and achievement names ("Farming", "Artisan"), the season in the fruit tree's facts, and
 the note's real date.
 

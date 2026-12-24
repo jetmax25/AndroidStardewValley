@@ -1,0 +1,6 @@
+# Sweep-only (no migrated/ partner): guide data names that are also words this group translates. Named only by the
+# VillagersL10nTest sweeps that draw the name.
+Equipment	item category, guide data iOS shows as written (GiftsFeature/GiftsModels.swift:120,139-141)
+Traveling Cart	shop name, guide data as written (ShopsFeature/ShopsRows.swift)
+Calendar	item name, guide data as written
+Slingshot	guide data name of a shop's stock, English as iOS (ShopsFeature/ShopsViewModels.swift:158)

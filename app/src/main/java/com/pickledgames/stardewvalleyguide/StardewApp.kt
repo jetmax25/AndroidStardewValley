@@ -1,7 +1,10 @@
 package com.pickledgames.stardewvalleyguide
 
+import kotlin.concurrent.thread
+import androidx.annotation.VisibleForTesting
 import android.app.Application
 import android.content.res.Configuration
+import android.util.Log
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.google.android.gms.ads.MobileAds
 import com.jakewharton.threetenabp.AndroidThreeTen
@@ -11,6 +14,7 @@ import com.pickledgames.stardewvalleyguide.ads.GmsAdSdk
 import com.pickledgames.stardewvalleyguide.dagger.*
 import com.pickledgames.stardewvalleyguide.farm.DailyDomainRegistrations
 import com.pickledgames.stardewvalleyguide.l10n.L10n
+import com.pickledgames.stardewvalleyguide.reminders.ReminderScheduler
 import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
@@ -35,6 +39,8 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         super.onCreate()
         // First: widgets, reminders and receivers draw text in a process with no activity (ASV-660).
         L10n.install(this)
+        // A process started by a language change keeps the channel's old name until something posts.
+        renameReminderChannel()
         component.inject(this)
         registerDailyDomains()
         AndroidThreeTen.init(this)
@@ -48,6 +54,25 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         L10n.install(this)
         // Also here, not only in the manifest's receiver: whichever runs first redraws the widgets (ASV-668).
         if (L10n.language != before) WidgetRefresher.languageChanged(this)
+        // Every time: the locale receiver may have installed the language first, which hides the change from here.
+        renameReminderChannel()
+    }
+
+    /** The last channel rename started; a test waits for it. */
+    @VisibleForTesting
+    internal var channelRename: Thread? = null
+        private set
+
+    /** Off the main thread: the name waits for the catalog, which must not hold up a start (ASV-660). */
+    private fun renameReminderChannel() {
+        channelRename = thread(name = "channel-rename") {
+            try {
+                ReminderScheduler.renameChannel(this)
+            } catch (e: Exception) {
+                // Only the name: the old one stays, and the app goes on.
+                Log.w("StardewApp", "channel rename", e)
+            }
+        }
     }
 
     /**
