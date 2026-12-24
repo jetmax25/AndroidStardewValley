@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.today
 
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.farm.FarmDate
 
 // Everything relevant to one farm day, as plain values: a 1:1 port of iOS `TodaySnapshot.swift` at `034ccf35`
@@ -37,7 +38,7 @@ data class TodayCart(
         val stillNeededItemCount: Int,
 ) {
     companion object {
-        const val STOCK_LABEL = "may be in stock"
+        val STOCK_LABEL: String get() = tr("may be in stock")
     }
 }
 
@@ -61,7 +62,7 @@ data class TodayVillagerLocation(
 
     companion object {
         /** Shown for a villager whose schedule has no entry yet at that time: never dropped, never invented. */
-        const val NOT_OUT_YET = "Not out yet"
+        val NOT_OUT_YET: String get() = tr("Not out yet")
     }
 }
 
@@ -73,7 +74,7 @@ data class TodayLocations(
 ) {
     companion object {
         /** The app cannot know the weather, so the sunny-day plan is shown and labelled. */
-        const val SCHEDULE_LABEL = "Sunny-day schedule"
+        val SCHEDULE_LABEL: String get() = tr("Sunny-day schedule")
     }
 }
 
@@ -124,9 +125,9 @@ data class TodayGoalItem(
         val group: String,
         val item: TodayItemRef?,
 ) {
-    /** "Community Center · Spring Crops Bundle". */
+    /** "Community Center · Spring Crops Bundle", the goal's title translated here ([goalTitle] stays English). */
     val subtitle: String
-        get() = "$goalTitle · $group"
+        get() = tr("%@ · %@", tr(goalTitle), group)
 }
 
 /** The sections, in the order the snapshot lists them (the goal's items last). */
@@ -192,7 +193,7 @@ sealed interface TodaySection {
 
     companion object {
         /** "May visit": the Bookseller section's wording. */
-        const val BOOKSELLER_LABEL = "may visit"
+        val BOOKSELLER_LABEL: String get() = tr("may visit")
     }
 }
 

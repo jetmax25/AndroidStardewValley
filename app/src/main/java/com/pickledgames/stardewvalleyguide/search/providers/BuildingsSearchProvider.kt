@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.search.providers
 
+import com.pickledgames.stardewvalleyguide.l10n.L
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
+import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchEntityProvider
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -30,17 +32,23 @@ class BuildingsSearchProvider(private val guideData: GuideData) : SearchEntityPr
             toolUpgrades: List<ToolUpgradeRow>,
             renovations: List<RenovationRow>,
         ): List<SearchEntity> {
-            fun entity(kind: String, id: String, title: String, what: String, goldCost: Int) = SearchEntity(
-                "$ID_PREFIX$kind:$id", SearchKind.UPGRADE, title, "$what · ${gold(goldCost)}", listOf(what, "Upgrade"), null,
-            )
+            fun entity(kind: String, id: String, title: String, what: String, goldCost: Int): SearchEntity {
+                val price = gold(goldCost)
+                return SearchEntity(
+                    "$ID_PREFIX$kind:$id", SearchKind.UPGRADE, title, "$what · $price", listOf(what, "Upgrade"), null,
+                    drawnSubtitle = DrawnText.Joined(
+                        listOf(DrawnText.Key(what), if (goldCost == 0) DrawnText.Key(price) else price), " · ",
+                    ),
+                )
+            }
             return buildings.map {
-                entity(BUILDING, it.id, it.name, if (it.category == "house") "House upgrade" else "Building", it.goldCost)
-            } + toolUpgrades.map { entity(TOOL_UPGRADE, it.id, it.name, "Tool upgrade", it.goldCost) } +
-                renovations.map { entity(RENOVATION, it.id, it.name, "Renovation", it.goldCost) }
+                entity(BUILDING, it.id, it.name, if (it.category == "house") L("House upgrade") else L("Building"), it.goldCost)
+            } + toolUpgrades.map { entity(TOOL_UPGRADE, it.id, it.name, L("Tool upgrade"), it.goldCost) } +
+                renovations.map { entity(RENOVATION, it.id, it.name, L("Renovation"), it.goldCost) }
         }
 
         /** iOS `BuildingsText.gold` (`BuildingsText.swift:7-9`): "4,000g"; "Free" for none. */
-        fun gold(amount: Int): String = if (amount == 0) "Free" else String.format(Locale.US, "%,dg", amount)
+        fun gold(amount: Int): String = if (amount == 0) L("Free") else String.format(Locale.US, "%,dg", amount)
 
         /** The row id a result's entity id names (the prefix dropped once), or null for another kind's. */
         fun rowId(fromEntityId: String): String? =
