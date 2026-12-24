@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
@@ -39,7 +40,8 @@ internal fun TodayInSeason(
     onOpenItem: (String) -> Unit,
     sprite: TodaySprite,
 ) {
-    Column {
+    // One TalkBack group: beside another card, this one is read whole.
+    Column(Modifier.semantics { isTraversalGroup = true }) {
         StardewPlank(StardewPlankForm.Plain(TodayStrings.IN_SEASON_NOW))
         Column(Modifier.padding(horizontal = TodayMetric.rowInset)) {
             if (state.inSeasonFailed) {

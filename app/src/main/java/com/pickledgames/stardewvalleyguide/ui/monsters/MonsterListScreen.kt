@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +32,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -103,7 +103,7 @@ private fun MonsterList(source: MonstersSource, deps: ChecklistsDependencies, mo
                 item(key = MonsterListTags.plank(section)) {
                     StardewPlank(StardewPlankForm.Plain(section.title), Modifier.testTag(MonsterListTags.plank(section)))
                 }
-                items(section.rows, key = { MonsterListTags.row(it) }) { row ->
+                stardewColumnItems(section.rows, "monsters.${MonsterListTags.plank(section)}", key = { MonsterListTags.row(it) }) { row, _ ->
                     StardewRow(
                         title = row.name,
                         subtitle = row.subtitle,

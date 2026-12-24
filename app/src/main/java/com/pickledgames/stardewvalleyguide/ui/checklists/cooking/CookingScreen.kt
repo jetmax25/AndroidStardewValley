@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
@@ -146,7 +146,7 @@ internal fun CookingList(
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                items(rows, key = { "cooking.row.${it.id}" }) { dish ->
+                stardewColumnItems(rows, "cooking", key = { "cooking.row.${it.id}" }) { dish, _ ->
                     StardewRow(
                         title = dish.name,
                         sprite = sprite(dish),

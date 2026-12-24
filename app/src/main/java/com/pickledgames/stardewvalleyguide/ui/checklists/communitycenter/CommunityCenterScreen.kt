@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
-import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsLazyColumn
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeaderFooter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
@@ -52,7 +51,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -243,7 +244,7 @@ internal fun CommunityCenterList(
                 coop = coop,
             )
             val scroll = rememberLateRowsScrollState(ready = rooms != null)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll.list) {
+            StardewColumnsLazyColumn(scroll, Modifier.weight(1f).fillMaxWidth()) {
                 item(key = "stardew.list.header") {
                     Column {
                         StardewRow(
@@ -294,7 +295,7 @@ internal fun CommunityCenterList(
                         stickyHeader(key = "cc.plank.${bundle.id}") {
                             SlotHeader(bundle, model, changeOptions(bundle), onChoose = { onChoose(bundle, it) })
                         }
-                        items(section.rows, key = { "cc.row.${bundle.id}.${it.key.domain}.${it.key.entityId}" }) { item ->
+                        stardewColumnItems(section.rows, "cc.${bundle.id}", key = { "cc.row.${bundle.id}.${it.key.domain}.${it.key.entityId}" }) { item, _ ->
                             StardewRow(
                                 title = item.displayLabel,
                                 sprite = sprite(item),

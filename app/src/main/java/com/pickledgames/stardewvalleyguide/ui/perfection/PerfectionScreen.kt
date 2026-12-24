@@ -57,6 +57,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsGrid
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
@@ -262,29 +263,33 @@ private fun PerfectionSections(
     }
 
     Header(PerfectionStrings.CATEGORIES_HEADER)
-    summary.categories.forEach { progress ->
-        ProgressRow(
-            title = progress.category.name,
-            caption = progress.weightCaption,
-            count = progress.count,
-            value = progress.valueText,
-            tag = PerfectionTags.category(progress.category.kind),
-            destination = PerfectionDestinations.category(progress.category.kind),
-            open = open,
-        )
+    StardewColumnsGrid(inset = 0.dp) {
+        summary.categories.forEach { progress ->
+            ProgressRow(
+                title = progress.category.name,
+                caption = progress.weightCaption,
+                count = progress.count,
+                value = progress.valueText,
+                tag = PerfectionTags.category(progress.category.kind),
+                destination = PerfectionDestinations.category(progress.category.kind),
+                open = open,
+            )
+        }
     }
     Footer(PerfectionStrings.CATEGORIES_FOOTER)
 
     Header(PerfectionStrings.OTHER_HEADER)
-    summary.otherGoals.forEach { goal ->
-        ProgressRow(
-            title = tr(goal.title),
-            count = goal.count,
-            value = goal.valueText,
-            tag = PerfectionTags.goal(goal.title),
-            destination = null,
-            open = open,
-        )
+    StardewColumnsGrid(inset = 0.dp) {
+        summary.otherGoals.forEach { goal ->
+            ProgressRow(
+                title = tr(goal.title),
+                count = goal.count,
+                value = goal.valueText,
+                tag = PerfectionTags.goal(goal.title),
+                destination = null,
+                open = open,
+            )
+        }
     }
 }
 

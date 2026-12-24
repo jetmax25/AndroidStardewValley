@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.ui.island
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +28,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -142,7 +142,7 @@ private fun ParrotUnlocksList(
         }
         if (state.rows.isNotEmpty()) {
             item(key = "island.unlocks.restPlank") { StardewPlank(StardewPlankForm.Plain(ParrotUnlocksModel.REST_TITLE)) }
-            items(state.rows, key = { "island.unlocks.row.${it.id}" }) { row ->
+            stardewColumnItems(state.rows, "island.unlocks", key = { "island.unlocks.row.${it.id}" }) { row, _ ->
                 ParrotUnlockRowView(row, toggle = { toggle(row) }, modifier = Modifier.stardewRowInset())
             }
         }

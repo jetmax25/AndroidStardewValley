@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -189,12 +190,10 @@ private fun LazyListScope.secretAreaRows(
     onToggle: (id: String) -> Unit,
     perform: (CaveAreaAction) -> Unit,
 ) {
-    state.rows.forEachIndexed { index, row ->
-        item(key = "caveGuide.secretArea.row.${row.id}") {
-            val bottom = if (index == state.rows.lastIndex) StardewSpace.m else 0.dp
-            Box(Modifier.stardewRowInset().padding(bottom = bottom)) {
-                SecretAreaRowView(row = row, toggle = { onToggle(row.id) }, perform = perform)
-            }
+    stardewColumnItems(state.rows, "secretAreas", key = { "caveGuide.secretArea.row.${it.id}" }) { row, inLastLine ->
+        val bottom = if (inLastLine) StardewSpace.m else 0.dp
+        Box(Modifier.stardewRowInset().padding(bottom = bottom)) {
+            SecretAreaRowView(row = row, toggle = { onToggle(row.id) }, perform = perform)
         }
     }
 }

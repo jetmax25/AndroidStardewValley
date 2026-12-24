@@ -57,7 +57,8 @@ internal fun StardewRemovableRow(
     swipeTag: String? = null,
     content: @Composable (actions: List<CustomAccessibilityAction>) -> Unit,
 ) {
-    var revealed by rememberSaveable { mutableStateOf(false) }
+    val ownReveal = rememberSaveable { mutableStateOf(false) }
+    var revealed by LocalStardewRowReveal.current ?: ownReveal
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val threshold = with(LocalDensity.current) { StardewRemovableRowMetric.swipeThreshold.toPx() }
     val across = remember { FloatArray(1) }

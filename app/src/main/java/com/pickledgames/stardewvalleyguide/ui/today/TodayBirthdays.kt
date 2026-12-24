@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import com.pickledgames.stardewvalleyguide.today.TodayStrings
 import com.pickledgames.stardewvalleyguide.today.TodayUiState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
@@ -44,7 +46,8 @@ internal fun TodayBirthdays(
     onOpenItem: (String) -> Unit,
     sprite: TodaySprite,
 ) {
-    Column {
+    // One TalkBack group: beside another card, this one is read whole.
+    Column(Modifier.semantics { isTraversalGroup = true }) {
         StardewPlank(StardewPlankForm.Plain(TodayStrings.BIRTHDAYS_TODAY))
         Column(Modifier.padding(horizontal = TodayMetric.rowInset).padding(bottom = StardewSpace.m)) {
             when (birthdaysPlaceholder(state)) {

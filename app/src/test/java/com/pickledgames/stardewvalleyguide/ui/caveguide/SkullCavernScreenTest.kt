@@ -18,6 +18,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -245,6 +246,25 @@ class SkullCavernScreenTest {
      * iOS `testTheRenderedCardLabelsTheFigure`: with the demo kit (ordinary luck, 10 staircases, 6 bombs) a node named
      * "Estimate: Floor 14" shows, its state the caption, with the breakdown line and the "How this is estimated" row.
      */
+    /** ASV-672: on a wide window the count rows, and the Qi rows, stand two to a line. */
+    @Test
+    @Config(qualifiers = "w874dp-h2400dp-xhdpi")
+    fun onAWideWindowTheCountAndQiRowsStandInColumns() {
+        seed()
+        host()
+        waitForRows()
+        val qi = models.single().state.value.qiRows
+        for (tags in listOf(
+            models.single().state.value.countRows.map { SkullCavernTags.count(it.count) },
+            qi.map { SkullCavernTags.qi(it.id) },
+        )) {
+            val first = compose.onNodeWithTag(tags[0]).getUnclippedBoundsInRoot()
+            val second = compose.onNodeWithTag(tags[1]).getUnclippedBoundsInRoot()
+            assertEquals("${tags[0]} and ${tags[1]} share a line", first.top, second.top)
+            assertTrue(second.left >= first.right)
+        }
+    }
+
     @Test
     fun theRenderedCardLabelsTheFigure() {
         seed()

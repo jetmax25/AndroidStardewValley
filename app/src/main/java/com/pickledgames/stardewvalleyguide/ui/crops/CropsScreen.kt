@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +55,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowStat
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
@@ -188,7 +188,7 @@ internal fun CropsList(
                         )
                     }
                 } else {
-                    items(state.crops, key = { "crops.row.${it.crop.id}" }) { row ->
+                    stardewColumnItems(state.crops, "crops", key = { "crops.row.${it.crop.id}" }) { row, _ ->
                         StardewRow(
                             title = row.name,
                             sprite = ItemSprite.of(graph, row.itemId, row.name),
@@ -205,7 +205,7 @@ internal fun CropsList(
                                 Modifier.testTag(CropsListMetric.PLANK_TAG),
                             )
                         }
-                        items(state.fruitTrees, key = { "crops.tree.${it.tree.id}" }) { row ->
+                        stardewColumnItems(state.fruitTrees, "crops.trees", key = { "crops.tree.${it.tree.id}" }) { row, _ ->
                             StardewRow(
                                 title = row.name,
                                 sprite = ItemSprite.of(graph, row.tree.fruitItemId, row.name),

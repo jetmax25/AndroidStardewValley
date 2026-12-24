@@ -44,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ItemSprite
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsLazyColumn
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
@@ -57,6 +58,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -215,7 +217,9 @@ private fun Volcano(
     val target = state?.scrollTarget
     LaunchedEffect(model, target, loaded) {
         if (model != null && state != null && target != null && loaded) {
-            if (target == VolcanoModel.DWARF_SHOP_ANCHOR) shopPlankIndex(state)?.let { scroll.list.scrollToItem(it) }
+            if (target == VolcanoModel.DWARF_SHOP_ANCHOR) {
+                shopPlankIndex(state)?.let { scroll.list.scrollToItem(scroll.columns.lazyIndexOf(it)) }
+            }
             model.clearScrollTarget()
         }
     }
@@ -265,7 +269,7 @@ private fun VolcanoList(
     modifier: Modifier,
     rows: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(modifier = modifier, state = scroll.list) {
+    StardewColumnsLazyColumn(scroll, modifier) {
         item(key = "stardew.list.header") {
             StardewListHeader(
                 placeholder = VolcanoModel.PLACEHOLDER,
@@ -321,35 +325,31 @@ private fun LazyListScope.volcanoRows(
             }
         }
     } else {
-        state.rows.forEachIndexed { index, row ->
-            item(key = "caveGuide.volcano.floor.${row.floor}") {
-                val bottom = if (index == state.rows.lastIndex) StardewSpace.m else 0.dp
-                Box(Modifier.stardewRowInset().padding(bottom = bottom)) {
-                    VolcanoFloorRowView(
-                        row = row,
-                        sprite = { itemId, name -> ItemSprite.of(tables.items, itemId, name) },
-                        toggle = { onToggle(row.floor) },
-                        perform = perform,
-                    )
-                }
+        stardewColumnItems(state.rows, "volcano.floors", key = { "caveGuide.volcano.floor.${it.floor}" }) { row, inLastLine ->
+            val bottom = if (inLastLine) StardewSpace.m else 0.dp
+            Box(Modifier.stardewRowInset().padding(bottom = bottom)) {
+                VolcanoFloorRowView(
+                    row = row,
+                    sprite = { itemId, name -> ItemSprite.of(tables.items, itemId, name) },
+                    toggle = { onToggle(row.floor) },
+                    perform = perform,
+                )
             }
         }
     }
     if (state.shopRows.isNotEmpty()) {
         item(key = VolcanoModel.DWARF_SHOP_ANCHOR) { StardewPlank(StardewPlankForm.Plain(VolcanoModel.DWARF_SHOP_TITLE)) }
-        state.shopRows.forEach { row ->
-            item(key = "caveGuide.volcano.shop.${row.id}") {
-                Box(Modifier.stardewRowInset()) {
-                    // iOS passes `image:` with the row's title as the name (a recipe's "… recipe" too) and no `value:`.
-                    StardewRow(
-                        title = row.title,
-                        subtitle = row.subtitle,
-                        sprite = ItemSprite.of(tables.items, row.itemId, row.title),
-                        showsSprite = true,
-                        onOpen = { onOpenItem(row.itemId) },
-                        modifier = Modifier.testTag(VolcanoTags.shop(row.id)),
-                    )
-                }
+        stardewColumnItems(state.shopRows, "volcano.shop", key = { "caveGuide.volcano.shop.${it.id}" }) { row, _ ->
+            Box(Modifier.stardewRowInset()) {
+                // iOS passes `image:` with the row's title as the name (a recipe's "… recipe" too) and no `value:`.
+                StardewRow(
+                    title = row.title,
+                    subtitle = row.subtitle,
+                    sprite = ItemSprite.of(tables.items, row.itemId, row.title),
+                    showsSprite = true,
+                    onOpen = { onOpenItem(row.itemId) },
+                    modifier = Modifier.testTag(VolcanoTags.shop(row.id)),
+                )
             }
         }
     }
