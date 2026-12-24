@@ -19,6 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -176,7 +178,7 @@ object VillagersGridMetric {
     const val LIST_ID: String = "villagers"
 
     /** The Romance section's stable key (iOS `romanceSectionTitle`). */
-    const val ROMANCE_SECTION_KEY: String = "Romance"
+    val ROMANCE_SECTION_KEY: String = L("Romance")
 
     /** The one inline pill row; Sort is in the sheet (iOS `pillSections`). */
     val PILL_SECTIONS: List<String> = listOf(ROMANCE_SECTION_KEY)
@@ -204,11 +206,11 @@ object VillagersGridMetric {
 
 /** The words the grid says. English only until the languages ticket (S9, decision D9). */
 object VillagersGridStrings {
-    const val TITLE: String = "Villagers"
+    val TITLE: String get() = tr("Villagers")
 
     /** GUIDELINES' placeholder (iOS `StardewListHeaderView.Placeholder.villagers`). */
-    const val SEARCH_PLACEHOLDER: String = "Search villagers"
+    val SEARCH_PLACEHOLDER: String get() = tr("Search villagers")
 
     /** The Romance section's words (iOS `romanceSectionText`). */
-    const val ROMANCE: String = "Romance"
+    val ROMANCE: String get() = tr("Romance")
 }

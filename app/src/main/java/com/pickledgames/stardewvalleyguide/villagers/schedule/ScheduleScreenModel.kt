@@ -5,6 +5,8 @@ import com.pickledgames.stardewvalleyguide.farm.FarmDate
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.ScheduleVariant
+import com.pickledgames.stardewvalleyguide.l10n.L
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
@@ -135,16 +137,17 @@ class ScheduleScreenModel(
 
     /** The flag's stable English name: its filter section's key, never localized (iOS SVG-539). */
     fun key(flag: ScheduleFlag): String = when (flag) {
-        ScheduleFlag.COMMUNITY_CENTER_RESTORED -> "Community Center restored"
-        ScheduleFlag.BUS_RESTORED -> "Bus repaired"
-        ScheduleFlag.BEACH_BRIDGE_REPAIRED -> "Beach bridge repaired"
-        ScheduleFlag.RAILROAD_OPEN -> "Railroad open"
-        ScheduleFlag.GREEN_RAIN -> "Green Rain"
+        ScheduleFlag.COMMUNITY_CENTER_RESTORED -> L("Community Center restored")
+        ScheduleFlag.BUS_RESTORED -> L("Bus repaired")
+        ScheduleFlag.BEACH_BRIDGE_REPAIRED -> L("Beach bridge repaired")
+        ScheduleFlag.RAILROAD_OPEN -> L("Railroad open")
+        ScheduleFlag.GREEN_RAIN -> L("Green Rain")
         ScheduleFlag.MARRIED -> "Married to $villagerName"
     }
 
-    /** The flag's drawn words. English until the languages ticket (S9, D9), so equal to [key]. */
-    fun title(flag: ScheduleFlag): String = key(flag)
+    /** The flag's drawn words. */
+    fun title(flag: ScheduleFlag): String =
+        if (flag == ScheduleFlag.MARRIED) tr("Married to %@", villagerName) else tr(key(flag))
 
     // Filters (session state)
 
@@ -210,7 +213,7 @@ class ScheduleScreenModel(
     private fun seasonSection(): ListDisplayOptionsMenu.Section {
         val filters = filters
         return ListDisplayOptionsMenu.Section(
-            key = SEASON_SECTION_KEY, title = SEASON_SECTION_KEY,
+            key = SEASON_SECTION_KEY, title = tr(SEASON_SECTION_KEY),
             choices = Season.entries.map { season ->
                 ListDisplayOptionsMenu.Choice(
                     title = title(season), isOn = filters.season == season, isDefault = season == filters.farmSeason,
@@ -222,7 +225,7 @@ class ScheduleScreenModel(
     private fun weekdaySection(): ListDisplayOptionsMenu.Section {
         val filters = filters
         return ListDisplayOptionsMenu.Section(
-            key = WEEKDAY_SECTION_KEY, title = WEEKDAY_SECTION_KEY,
+            key = WEEKDAY_SECTION_KEY, title = tr(WEEKDAY_SECTION_KEY),
             choices = FarmWeekday.entries.map { weekday ->
                 ListDisplayOptionsMenu.Choice(
                     title = title(weekday), pillTitle = shortTitle(weekday), isOn = filters.weekday == weekday,
@@ -235,7 +238,7 @@ class ScheduleScreenModel(
     private fun weatherSection(): ListDisplayOptionsMenu.Section {
         val rain = filters.rain
         return ListDisplayOptionsMenu.Section(
-            key = WEATHER_SECTION_KEY, title = WEATHER_SECTION_KEY,
+            key = WEATHER_SECTION_KEY, title = tr(WEATHER_SECTION_KEY),
             choices = listOf(
                 ListDisplayOptionsMenu.Choice(DRY_TITLE, isOn = !rain, isDefault = true) { setRain(false) },
                 ListDisplayOptionsMenu.Choice(RAIN_TITLE, isOn = rain) { setRain(true) },
@@ -246,7 +249,7 @@ class ScheduleScreenModel(
     private fun variantsSection(): ListDisplayOptionsMenu.Section {
         val showAll = filters.showAll
         return ListDisplayOptionsMenu.Section(
-            key = VARIANTS_SECTION_KEY, title = VARIANTS_SECTION_KEY,
+            key = VARIANTS_SECTION_KEY, title = tr(VARIANTS_SECTION_KEY),
             choices = listOf(
                 ListDisplayOptionsMenu.Choice(APPLIES_TITLE, isOn = !showAll, isDefault = true) { setShowAll(false) },
                 ListDisplayOptionsMenu.Choice(SHOW_ALL_TITLE, isOn = showAll) { setShowAll(true) },
@@ -266,42 +269,42 @@ class ScheduleScreenModel(
     }
 
     companion object {
-        // Section keys: the stable English names a pill row matches, never localized (iOS SVG-539, R51). The drawn
-        // words are the same English until the languages ticket (S9, D9).
-        const val SEASON_SECTION_KEY = "Season"
-        const val WEEKDAY_SECTION_KEY = "Weekday"
-        const val WEATHER_SECTION_KEY = "Weather"
-        const val VARIANTS_SECTION_KEY = "Variants"
+        // Section keys: the stable English names a pill row matches, never localized (iOS SVG-539, R51). Each is
+        // also the catalog key of the section's drawn title.
+        val SEASON_SECTION_KEY: String = L("Season")
+        val WEEKDAY_SECTION_KEY: String = L("Weekday")
+        val WEATHER_SECTION_KEY: String = L("Weather")
+        val VARIANTS_SECTION_KEY: String = L("Variants")
 
         /** The list header's pill rows, top to bottom (iOS D7): pass to [ListDisplayOptionsMenu.layout]. */
         val PILL_SECTION_KEYS = listOf(SEASON_SECTION_KEY, WEEKDAY_SECTION_KEY)
 
-        const val PLACEHOLDER = "Search places"
-        const val DRY_TITLE = "Dry"
-        const val RAIN_TITLE = "Rain"
-        const val APPLIES_TITLE = "The one that applies"
-        const val SHOW_ALL_TITLE = "Show all variants"
-        const val NO_TITLE = "No"
-        const val YES_TITLE = "Yes"
-        const val ALTERNATIVE_TEXT = "or (game picks)"
-        const val NO_SCHEDULE_TEXT = "No schedule"
+        val PLACEHOLDER: String get() = tr("Search places")
+        val DRY_TITLE: String get() = tr("Dry")
+        val RAIN_TITLE: String get() = tr("Rain")
+        val APPLIES_TITLE: String get() = tr("The one that applies")
+        val SHOW_ALL_TITLE: String get() = tr("Show all variants")
+        val NO_TITLE: String get() = tr("No")
+        val YES_TITLE: String get() = tr("Yes")
+        val ALTERNATIVE_TEXT: String get() = tr("or (game picks)")
+        val NO_SCHEDULE_TEXT: String get() = tr("No schedule")
 
         /** Display words for the season: no raw value reaches the screen. */
         fun title(season: Season): String = when (season) {
-            Season.SPRING -> "Spring"
-            Season.SUMMER -> "Summer"
-            Season.FALL -> "Fall"
-            Season.WINTER -> "Winter"
+            Season.SPRING -> tr("Spring")
+            Season.SUMMER -> tr("Summer")
+            Season.FALL -> tr("Fall")
+            Season.WINTER -> tr("Winter")
         }
 
         fun title(weekday: FarmWeekday): String = when (weekday) {
-            FarmWeekday.MONDAY -> "Monday"
-            FarmWeekday.TUESDAY -> "Tuesday"
-            FarmWeekday.WEDNESDAY -> "Wednesday"
-            FarmWeekday.THURSDAY -> "Thursday"
-            FarmWeekday.FRIDAY -> "Friday"
-            FarmWeekday.SATURDAY -> "Saturday"
-            FarmWeekday.SUNDAY -> "Sunday"
+            FarmWeekday.MONDAY -> tr("Monday")
+            FarmWeekday.TUESDAY -> tr("Tuesday")
+            FarmWeekday.WEDNESDAY -> tr("Wednesday")
+            FarmWeekday.THURSDAY -> tr("Thursday")
+            FarmWeekday.FRIDAY -> tr("Friday")
+            FarmWeekday.SATURDAY -> tr("Saturday")
+            FarmWeekday.SUNDAY -> tr("Sunday")
         }
 
         /** The pill's word: the first three letters ("Wed"), as iOS `ScheduleText.shortTitle`. */
