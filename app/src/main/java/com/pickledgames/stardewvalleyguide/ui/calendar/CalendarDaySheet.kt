@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import com.pickledgames.stardewvalleyguide.calendar.CalendarDaySheet
+import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFactCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
@@ -54,12 +56,12 @@ import kotlinx.coroutines.launch
 /** The sheet's words and tags. */
 object CalendarDaySheetMetric {
     /** iOS `CalendarDaySheetView.doneTitle`. */
-    const val DONE_TITLE: String = "Done"
+    val DONE_TITLE: String get() = trc("CalendarFeature", "Done")
 
     /** The handle's TalkBack action labels: Material's own wording (`m3c_bottom_sheet_*`). */
-    const val DISMISS_ACTION: String = "Dismiss bottom sheet"
-    const val EXPAND_ACTION: String = "Expand bottom sheet"
-    const val COLLAPSE_ACTION: String = "Collapse bottom sheet"
+    val DISMISS_ACTION: String get() = tr("Dismiss bottom sheet")
+    val EXPAND_ACTION: String get() = tr("Expand bottom sheet")
+    val COLLAPSE_ACTION: String get() = tr("Collapse bottom sheet")
 
     const val SHEET_TAG: String = "calendar.daySheet"
     const val FACTS_TAG: String = "calendar.daySheet.facts"

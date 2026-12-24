@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-660; every Sprint 8 ticket merged |
+| in-review | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `VillagersFeature`, `FriendshipFeature`, `GiftsFeature`, `BirthdaysFeature`, `EventsFeature`, `ScheduleFeature`, `ItemDetailFeature`, `CalendarFeature`, `MapFeature`, `ShopsFeature`
@@ -26,19 +26,76 @@ Packages owned (all files, listed in `i18n/migrated`): `villagers`, `ui/villager
 
 ## Acceptance criteria
 
-- [ ] `i18n/migrated/villagers.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
-- [ ] `VillagersL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
-- [ ] The same test has the `de` plural/positional case and the same-rows-as-English write case.
-- [ ] Test: in `de` the item page's domain button shows the German label and opens the same route as in English.
-- [ ] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] `i18n/migrated/villagers.txt` lists every package above and `L10nSourceTest` passes (it fails if one string is left unwrapped or untranslated).
+- [x] `VillagersL10nTest` sweeps every screen named above in pseudo and `de`: green, and it fails when one `tr(` in a drawn string is removed (close-out shows the run).
+- [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
+- [x] Test: in `de` the item page's domain button shows the German label and opens the same route as in English.
+- [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
+- [ ] Validate command green (`.claude/sprint-config.json`). Run by CI on the pull request; not run locally.
 
 ## Decisions taken by agents
 
 | Decision | Why |
 |---|---|
 | This package set is one lane | Files are disjoint from every other migration ticket, so up to 5 run at once. |
+| `domainDetails` and `DOMAIN_*` stay English identity; `ItemDetailStrings.domainLabel` translates the drawn words | `ChecklistsRoutes.domainRoute` and `CropsRoutes` match them (BACKLOG 9.1.5). |
+| Section keys (schedule, map, festivals, friendship, grid) are `L("…")`; titles are translated getters | Keys are stored and matched by pill rows. |
+| What iOS leaves English stays English, excused only for the screens that draw it (`allow/villagers-english.txt`) | A second allow file, so the Calendar and Schedule sweeps do not excuse weekday or season words. |
+| Weekday heads keep the first three letters of the translated day | iOS does the same (`CalendarText.swift:32`, `ScheduleViewModel.swift:261`). |
+| Four Android-only strings are in `i18n/android/villagers.json`, state `needs_review` | No iOS key: the three day-sheet handle actions and "No villager named %@". |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+**Commands run** (local; the full Validate command is CI's, the Mac being loaded)
+
+| Command | Result |
+|---|---|
+| `testDebugUnitTest --tests '*.VillagersL10nTest'` | BUILD SUCCESSFUL, 20 tests |
+| `verifyRoborazziDebug` filtered to `villagers, itemdetail, calendar, map, shops, ui.{villagers,itemdetail,calendar,map,shops,crops,design,checklists}, l10n, widgets, reminders, search` | BUILD SUCCESSFUL, no golden change |
+| `assembleDebug lintDebug` | BUILD SUCCESSFUL |
+| Python checks (reference data, item images, iOS strings, iOS content, v4 id map) | all pass |
+
+**Tests added:** `l10n/VillagersL10nTest` (20). No existing test changed. Screenshots: none new; English draws as before.
+
+**Guards broken once** (each restored after)
+
+| Removed | Test that failed |
+|---|---|
+| Romance `tr` | `villagerGrid` |
+| "%@ — Schedule" | `schedule` |
+| Heart event "Trigger" | `heartEvents` |
+| "Friendship" title | `friendshipAndEditor` |
+| "Gifts" title | `gifts` |
+| "Birthdays" title | `birthdays` |
+| "Patio: %@" | `villagerDetail` |
+| "No villager named %@" | `villagerNotFound` |
+| "Lasts %@ days." | `children` |
+| "Upcoming 7 days" | `calendarAndItsDaySheet` |
+| "Bring this" | `festivalsAndTheirPages` |
+| "Dismiss bottom sheet" | `theDaySheetsHandle_speaksGerman` |
+| Map "Time" | `mapAndItsPills` |
+| "Shops" title, cart alert | `shopsList` |
+| "Run by %@, %@" | `aShop` |
+| "Cart bundle items" | `theCartsItems` |
+| `domainLabel` translation | `theDomainButton_isTranslated_andOpensTheSameRoute`, `itemPage` |
+| cart alert `trn` | `germanPlurals_andPositionalArguments` |
+| stored dating value made translated | `aWriteInGerman_storesWhatEnglishStores` |
+
+**Left English, as iOS at `034ccf35`**
+
+| What | iOS source |
+|---|---|
+| Villager names | `CalendarViewModel.swift:296` (`name(of:)`, the id) |
+| Festival names | `CalendarViewModel.swift:186,297` |
+| Shop names | `ShopsViewModels.swift:158` (`shop.name`) |
+| Map place names and pin lines | `MapPinBuilder.swift:43,48` |
+| Item names, item categories, weather words, shop locations | `GiftsModels.swift:120,139`, `ItemDetailViewModel.swift:98,159` |
+| "Krobus" (filter title) | `CalendarText.swift` `kindTitle` |
+| Weekday and season words in Shops, Birthdays, villager and item pages | `ShopHours.swift:45-47`, `ShopsRows.swift:47-49`, `BirthdaysModels.swift:29`, `ItemDetailViewModel.swift:174` |
+| "AM"/"PM", "am"/"pm", "midnight"/"noon", the gold "g" | `ScheduleResolver.swift:112`, `ShopHours.swift:26`, `ItemDetailViewModel.swift:110,185`, `ShopsRows.swift:130` |
+| Report contexts ("Villager: …") | `VillagerDetailViewController.swift:358`, `ScheduleFeature.swift:83` |
+
+**Left open**
+
+- "Add to to-do" / "Added" on the item page is `notes/TodoLink.kt:32,35`, another ticket's package.
+- A screen model that already holds translated text keeps it until its next emission if the language changes while the app runs.

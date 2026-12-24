@@ -1,0 +1,11 @@
+# ASV-662 packages (L10nSourceTest). Paths are relative to app/src/main/java/com/pickledgames/stardewvalleyguide/.
+villagers
+ui/villagers
+itemdetail
+ui/itemdetail
+calendar
+ui/calendar
+map
+ui/map
+shops
+ui/shops

@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.EventChoice
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.HeartEvent
 import com.pickledgames.stardewvalleyguide.guidedata.VillagerRow
+import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -235,11 +236,11 @@ class HeartEventsModel private constructor(
         const val ISLAND_VILLAGER_ID = "Leo"
 
         /** A locked event's "Mark Seen" says why it is off. */
-        const val ISLAND_LOCK = "Needs Ginger Island"
-        const val PARTNER_LOCK = "Needs spouse or roommate"
-        const val HEARTS_NOT_SET = "Hearts: not set"
+        val ISLAND_LOCK: String get() = tr("Needs Ginger Island")
+        val PARTNER_LOCK: String get() = tr("Needs spouse or roommate")
+        val HEARTS_NOT_SET: String get() = tr("Hearts: not set")
 
-        fun heartsOf(hearts: Int, cap: Int): String = "Hearts: $hearts of $cap"
+        fun heartsOf(hearts: Int, cap: Int): String = tr("Hearts: %@ of %@", hearts, cap)
 
         /** Villagers with events (kept to [villagerName] when set), A–Z, each one's events by hearts then id. */
         fun eventVillagers(rows: List<VillagerRow>, seen: Set<Int>, villagerName: String? = null): List<EventVillager> =

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import com.pickledgames.stardewvalleyguide.calendar.PrizeShopModel
+import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
@@ -71,7 +72,7 @@ object PrizeShopMetric {
     const val CURRENCY_TAG: String = "calendar.prizeShop.currency"
 
     /** The stepper's name and the words before the field. */
-    const val I_HAVE: String = "I have"
+    val I_HAVE: String get() = trc("CalendarFeature", "I have")
 
     /** The field's placeholder (iOS `TextField("0", …)`). */
     const val PLACEHOLDER: String = "0"
