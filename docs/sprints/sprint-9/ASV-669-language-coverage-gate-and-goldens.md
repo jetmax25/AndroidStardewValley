@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
+| in-review | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** `scripts/check_translations.py`; `Packages/AppShell/Tests/AppShellTests/AppShellLocalizationTests.swift`; `docs/sprints/sprint-11/demo/SVG-464-de-paywall.png`, `SVG-464-de-save-import-preview.png`
@@ -22,10 +22,10 @@
 
 ## Acceptance criteria
 
-- [ ] `L10nCompleteTest` passes and fails when a new `.kt` file with a literal is added to an unlisted package.
-- [ ] `ShellL10nSweepTest` green in pseudo and all six languages; it fails when one hub row title is drawn untranslated.
-- [ ] 15 goldens committed and verified on Linux CI; the CJK ones show glyphs (a test asserts two goldens `ja` and `zh-Hans` differ from `en` and `hasGlyph` for U+8A2D, U+8BBE under Robolectric).
-- [ ] The PR body lists the rows (MATRIX "6 languages" with the ticket list).
+- [x] `L10nCompleteTest` passes and fails when a new `.kt` file with a literal is added to an unlisted package.
+- [x] `ShellL10nSweepTest` green in pseudo and all six languages; it fails when one hub row title is drawn untranslated.
+- [x] 15 goldens committed and verified on Linux CI; the CJK ones show glyphs (a test asserts two goldens `ja` and `zh-Hans` differ from `en` and `hasGlyph` for U+8A2D, U+8BBE under Robolectric).
+- [x] The PR body lists the rows (MATRIX "6 languages" with the ticket list).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -33,7 +33,74 @@
 | Decision | Why |
 |---|---|
 | Three languages in goldens | de is the longest, ja and zh-Hans prove the font fallback; es, fr, pt-BR are covered by the sweep. |
+| The sweep draws the shell once a language and navigates from page to page; Today's root is an empty slot. | One composition a page would cost minutes. `ShellL10nTest` already sweeps Today's states. |
+| Words a page may show in English are named on that page; only the gold unit `g` is in the sweep's own allow file (`i18n/allow/sweepshell.txt`, no `migrated/` partner). | An allowed word that is also translated text on another page would hide a miss there. |
+| Search results, sheets, menus and dialogs are not walked; the planners are walked as a free player sees them (locked). | The group tests of ASV-661 to 668 sweep them. |
+| The paywall and save-import goldens draw their screens alone; Today, Fishing and the Farm hub draw the whole shell. | Purchases and a picked save are test doubles; the other three show the translated tab strip. |
+| The differ test compares Japanese and Chinese with English drawn in the same face. | Against plain English it would pass on the pixel face alone (seen: it passed with `ja` drawing English). |
+| `L10nCompleteTest` also fails a file of the excused packages that imports Compose, Glance or `NotificationCompat` or asks for a translation. | The package list is by name; a screen put in `utils` would otherwise pass. |
 
 ## Close-out
 
-(Implementer fills: commands run with their result lines, tests added, screenshots, anything left.)
+### Coverage
+
+Files under `app/src/main/java/…` that no `i18n/migrated/*.txt` lists: the 13 old or non-UI packages and `StardewApp.kt`.
+Looked at, file by file: none draws on the new shell (no Compose, Glance, notification or `tr` call; `l10n/L10n.kt`
+only declares them). Of the old packages the new code imports only `guidedata` (rows: game content, D9), `database`,
+`models.Farm`, `repositories.FarmRepository`, `migration`, `utils.AssetNames`, `utils.ImageUtil`,
+`interfaces.StardewObject`, `dagger` and `l10n`; their literals are table, column, file and drawable names and log
+text, and `FarmRepository`'s stored farm name "Unnamed" (identity, drawn through `farmDisplayName`).
+
+The sweep found **no untranslated screen text**, so no source file changed. Everything it left in English is guide data
+(D9) or text iOS leaves English, already in the group allow files of ASV-661 to 668, and is named by page in the test.
+
+### Goldens
+
+All 15 were opened. No missing glyph, no cut-off or overlapping text, no half-translated sentence beyond what iOS
+leaves English (season names, guide names, "Joja", the "Lifetime Pro Pass" art). Pixel face in `de`, system face in
+`ja` and `zh-Hans`.
+
+Layout and copy, for ASV-673 (no text lost, not fixed here):
+
+- `ja` paywall: "プランナー", "無料）" and "すでに" break inside the word.
+- `ja` save-import preview: "3年目" breaks between the number and "年目".
+- `ja` and `zh-Hans` save-import preview: the Community Center line joins its parts with a Latin ", ".
+- `de` tab strip: the five labels leave almost no space between tabs at 410 dp.
+
+### Known limit
+
+Guide words that are also catalog keys (seasons, skill names, "Community Center") stay English in search rows.
+
+### Tests proven to fail
+
+| Broken on purpose | Failed |
+|---|---|
+| A new `newpkg/X.kt` with a literal | `everySourceFileIsTranslatedOrDrawsNothing` |
+| A Compose import in `utils/AssetNames.kt` | `nothingExcusedDraws` |
+| An exception naming a file that is not there | `everyExceptionIsAFileThatExists` |
+| The listed-path match by bare prefix | `aNewPackageOrRootFileIsUncovered` |
+| Compose dropped from the "draws" pattern | `anExcusedFileThatDrawsIsFound` |
+| The hub row "Gifts" drawn untranslated | `ShellL10nSweepTest.pseudo` |
+| The "Coming soon" sentence's key changed to one with no translation | the six language sweeps |
+| One hub row's page left out of the test | `everyHubRowHasItsPage` |
+| A page's body words never appearing | `pseudo` (times out, names the page) |
+| "Keg" no longer allowed on the Keg's page | `pseudo` |
+| The pixel face switched off | the five `de` goldens |
+| `ja` drawing English | the five `ja` goldens; the differ test |
+| `hasGlyph` asked for a code point no font has | `theCjkFacesHaveTheirGlyphs` |
+
+### Commands (local)
+
+| Command | Result |
+|---|---|
+| `assembleDebug lintDebug verifyRoborazziDebug --tests '*.l10n.*'` | BUILD SUCCESSFUL |
+| the five Python checks | all pass |
+
+The full validate command was not run locally (the Mac is shared); CI runs it. The new tests take about 90 s here
+(sweep 68 s, goldens 18 s, coverage 1 s).
+
+### Left
+
+- Native-speaker review (owner step).
+- The launcher and widget-picker texts in `res/values/strings.xml` are English only until the cut-over (not `.kt`,
+  so outside `L10nCompleteTest`).
