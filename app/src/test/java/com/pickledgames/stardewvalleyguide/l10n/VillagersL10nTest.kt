@@ -93,6 +93,7 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.HeartEventsScreen
 import com.pickledgames.stardewvalleyguide.ui.villagers.ScheduleMetric
 import com.pickledgames.stardewvalleyguide.ui.villagers.ScheduleScreen
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailScreen
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailStrings
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerMapLink
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerRelationshipTags
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependencies
@@ -234,7 +235,7 @@ class VillagersL10nTest {
 
     @Test
     fun villagerNotFound() {
-        sweep().screen(open = { waitForWords("Nobody") }) { Page { VillagerDetailScreen("Nobody", deps(), {}, {}, {}) } }
+        sweep().screen(open = { waitForWords(VillagerDetailStrings.notFound("Nobody")) }) { Page { VillagerDetailScreen("Nobody", deps(), {}, {}, {}) } }
     }
 
     @Test
