@@ -55,6 +55,9 @@ The sweep found **no untranslated screen text**, so no source file changed. The 
 Abigail's events) before their bodies had loaded; review of PR 423 found it. Every marker is now held to the body by two
 checks: it may not be in the bar title, and it may not show while the guide data, the farm store and the database are
 held (`noMarkerShowsWhileAPageLoads`; pages that draw whole, with nothing to load, are marked `whole` and skip it).
+A page is also read only once it has settled (no guide or store read running, the words unchanged): the first CI run
+after the review caught a villager page whose map link loads after its marker.
+
 With the bodies read, what stays English is guide data or text iOS leaves English: map times ("9:00 AM",
 `MapFeature.swift:19`), skill and achievement names ("Farming", "Artisan"), the season in the fruit tree's facts, and
 the note's real date.
@@ -114,8 +117,8 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | the five Python checks | all pass |
 
 The full validate command was not run locally (the Mac is shared). CI passed on `75f2111a` (run 51601867355; the build
-step took 22 min, the job 23 min, close to the merge tool's 25 min). The new tests take about 90 s here (sweep 74 s, goldens 17 s, coverage
-1 s).
+step took 22 min, the job 23 min, close to the merge tool's 25 min). The new tests take about 2 min here (sweep about 105 s, goldens 17 s,
+coverage 1 s).
 
 After merging ASV-670 (split shell) the `l10n` tests passed again with unchanged goldens. The sweep and the goldens
 draw the narrow (tab strip) layout; the wide sidebar is not swept here.

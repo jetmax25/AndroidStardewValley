@@ -58,6 +58,7 @@ import com.pickledgames.stardewvalleyguide.buildings.UpgradePlannerModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,6 +68,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -96,7 +98,6 @@ class ShellL10nSweepTest {
     val compose = createComposeRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val guide = GuideDataTestFiles.guideData()
 
     /**
      * One page: [route], its body marker and [allowed] (the English this page may show). The marker is [loaded] (words
@@ -121,6 +122,8 @@ class ShellL10nSweepTest {
 
     private fun page(route: String, loaded: () -> String, allowed: List<String> = emptyList()) =
         Page(route, allowed, loaded)
+
+    private val busy = AtomicInteger()
 
     private var farmId = 1L
     private var todoId = "held"
@@ -190,7 +193,8 @@ class ShellL10nSweepTest {
         val bundle = encoded("Spring Crops Bundle")
         return listOf(
             page("$villagers/item/${encoded("(O)24")}", "Parsnip Soup", SEASONS),
-            page("$villagers/villager/Abigail", { tr("Schedule") }, listOf("Fall")),
+            // The last part of the page to load; its time is the game's, as iOS writes it (MapFeature.swift:19).
+            page("$villagers/villager/Abigail", { tr("Show on map (%@)", "9:00 AM") }, CLOCK + "Fall"),
             page("$villagers/villager/Abigail/schedule", "Pierre's General Store", SHORT_WEEKDAYS + CLOCK),
             tagged("$villagers/villager/Abigail/events", HeartEventsMetric.ROW_TAG),
             page("$villagers/children", "Newborn"),
@@ -338,7 +342,8 @@ class ShellL10nSweepTest {
         if (pseudo) L10n.use("en", null) else L10nTestAssets.use(language)
         L10n.pseudo = pseudo
 
-        val controller = compose.shell(guide, room.io, room.db)
+        val guide = GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), counted(Dispatchers.IO))
+        val controller = compose.shell(guide, counted(room.io), room.db)
 
         val faults = mutableListOf<String>()
         for (page in pages()) {
@@ -350,7 +355,7 @@ class ShellL10nSweepTest {
             )
             try {
                 compose.waitUntil(TIMEOUT) { isLoaded(sweep, page) }
-                compose.waitForIdle()
+                settle(sweep)
                 // A bar title is up before the body is: a marker it holds proves nothing.
                 page.loaded?.let { loaded ->
                     val marker = plain(loaded())
@@ -362,6 +367,35 @@ class ShellL10nSweepTest {
             }
         }
         assertTrue(faults.joinToString("\n"), faults.isEmpty())
+    }
+
+    /** [inner], counting the work it has not finished in [busy]. */
+    private fun counted(inner: CoroutineDispatcher) = object : CoroutineDispatcher() {
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            busy.incrementAndGet()
+            inner.dispatch(context) {
+                try {
+                    block.run()
+                } finally {
+                    busy.decrementAndGet()
+                }
+            }
+        }
+    }
+
+    /**
+     * Waits for the rest of the page: a part that loads after the marker (a map link, a second read) is read too. The
+     * page has settled when no read is running and three looks in a row show the same words.
+     */
+    private fun settle(sweep: L10nSweep) {
+        var last = emptyList<String>()
+        var same = 0
+        compose.waitUntil(TIMEOUT) {
+            val now = sweep.texts()
+            same = if (busy.get() == 0 && now == last) same + 1 else 0
+            last = now
+            same >= SETTLED
+        }
     }
 
     /** The whole shell over one fixture farm, reading through [guide] and [io]; the result is its navigation. */
@@ -444,6 +478,7 @@ class ShellL10nSweepTest {
 
     private companion object {
         const val TIMEOUT = 15_000L
+        const val SETTLED = 3
 
         const val PLANTING = "P1"
         const val NOTHING_MATCHES = "Nothing matches these filters — clear filters?"
