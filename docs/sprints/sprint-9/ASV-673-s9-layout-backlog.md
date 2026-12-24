@@ -39,6 +39,7 @@ Points carried in from other reviews:
 | F | The shell sweep takes its read counter on the start route | `l10n/ShellL10nSweepTest.kt` counted reads of the page being left |
 | G | A broken catalog falls back to English | `l10n/L10n.kt`'s load thread threw uncaught |
 | H | The villager page keeps its place when a card above the edge changes height | saved as item index plus pixel offset |
+| I | Back from a gift opened in the detail column finds the same gift | no test (ASV-671 review) |
 
 Not taken: 11.2.3 (U+2212 is a fallback glyph, as on iOS), 11.6.4 (iOS has both names), 11.8.5 (no right-to-left language in D9), 11.1.7 (Greek), 14.1.6 (iOS the same), accessibility and interaction rows. Do not edit BACKLOG: the PR body lists the rows.
 
@@ -66,7 +67,8 @@ Not taken: 11.2.3 (U+2212 is a fallback glyph, as on iOS), 11.6.4 (iOS has both 
 | 13.5.6: the crop and fruit-tree pages keep their name style | The row asks for the layout only. |
 | 10.5.2: a lone pill takes one from each line down from the nearest line with three or more | Taking one from a line of two would strand another. |
 | The Latin ", " in the Japanese and Chinese save preview stays | iOS `SaveImportPreview.swift` joins with ", " in every language. |
-| Outside the Files line: `ui/design/{StardewWholeWords,StardewButton,StardewPlank,StardewRow,StardewHub,StardewTypography}.kt`, `ui/villagers/BirthdaysCalendar.kt`, `ui/equipment/EquipmentPageScreen.kt`, `l10n/L10n.kt`, `ui/saveimport/SaveImportHelpSheet.kt` (comment) | Where the rows and points live. |
+| A: the page under "Close" draws its backdrop as part of the column's (`ui/design/StardewBackground.kt`, `LocalBackdropRaise`) | One gradient, and the pages stay unchanged. |
+| Outside the Files line: `ui/design/StardewBackground.kt`, `ui/shell/DetailColumn.kt`, the tests `DetailColumnTest`, `SplitShellTest`; `ui/design/{StardewWholeWords,StardewButton,StardewPlank,StardewRow,StardewHub,StardewTypography}.kt`, `ui/villagers/BirthdaysCalendar.kt`, `ui/equipment/EquipmentPageScreen.kt`, `l10n/L10n.kt`, `ui/saveimport/SaveImportHelpSheet.kt` (comment) | Where the rows and points live. |
 
 ## Close-out
 
@@ -80,14 +82,14 @@ Tests: `LB` = `ui/design/LayoutBacklogTest.kt`. Each was seen to fail with its f
 | 11.4.2 | Done | golden `equipment_page_weapon_light` |
 | 11.6.3 | Done | goldens `perfection_*` |
 | 11.7.1 | Done | `LB.aLongNameInTheDetailHeaderIsNeverBrokenInsideAWord` |
-| 11.8.3 | ROW_1183 |
+| 11.8.3 | Done | `SplitShellTest.theHubSearchsCancelIsStyledAsTheReportButton` (type size and pressed dimming) |
 | 11.8.6 | Done | `MuseumDetailScreenTest.theBarIs44DpHigh_andItsTitleOneLine`, `BundleScreenTest.aLongBarTitleIsOneLine`; golden `museum_detail_lost_book_light` |
 | 13.5.6 | Done | `LB.withTheNameAbove_…`; goldens `crop_page_*`, `fruit_tree_page_light` |
 | 14.1.12 | Done | `SaveImportPreviewTest`, `SaveImportModelTest`, `SaveimportL10nTest.noTranslationSaysIPhone` |
 | 15.15 | Done | goldens `calendar_root_*` |
 | 15.35 | Done | `LB` (half of the spare width at font scale 2; right-to-left order) |
-| 16.1.5 | Done | `LB.aShortPillIsAtLeast44DpWide`; pill-row goldens of the lists (a short pill such as "All" is 1 px wider) |
-| A | ROW_A |
+| 16.1.5 | Done | `LB.aShortPillIsAtLeast44DpWide`; pill-row goldens of the lists, `component_list_screen_*`, `filter_sheet_*` (a short pill such as "All" is 1 px wider) |
+| A | Done | goldens `split_detail_{villager,item,bundle}_tablet` |
 | B | Done | `LB` (button, plank, row title, katakana, Japanese phrases); goldens `l10n_paywall_ja`, `l10n_save_import_preview_ja` |
 | C | Holds at font scale 1.0, no code change | `LB.theLocatorNoteFitsItsTwoLinesInEveryLanguage` (250 dp; at scale 1.15 pt-BR, fr and ja need a third line) |
 | D | Done | `ListScrollRestoreTest.readyBeforeTheListIsMeasured_findsTheRowInItsColumns` |
@@ -95,5 +97,6 @@ Tests: `LB` = `ui/design/LayoutBacklogTest.kt`. Each was seen to fail with its f
 | F | Done, test-only | `ShellL10nSweepTest.noMarkerShowsWhileAPageLoads`; no break test (the change is the test itself) |
 | G | Done | `L10nTest.aBrokenCatalogIsEnglish_andNothingIsThrown` |
 | H | Done | `ListScrollRestoreTest.aShorterItem_keepsItsShareAboveTheTopEdge` |
+| I | Done, test-only | `DetailColumnTest.backFromAGiftOpenedInTheColumnFindsTheSameGift` (fails with the list not restored); the schedule wait in the same class no longer scrolls |
 
 Commands (local): touched test classes and every `ui.*`, `l10n.*`, `widgets.*` package, `verifyRoborazziDebug` on the screenshot classes, `assembleDebug lintDebug` (BUILD SUCCESSFUL) and the five Python checks (exit 0). Full validate runs in CI only.
