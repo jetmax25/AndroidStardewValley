@@ -48,6 +48,8 @@ data class FarmLayoutState(
     val protected: Set<GridPoint> = emptySet(),
     /** One per placed tool, in reading order (top row first, then left to right). */
     val rows: List<FarmLayoutItemRow> = emptyList(),
+    /** True while a large layout's recount is still running: [watered], [protected] and [rows] are the old ones. */
+    val isCounting: Boolean = false,
 ) {
     val size: GridSize get() = GridSize(width, height)
     val summaryText: String get() = LayoutText.summary(watered.size, protected.size)
@@ -179,7 +181,7 @@ class FarmLayoutModel(
             mutableState.value = next.counted(count(next.size, next.placements))
             return
         }
-        mutableState.value = next
+        mutableState.value = next.copy(isCounting = true)
         scope.launch {
             val counts = withContext(compute) { count(next.size, next.placements) }
             if (generation == countGeneration) mutableState.value = mutableState.value.counted(counts)
@@ -189,7 +191,12 @@ class FarmLayoutModel(
     private class Counts(val tiles: CropTiles, val rows: List<FarmLayoutItemRow>)
 
     private fun FarmLayoutState.counted(counts: Counts): FarmLayoutState =
-        copy(watered = counts.tiles.watered, protected = counts.tiles.protected, rows = counts.rows)
+        copy(
+            watered = counts.tiles.watered,
+            protected = counts.tiles.protected,
+            rows = counts.rows,
+            isCounting = false,
+        )
 
     private fun count(size: GridSize, placements: Map<GridPoint, CoverageTool>): Counts {
         val ordered = readingOrder(placements)
