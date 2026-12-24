@@ -59,6 +59,7 @@ Each new or changed test was seen to fail with the code broken (or the race rest
 | `create`'s ringer check always true | `theShippedPlayerIsSilentWhenMutedOrTheRingerIsNotNormal` |
 | No release on destroy; collect without `repeatOnLifecycle`; a new `LaunchCounter` per activity; `session = 0` | the four `ShellServicesTest` cases |
 | 2 s delay in the first-farm step, seam line removed from the test | `aShellRecreatedOnAFarmlessDatabase…`; with the seam and the delay it passes |
+| Review round 1: the `changed` guard removed; the uncheck window 462 ms; the gate's query altered; 2 s delay without the seam lines | `aWriteThatChangesNothingIsSilent`, `aSoundStillPlayingIsNotStartedAgain`, `twoKitChangesOnTwoThreadsBothLand`, both re-creation cases; with the seam and the delay those two pass |
 
 `theAppsFirstFarmBoundIsOneSecond` pins the default.
 
