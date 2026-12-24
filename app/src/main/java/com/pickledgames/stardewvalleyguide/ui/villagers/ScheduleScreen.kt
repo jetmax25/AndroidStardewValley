@@ -28,8 +28,8 @@ import androidx.compose.ui.text.style.TextAlign
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.FarmWeekday
-import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
@@ -40,6 +40,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnCount
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventProgress
 import com.pickledgames.stardewvalleyguide.villagers.ScheduleFlag
@@ -182,7 +184,21 @@ private fun LazyListScope.scheduleCards(cards: List<ScheduleCard>) {
     if (cards.isEmpty()) {
         item(key = ScheduleMetric.NO_SCHEDULE_KEY) { ScheduleLine(ScheduleScreenModel.NO_SCHEDULE_TEXT, inset) }
     }
-    cards.forEach { card ->
+    if (stardewColumnCount(StardewSpace.m) > 1) {
+        // In columns a card and its "or (game picks)" line are one cell.
+        stardewColumnItems(
+            cards,
+            "schedule",
+            key = { "${ScheduleMetric.CARD_KEY_PREFIX}${it.id}" },
+            inset = StardewSpace.m,
+            units = { if (it.isAlternativeOfPrevious) 2 else 1 },
+        ) { card, _ ->
+            if (card.isAlternativeOfPrevious) {
+                ScheduleLine(ScheduleScreenModel.ALTERNATIVE_TEXT, inset.testTag(ScheduleMetric.ALTERNATIVE_TAG))
+            }
+            ScheduleCardView(card, inset)
+        }
+    } else cards.forEach { card ->
         if (card.isAlternativeOfPrevious) {
             item(key = "${ScheduleMetric.ALTERNATIVE_KEY_PREFIX}${card.id}") {
                 ScheduleLine(ScheduleScreenModel.ALTERNATIVE_TEXT, inset.testTag(ScheduleMetric.ALTERNATIVE_TAG))

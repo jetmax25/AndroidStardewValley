@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.design
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,7 +103,7 @@ fun <R : TrackerRow> StardewTrackerList(
                 if (title != null) {
                     item(key = "tracker.plank.${section.id}") { StardewPlank(StardewPlankForm.Plain(title)) }
                 }
-                items(section.rows, key = { "tracker.row.${it.id}" }) { row ->
+                stardewColumnItems(section.rows, "tracker.${section.id}", key = { "tracker.row.${it.id}" }) { row, _ ->
                     TrackerRowItem(row, listId, onToggle, onOpen, onOpenItem)
                 }
                 // iOS: `space.m` under each section's rows.

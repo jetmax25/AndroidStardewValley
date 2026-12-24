@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -146,7 +146,7 @@ internal fun TodosList(
             item(key = NotesTags.group(section.key)) {
                 StardewPlank(StardewPlankForm.Plain(section.title), Modifier.testTag(NotesTags.group(section.key)))
             }
-            items(section.rows, key = { "notes.todo.row.${it.id}" }) { row -> TodoRowItem(row, onToggle, onOpen, onDelete) }
+            stardewColumnItems(section.rows, "notes.todo.${section.key}", key = { "notes.todo.row.${it.id}" }) { row, _ -> TodoRowItem(row, onToggle, onOpen, onDelete) }
         }
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -152,7 +152,7 @@ private fun FieldOfficeList(
             item(key = "island.fieldOffice.plank.${section.id}") {
                 StardewPlank(StardewPlankForm.Progress(section.title, icon = null, numerator = section.donated, denominator = section.total))
             }
-            items(section.rows, key = { "island.fieldOffice.row.${it.id}" }) { row ->
+            stardewColumnItems(section.rows, "island.fieldOffice.${section.id}", key = { "island.fieldOffice.row.${it.id}" }) { row, _ ->
                 FieldOfficeSlotRowView(
                     row,
                     toggle = { scope.launchEdit { model.toggle(row.id) } },

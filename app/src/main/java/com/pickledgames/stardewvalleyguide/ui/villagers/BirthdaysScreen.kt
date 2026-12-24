@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsLazyColumn
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
@@ -55,8 +54,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.villagers.BirthdayEntry
 import com.pickledgames.stardewvalleyguide.villagers.BirthdaysModel
@@ -130,7 +131,7 @@ internal fun Birthdays(
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(BirthdaysStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             val scroll = rememberLateRowsScrollState(ready = rows != null && days != null)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll.list) {
+            StardewColumnsLazyColumn(scroll, Modifier.weight(1f).fillMaxWidth()) {
                 item(key = BirthdaysMetric.HEADER_KEY) {
                     StardewListHeader(
                         placeholder = BirthdaysStrings.SEARCH_PLACEHOLDER,
@@ -151,7 +152,7 @@ internal fun Birthdays(
                         StardewListEmptyState(emptyState, onClick = { search = "" })
                     }
                 } else if (rows != null) {
-                    items(rows, key = { "${BirthdaysMetric.ROW_KEY_PREFIX}${it.id}" }) { entry ->
+                    stardewColumnItems(rows, "birthdays", key = { "${BirthdaysMetric.ROW_KEY_PREFIX}${it.id}" }) { entry, _ ->
                         BirthdayRow(entry, onClick = { open(entry) })
                     }
                 }

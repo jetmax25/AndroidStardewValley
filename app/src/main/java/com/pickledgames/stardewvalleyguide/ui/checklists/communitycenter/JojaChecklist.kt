@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
-import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,6 +25,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.CoopChrome
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsLazyColumn
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
@@ -35,7 +34,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 
 /**
@@ -87,7 +88,7 @@ internal fun JojaChecklist(
                 coop = coop,
             )
             val scroll = rememberLateRowsScrollState(ready = snapshot != null)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = scroll.list) {
+            StardewColumnsLazyColumn(scroll, Modifier.weight(1f).fillMaxWidth()) {
                 item(key = "stardew.list.header") {
                     StardewListHeader(
                         placeholder = CommunityCenterStrings.JOJA_SEARCH_PLACEHOLDER,
@@ -113,7 +114,7 @@ internal fun JojaChecklist(
                         })
                     }
                 } else {
-                    items(rows, key = { "cc.joja.row.${it.project.id}" }) { row ->
+                    stardewColumnItems(rows, "cc.joja", key = { "cc.joja.row.${it.project.id}" }) { row, _ ->
                         StardewRow(
                             title = row.project.name,
                             subtitle = CommunityCenterJoja.details(row.project),

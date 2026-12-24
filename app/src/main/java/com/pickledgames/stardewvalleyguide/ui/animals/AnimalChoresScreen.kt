@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -50,6 +49,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
@@ -212,7 +212,7 @@ internal fun AnimalChores(
                     item(key = "animals.chores.section.${section.id}") {
                         StardewPlank(StardewPlankForm.Plain(section.title), Modifier.stardewRowInset())
                     }
-                    items(section.rows, key = { AnimalChoresMetric.choreTag(it.id) }) { row ->
+                    stardewColumnItems(section.rows, "animals.chores.${section.id}", key = { AnimalChoresMetric.choreTag(it.id) }) { row, _ ->
                         StardewRow(
                             title = row.title,
                             subtitle = row.subtitle,

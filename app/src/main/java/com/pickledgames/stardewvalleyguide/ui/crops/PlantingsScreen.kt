@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -49,6 +48,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -161,7 +161,7 @@ internal fun PlantingsList(
                         StardewCenteredRow(PlantingsText.NONE_YET, Modifier.testTag(PlantingsMetric.NONE_YET_TAG).stardewRowInset())
                     }
                 }
-                items(loaded.rows, key = { "crops.planting.${it.id}" }) { row ->
+                stardewColumnItems(loaded.rows, "crops.plantings", key = { "crops.planting.${it.id}" }) { row, _ ->
                     PlantingRowItem(row, graph, onToggle, onOpen, onRemove)
                 }
             }

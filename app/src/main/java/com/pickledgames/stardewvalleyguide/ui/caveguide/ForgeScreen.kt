@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPillSection
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
@@ -197,11 +198,9 @@ internal fun loadingPills(savedRaw: String?): List<StardewPillSection> {
 
 /** The rows under the header (iOS `ForgeRows`; the empty-state row is the list's own). */
 private fun LazyListScope.forgeRows(state: ForgeState, perform: (CaveAreaAction) -> Unit) {
-    state.rows.forEachIndexed { index, row ->
-        item(key = "caveGuide.forge.row.${row.id}") {
-            val bottom = if (index == state.rows.lastIndex) StardewSpace.m else 0.dp
-            Box(Modifier.stardewRowInset().padding(bottom = bottom)) { ForgeRowView(row, perform) }
-        }
+    stardewColumnItems(state.rows, "forge", key = { "caveGuide.forge.row.${it.id}" }) { row, inLastLine ->
+        val bottom = if (inLastLine) StardewSpace.m else 0.dp
+        Box(Modifier.stardewRowInset().padding(bottom = bottom)) { ForgeRowView(row, perform) }
     }
 }
 
