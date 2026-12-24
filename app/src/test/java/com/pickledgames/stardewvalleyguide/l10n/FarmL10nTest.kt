@@ -83,6 +83,7 @@ import com.pickledgames.stardewvalleyguide.ui.crops.CropsScreen
 import com.pickledgames.stardewvalleyguide.ui.crops.FruitTreePageScreen
 import com.pickledgames.stardewvalleyguide.ui.crops.HarvestCalculatorMetric
 import com.pickledgames.stardewvalleyguide.ui.crops.HarvestCalculatorScreen
+import com.pickledgames.stardewvalleyguide.ui.crops.PlantingsMetric
 import com.pickledgames.stardewvalleyguide.ui.crops.PlantingsScreen
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -322,14 +323,16 @@ class FarmL10nTest {
     @Test
     fun cropsListPagesCalculatorAndPlantings() {
         val id = farm()
-        val empty = @Composable { Page { PlantingsScreen(deps, ShellTab.Farm) } }
-        sweep.screen(open = { waitForText(tr("My plantings")) }, content = empty)
+        // The bar says "My plantings" before the list has loaded: wait for the list's own row.
+        val planted = @Composable { Page { PlantingsScreen(deps, ShellTab.Farm) } }
+        sweep.screen(open = { waitForTag(PlantingsMetric.NONE_YET_TAG) }, content = planted)
         val plantings = PlantingsStore(store)
         timed {
             plantings.add(id, planting("A", "(O)190", day = 1, quantity = 12))
             plantings.add(id, planting("B", "(O)188", day = 1, quantity = 6))
             plantings.add(id, planting("C", "(O)24", day = 10, quantity = 3))
         }
+        sweep.screen(also = seasons, open = { waitForTag(PlantingsMetric.rowTag("A")) }, content = planted)
         val list = @Composable { Page { CropsScreen(deps, ShellTab.Farm) } }
         val listed = { waitForTag(CropsListMetric.ROW_TAG) }
         sweep.screen(also = seasons, open = listed, content = list)
@@ -346,9 +349,9 @@ class FarmL10nTest {
         }
         sweep.screen(also = seasons, open = { waitForTag("fruit_tree_page") }) { Page { FruitTreePageScreen(deps, ShellTab.Farm, tree) } }
         sweep.screen(also = seasons, open = { listed(); search() }, content = list)
-        sweep.screen(also = seasons, open = { waitForText("12") }, content = empty)
-        sweep.screen(open = { waitForText("12"); search() }, content = empty)
-        sweep.screen(also = seasons, open = { waitForText("12"); sortAndFilter() }, content = empty)
+        sweep.screen(also = seasons, open = { waitForText("12") }, content = planted)
+        sweep.screen(open = { waitForText("12"); search() }, content = planted)
+        sweep.screen(also = seasons, open = { waitForText("12"); sortAndFilter() }, content = planted)
         compose.waitUntil(TIMEOUT) { !PlantingsStore.lockFor(id).isLocked }
     }
 
