@@ -5,7 +5,6 @@ import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.app.backup.FullBackupDataOutput
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteException
 import android.os.ParcelFileDescriptor
 import com.pickledgames.stardewvalleyguide.database.ProtectedOpenHelperFactory
@@ -56,10 +55,8 @@ open class StardewBackupAgent : BackupAgent() {
             SavedData.readEveryRow { db.rawQuery(it, null) }
         }
         false
-    } catch (e: SQLiteDatabaseCorruptException) {
-        true
     } catch (e: SQLiteException) {
-        false
+        SavedData.isDamage(e)
     }
 
     override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) = Unit

@@ -74,6 +74,19 @@ object BrokenDatabases {
         )
     }
 
+    /**
+     * An index in a collation nothing provides: a walk of it cannot be prepared, so the judgement fails for a reason that
+     * says nothing about the data.
+     */
+    fun unpreparableIndex(context: Context, name: String): File = current(context, name).also {
+        sql(
+            it,
+            "CREATE INDEX probe ON Farm(name)",
+            "PRAGMA writable_schema = ON",
+            "UPDATE sqlite_master SET sql = 'CREATE INDEX probe ON Farm(name COLLATE nosuch)' WHERE name = 'probe'",
+        )
+    }
+
     /** The unique index keeps an entry for a row the table no longer has. */
     fun danglingIndexEntry(context: Context, name: String): File = current(context, name).also { file ->
         sql(

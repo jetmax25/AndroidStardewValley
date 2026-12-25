@@ -34,7 +34,42 @@ class PageDamageTest {
     /** Page 1 is damaged twice: its 100-byte header, and the schema after it. */
     private data class Damage(val kind: String, val page: Int, val from: Int, val to: Int)
 
-    private enum class Start { ALERT, WORKS, A_WRITE_FAILS, A_READ_FAILS }
+    private enum class Start { ALERT, WORKS, WORKS_BUT_TEXT_READS_WRONG, A_WRITE_FAILS, A_READ_FAILS }
+
+    private data class Outcome(val first: Start, val second: Start, val held: Boolean)
+
+    /** What damage to each kind of page does: the table in the PR, and the residue named in its BACKLOG row. */
+    private fun expected(autoVacuum: Boolean): Map<String, Outcome> {
+        val alert = Outcome(Start.ALERT, Start.ALERT, held = true)
+        val readThrowsOnce = Outcome(Start.A_READ_FAILS, Start.ALERT, held = true)
+        val writeThrowsOnce = Outcome(Start.A_WRITE_FAILS, Start.ALERT, held = true)
+        val harmless = Outcome(Start.WORKS, Start.WORKS, held = false)
+        val writesKeepFailing = Outcome(Start.A_WRITE_FAILS, Start.A_WRITE_FAILS, held = false)
+        val wrongText = Outcome(Start.WORKS_BUT_TEXT_READS_WRONG, Start.WORKS_BUT_TEXT_READS_WRONG, held = false)
+        val always = mapOf(
+            "header" to alert,
+            "schema" to alert,
+            "android_metadata table leaf" to alert,
+            "room_master_table table leaf" to alert,
+            "Farm table leaf" to alert,
+            "sqlite_sequence table leaf" to writeThrowsOnce,
+            "legacy_unmapped table leaf" to writeThrowsOnce,
+            "legacy_unmapped index leaf" to readThrowsOnce,
+            "tracker_progress table interior" to readThrowsOnce,
+            "tracker_progress table leaf" to readThrowsOnce,
+            "tracker_progress index interior" to readThrowsOnce,
+            "tracker_progress index leaf" to readThrowsOnce,
+            "overflow of a Farm row" to alert,
+            "overflow of a tick" to readThrowsOnce,
+            "overflow of a Farm row, last page" to wrongText,
+            "overflow of a tick, last page" to wrongText,
+        )
+        return always + if (autoVacuum) {
+            mapOf("pointer map" to writesKeepFailing)
+        } else {
+            mapOf("freelist trunk" to writesKeepFailing, "freelist leaf" to harmless)
+        }
+    }
 
     /** As Android makes it on a device: full auto-vacuum, so pointer-map pages and no free pages. */
     @Test
@@ -47,6 +82,9 @@ class PageDamageTest {
     private fun enumerate(autoVacuum: Boolean) {
         val pristine = build(autoVacuum)
         val pageSize = 4096
+        install(pristine)
+        val whole = BrokenDatabases.contents(file)
+        val seen = mutableSetOf<String>()
         val damages = classify(pristine, autoVacuum).flatMap { (page, kind) ->
             val start = (page - 1) * pageSize
             if (page == 1) {
@@ -62,9 +100,13 @@ class PageDamageTest {
             val held = !sent()
 
             install(bytes)
-            val first = start()
+            val wrongText = runCatching { BrokenDatabases.contents(file) != whole }.getOrDefault(false)
+            fun Start.asRead() = if (this == Start.WORKS && wrongText) Start.WORKS_BUT_TEXT_READS_WRONG else this
+
+            install(bytes)
+            val first = start().asRead()
             val afterFirst = file.readBytes()
-            val second = start()
+            val second = start().asRead()
 
             val where = "${damage.kind}, page ${damage.page}"
             // A file behind the alert is not written; past the header, whose journal-mode bytes an open sets.
@@ -78,8 +120,12 @@ class PageDamageTest {
             mark()
             assertEquals("$where: held back if and only if a marked start reports it", held, start() == Start.ALERT)
 
+            seen += damage.kind
+            assertEquals(where, expected(autoVacuum)[damage.kind], Outcome(first, second, held))
+
             "| ${damage.kind} (page ${damage.page}) | $first | $second | ${if (held) "held back" else "sent"} |"
         }
+        assertEquals("every kind of page was damaged", expected(autoVacuum).keys, seen)
         println("auto_vacuum=$autoVacuum\n| Damaged | Start 1 | Start 2 | Backup |\n|---|---|---|---|")
         lines.forEach(::println)
     }
@@ -215,9 +261,14 @@ class PageDamageTest {
             trunk = buffer.getInt(start)
         }
         if (autoVacuum) kinds[2] = "pointer map"
-        // What is left holds the rest of a long value; the last page of such a chain names no next one.
-        return (1..bytes.size / size).map {
-            it to (kinds[it] ?: if (buffer.getInt((it - 1) * size) == 0) "overflow, last of its chain" else "overflow")
+        // What is left holds the rest of a long value (the tick's is all "y", the Farm rows' are v4 id lists); the last
+        // page of such a chain names no next one.
+        fun overflow(page: Int): String {
+            val start = (page - 1) * size
+            val ys = (start until start + size).count { bytes[it] == 'y'.code.toByte() }
+            val owner = if (ys > size / 4) "a tick" else "a Farm row"
+            return "overflow of $owner" + if (buffer.getInt(start) == 0) ", last page" else ""
         }
+        return (1..bytes.size / size).map { it to (kinds[it] ?: overflow(it)) }
     }
 }

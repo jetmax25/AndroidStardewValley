@@ -3,11 +3,14 @@ package com.pickledgames.stardewvalleyguide.database
 import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.database.sqlite.SQLiteDatabaseLockedException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
+import android.os.OperationCanceledException
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.models.Farm
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -202,6 +205,40 @@ class LoadFailureDatabaseTest {
         BrokenDatabases.damage(file, "added")
         mark("added")
         assertEquals(null, opened("added"))
+    }
+
+    @Test
+    fun aCheckThatFailsForAnotherReasonServesTheFileAndKeepsTheMark() {
+        BrokenDatabases.unpreparableIndex(context, "unpreparable")
+        mark("unpreparable")
+
+        assertEquals(2, opened("unpreparable")?.size)
+
+        assertTrue(ProtectedOpenHelperFactory.corruptMarker(context, "unpreparable").exists())
+    }
+
+    @Test
+    fun corruptionAndAFullDiskFromARead_areDamage_andNothingElseIs() {
+        assertTrue(SavedData.isDamage(SQLiteDatabaseCorruptException()))
+        // What SQLite up to 3.32 says of a damaged long value; the tests' own SQLite says corrupt.
+        assertTrue(SavedData.isDamage(SQLiteFullException()))
+        listOf(SQLiteException(), SQLiteDatabaseLockedException(), OperationCanceledException(), IllegalStateException())
+            .forEach { assertFalse(it.toString(), SavedData.isDamage(it)) }
+    }
+
+    /** Older SQLite than the tests run on refuses a walk that nothing orders (ticket: versions checked). */
+    @Test
+    fun everyIndexWalkIsOrdered() {
+        val file = BrokenDatabases.current(context, "ordered")
+        val statements = mutableListOf<String>()
+
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            SavedData.readEveryRow { statements += it; db.rawQuery(it, null) }
+        }
+
+        val walks = statements.filter { " INDEXED BY " in it }
+        assertEquals(2, walks.size)
+        walks.forEach { assertTrue(it, " ORDER BY " in it) }
     }
 
     /** The judgement leaves out partial and expression indexes: the schema has neither. */

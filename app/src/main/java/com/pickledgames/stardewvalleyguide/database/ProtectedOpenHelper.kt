@@ -114,19 +114,29 @@ private class ProtectedOpenHelper(
         val database = saved.writableDatabase
         if (checked) return database
         try {
-            if (marker.exists()) {
-                SavedData.readEveryRow { database.query(it) }
-                marker.delete()
-            } else {
-                // Every start reads these rows anyway; a damaged table is better met here than by a screen.
-                database.query("SELECT * FROM Farm").use { while (it.moveToNext()) Unit }
-            }
+            if (marker.exists()) readMarked(database)
+            // Every start reads these rows anyway; a damaged table is better met here than by a screen.
+            database.query("SELECT * FROM Farm").use { while (it.moveToNext()) Unit }
         } catch (e: Exception) {
             saved.close()
             throw e
         }
         checked = true
         return database
+    }
+
+    /**
+     * Reads everything of a file SQLite has called corrupt, and clears the marker if it all reads. **Only damage counts
+     * against the file** ([SavedData.isDamage]): any other failure of the check itself leaves the file served as an ordinary start serves it, and marked for the next start to check.
+     */
+    private fun readMarked(database: SupportSQLiteDatabase) {
+        try {
+            SavedData.readEveryRow { database.query(it) }
+            marker.delete()
+        } catch (e: Exception) {
+            if (SavedData.isDamage(e)) throw e
+            Log.w(TAG, "The saved database could not be checked; it is used, and checked at the next start", e)
+        }
     }
 
     override fun close() {
