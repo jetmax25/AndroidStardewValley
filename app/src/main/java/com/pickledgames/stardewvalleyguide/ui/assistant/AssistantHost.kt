@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.assistant
 
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -25,6 +26,14 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 internal object AssistantKnowledge {
     private var context: Context? = null
     private var bundle: KnowledgeBundle? = null
+
+    /** A test's bundle for [context]'s application, so it can tell whose knowledge an answer came from. */
+    @VisibleForTesting
+    @Synchronized
+    fun use(context: Context, knowledge: KnowledgeBundle) {
+        this.context = context.applicationContext
+        bundle = knowledge
+    }
 
     @Synchronized
     fun of(context: Context): KnowledgeBundle {

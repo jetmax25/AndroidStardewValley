@@ -20,8 +20,8 @@ android {
         applicationId "com.pickledgames.stardewvalleyguide"
         minSdkVersion 29
         targetSdkVersion 35
-        versionCode 614
-        versionName "6.1.2"
+        versionCode 615
+        versionName "7.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

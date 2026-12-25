@@ -98,6 +98,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.openDeepLink
+import androidx.lifecycle.Lifecycle
+import com.pickledgames.stardewvalleyguide.assistant.KnowledgeBundle
+import com.pickledgames.stardewvalleyguide.assistant.KnowledgeSource
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberDetailColumns
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
@@ -109,7 +112,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -627,6 +629,33 @@ class AskBubbleTest {
         assertEquals(0, bubbles())
     }
 
+    /**
+     * ASV-683: the chat asks the process's one bundle. A bundle put there holds one chunk no shipped guide has, so a chat
+     * that built its own could not answer with it.
+     */
+    @Test
+    fun withNoEngineHandedIn_theProcesssOneBundleAnswers() {
+        val chunk = """{"schema_version":1,"chunks":[{"id":"1","corpus":"wiki","data_type":"page","title":"Qzxvbn",
+            "heading_path":["Qzxvbn"],"body":"Qzxvbn grows only in this test.","source_path":"p","source_url":"u",
+            "entity_slugs":[]}]}"""
+        AssistantKnowledge.use(
+            context,
+            KnowledgeBundle(
+                KnowledgeSource { name ->
+                    val json = if (name == KnowledgeBundle.CHUNKS) chunk else """{"schema_version":1,"entities":[]}"""
+                    json.byteInputStream()
+                },
+            ),
+        )
+        showShell(fake = null)
+        openChat()
+        ask("qzxvbn")
+        compose.waitUntil(TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            compose.onAllNodesWithText("grows only in this test", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun withNoEngineHandedIn_theBundledGuidesAnswer() {
         showShell(fake = null)
@@ -635,7 +664,6 @@ class AskBubbleTest {
         compose.waitUntil(TIMEOUT) {
             compose.onAllNodesWithText("Abigail loves:", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        assertSame(AssistantKnowledge.of(context), AssistantKnowledge.of(compose.activity))
     }
 
     // Ads (BACKLOG 18.1.2)
@@ -677,6 +705,27 @@ class AskBubbleTest {
         follow("nothing", AppDestination("item", 0, mapOf("Item" to "(O)999999")))
         assertEquals(ShellTab.Explore.rootRoute, route())
         compose.waitForIdle()
+        assertEquals(0, shows())
+    }
+
+    /**
+     * ASV-683 (iOS `show(on:)`'s `dwell.forget`): a deep link takes a timed page off the stack, so it forgets the page.
+     * The link is opened with the activity below STARTED: there the screen under the page gets no ON_STOP to drop the
+     * pending report, so only the forgetting keeps Back from Perfection from reporting it.
+     */
+    @Test
+    fun aDeepLinkThatTakesATimedPageOff_isNotThePlayerLeavingIt() {
+        showShell(ShellTab.Checklists, services = ::adServices)
+        push(ShellRoutes.villager(ShellTab.Checklists, "Leah"))
+        ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
+        adClock += 10_000
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.runOnUiThread { nav.openDeepLink(WidgetDeepLink.Host.PERFECTION, columns) }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+        assertEquals(ChecklistsHubRoute.Perfection.route, route())
+        back()
+        assertEquals(ShellTab.Checklists.rootRoute, route())
         assertEquals(0, shows())
     }
 

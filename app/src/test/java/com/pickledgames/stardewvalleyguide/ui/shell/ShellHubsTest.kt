@@ -4,6 +4,7 @@ import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteIndex
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -159,21 +160,13 @@ class ShellHubsTest {
         assertEquals("BIGFARM", farmDisplayName("BIGFARM"))
     }
 
+    /** ASV-683: the reverse of D11's gate. Every build ships the shell. */
     @Test
-    fun releaseBuild_cannotReachShellActivity() {
-        // Decision D11: the shell's entry lives only in the debug source set. AGP merges
-        // `src/debug` into debug builds only, so a release manifest and dex have no ShellActivity.
-        val shellActivity = "ui/shell/ShellActivity.kt"
-        val inDebug = File("src/debug/java/com/pickledgames/stardewvalleyguide/$shellActivity")
-        assertTrue("ShellActivity is in src/debug", inDebug.isFile)
-        val elsewhere = File("src").walkTopDown()
-            .filter { it.isFile && it.name == "ShellActivity.kt" && it != inDebug }
-            .filter { !it.path.startsWith("src/test") && !it.path.startsWith("src/testDebug") }
-            .toList()
-        assertEquals("ShellActivity only in src/debug", emptyList<File>(), elsewhere)
-        val mainSources = File("src/main").walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "java" || it.extension == "xml") }
-        val referencing = mainSources.filter { it.readText().contains("ShellActivity") }.toList()
-        assertEquals("src/main never names ShellActivity", emptyList<File>(), referencing)
-        assertTrue(File("src/debug/AndroidManifest.xml").readText().contains("ui.shell.ShellActivity"))
+    fun releaseBuild_shipsShellActivity() {
+        val shellActivity = "java/com/pickledgames/stardewvalleyguide/ui/shell/ShellActivity.kt"
+        assertTrue("ShellActivity is in src/main", File("src/main/$shellActivity").isFile)
+        assertFalse(File("src/debug/$shellActivity").exists())
+        assertTrue(File("src/main/AndroidManifest.xml").readText().contains("android:name=\".ui.shell.ShellActivity\""))
+        assertFalse(File("src/debug/AndroidManifest.xml").readText().contains("ShellActivity"))
     }
 }

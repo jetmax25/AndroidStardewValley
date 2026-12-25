@@ -7,7 +7,7 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The reminder and widget receivers stay disabled in release builds until the cut-over (ASV-620, D11). */
+/** The reminder and widget receivers ship in every build since the cut-over (ASV-620, ASV-683). */
 class NewAppSurfacesGateTest {
 
     private val added = setOf(
@@ -30,9 +30,10 @@ class NewAppSurfacesGateTest {
             .single { it.getAttribute("name") == "new_app_surfaces_enabled" }.textContent.trim()
 
     @Test
-    fun theSwitchIsOffInMainAndOnInDebug() {
-        assertEquals("false", switch("main"))
-        assertEquals("true", switch("debug"))
+    fun theSwitchIsOnInEveryBuild() {
+        assertEquals("true", switch("main"))
+        assertFalse("no build type overrides it", File("src/debug/res/values/bools.xml").exists())
+        assertFalse(File("src/release/res/values/bools.xml").exists())
     }
 
     @Test

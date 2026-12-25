@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The per-app language list (Android 13+, ASV-660). Debug builds only: the release app still shows the English-only
-    old screens. The cut-over (ASV-683) moves this and `android:localeConfig` to `main`.
+    The per-app language list (Android 13+, ASV-660), in every build since the cut-over (ASV-683).
 -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />

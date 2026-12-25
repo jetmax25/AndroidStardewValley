@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        The shell's window before its first frame (ASV-683): no action bar, and the backdrop's colour
+        (StardewColors.surfaceScreen, one value for both appearances) behind the window and the system splash.
+    -->
+    <color name="shell_backdrop">#1F1A17</color>
+
+    <style name="Theme.StardewShell" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/shell_backdrop</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/shell_backdrop</item>
+    </style>
+</resources>

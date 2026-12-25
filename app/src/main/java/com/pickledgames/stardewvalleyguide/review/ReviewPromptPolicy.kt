@@ -49,9 +49,16 @@ class ReviewPromptPolicy(
         return checkoffCount >= MINIMUM_CHECKOFFS && distinctCheckoffSessions >= MINIMUM_SESSIONS
     }
 
+    /**
+     * The player answered the old app's own review dialog (ASV-683): "No thanks" or "Absolutely". Version 6.1.2 never
+     * asked again after either, so neither does this.
+     */
+    private val answeredOldDialog: Boolean
+        get() = preferences.getBoolean(OLD_DECLINED_REVIEW, false) || preferences.getBoolean(OLD_REVIEWED, false)
+
     /** The moment's hold-backs alone, whatever the check-on was. The once-per-version cap is not one: it is spent. */
     fun isHeldBack(session: Int, lastFullScreenAdAt: Long?, isFullScreenAdVisible: Boolean): Boolean =
-        session <= 1 || isFullScreenAdVisible ||
+        answeredOldDialog || session <= 1 || isFullScreenAdVisible ||
             (lastFullScreenAdAt != null && now() - lastFullScreenAdAt < AD_COOLDOWN_MS)
 
     /** Call once the review flow has actually been launched. */
@@ -72,6 +79,9 @@ class ReviewPromptPolicy(
         const val AD_SUPPRESSION_AFTER_REQUEST_MS = 60_000L
 
         // Persisted keys: never change them.
+        /** `LoginManager`'s keys, written by version 6.1.2's dialog; only read here. */
+        const val OLD_DECLINED_REVIEW = "DECLINED_REVIEW"
+        const val OLD_REVIEWED = "REVIEWED"
         const val LAST_ASKED_VERSION = "reviewPrompt.lastAskedVersion"
         const val CHECKOFF_COUNT = "reviewPrompt.checkoffCount"
         const val CHECKOFF_SESSIONS = "reviewPrompt.checkoffSessions"

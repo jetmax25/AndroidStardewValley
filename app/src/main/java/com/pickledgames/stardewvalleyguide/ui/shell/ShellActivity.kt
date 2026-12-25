@@ -51,9 +51,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The new Compose app (ASV-007), reachable only in debug builds (decision D11): this file and its
- * manifest entry live in the `debug` source set, so a release build has neither. The debug
- * launcher shows it as "Try the new app" beside the old app's own entry.
+ * The app (ASV-007, the launcher in every build since ASV-683): the manifest's `.activities.SplashActivity` alias, the
+ * old launcher's name, starts it, so a shortcut made for an earlier version still opens the app.
  *
  * On start it warms the sprite manifest off the main thread ([SpriteResolver.warmUp]), so the
  * hubs' first icons do not parse it on the main thread, starts the Stardew backdrop for the window
@@ -102,6 +101,11 @@ class ShellActivity : ComponentActivity() {
         // saved into. The new screens restore from a copy of their own, or what was typed in a form is lost.
         super.onCreate(if (languageChanged) savedInstanceState?.parcelCopy() else savedInstanceState)
         if (languageChanged) viewModelStore.clear()
+        // ASV-683: nothing below runs for a second shell the launcher put over the first one.
+        if (isLauncherDuplicate()) {
+            finish()
+            return
+        }
         // A re-created activity (rotation, process death) has already opened its intent's link.
         if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
@@ -169,6 +173,16 @@ class ShellActivity : ComponentActivity() {
             }
         }
     }
+
+    /**
+     * A cold start by a widget or notification link roots the task on that intent, not the launcher's. A tap on the icon
+     * then, with the file picker or Play's sheet over the shell, does not only bring the task forward: singleTop is not
+     * on top, so Android adds a second shell. It leaves at once, and what stood over the first one is there again.
+     * Without `NEW_TASK` (never a launcher) it stays: there is no shell below in a task of another app.
+     */
+    private fun isLauncherDuplicate(): Boolean = !isTaskRoot &&
+        intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+        intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)

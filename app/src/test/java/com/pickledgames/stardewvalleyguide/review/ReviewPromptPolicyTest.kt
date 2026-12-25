@@ -40,6 +40,18 @@ class ReviewPromptPolicyTest {
         repeat(ReviewPromptPolicy.MINIMUM_CHECKOFFS) { recordCheckoff(sessions[it % sessions.size]) }
     }
 
+    /** ASV-683: version 6.1.2's own dialog was answered for good by "No thanks" or "Absolutely"; "Later" was not. */
+    @Test
+    fun aPlayerWhoAnsweredTheOldDialogIsNeverAsked() {
+        for (key in listOf("DECLINED_REVIEW", "REVIEWED")) {
+            preferences.edit().clear().putBoolean(key, true).commit()
+            assertFalse(key, policy().asks(milestone = true))
+            assertTrue(key, policy().isHeldBack(session = 9, lastFullScreenAdAt = null, isFullScreenAdVisible = false))
+            preferences.edit().putBoolean(key, false).commit()
+            assertTrue(key, policy().asks(milestone = true))
+        }
+    }
+
     @Test
     fun noPromptInFirstSessionEvenAfterMilestone() {
         val policy = policy()
