@@ -467,6 +467,24 @@ class BundleScreenTest {
 
     // ASV-265: Details inside the row's glass
 
+    /** ASV-689 (BACKLOG 15.28): a finger that moved past touch slop and lifts on Details opens nothing. */
+    @Test
+    fun aSwipeThatEndsOnDetails_opensNoItem_andTheNextTapDoes() {
+        show()
+
+        row("Parsnip").performTouchInput {
+            down(Offset(width - (StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx(), centerY))
+            moveBy(Offset(-viewConfiguration.touchSlop * 1.2f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), opened)
+
+        tapDetails("Parsnip")
+        compose.waitForIdle()
+        assertEquals(1, opened.size)
+    }
+
     @Test
     fun aRow_isOneTalkBackStop_withMarkDoneThenDetails_andNoDetailsNodeOfItsOwn() {
         show()

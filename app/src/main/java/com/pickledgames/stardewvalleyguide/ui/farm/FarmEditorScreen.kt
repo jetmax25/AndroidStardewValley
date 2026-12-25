@@ -43,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButton
+import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuButtonLook
 import com.pickledgames.stardewvalleyguide.ui.design.StardewMenuOption
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
@@ -59,8 +60,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 /**
  * The farm editor (ASV-402), iOS `FarmCreatorViewController` (`Packages/FarmCreationFeature/Sources/
  * FarmCreationFeature/FarmCreatorViewController.swift` at `034ccf35`), on [tab]: the bar "New Farm" ([farmId] null)
- * or "Edit Farm"; a card with "Farm Name" over the name field (placeholder "Farm name"), "Farm Type" over the menu
- * button "Farm type: <X>" listing every [FarmType] (Beach, Meadowlands and Four Corners included), then "Cancel" and
+ * or "Edit Farm"; a card with "Farm Name" over the name field (placeholder "Farm name"), "Farm Type" over the
+ * leading-aligned row button "Farm type: <X>" listing every [FarmType] (Beach, Meadowlands and Four Corners included), then "Cancel" and
  * "Submit" side by side (stacked at the accessibility sizes).
  *
  * Submit saves through the Farms group's [com.pickledgames.stardewvalleyguide.farm.FarmsListModel] (create, or the
@@ -184,6 +185,7 @@ internal fun FarmEditorContent(
                         },
                         // The title says the value, so TalkBack gets no state as well.
                         value = null,
+                        look = StardewMenuButtonLook.Row,
                         onChoose = { chosen -> typeName = chosen },
                         modifier = Modifier.fillMaxWidth().testTag(FarmEditorMetric.TYPE_TAG),
                     )
