@@ -54,9 +54,9 @@ class ForgeBrowser(enchantments: List<ForgeEnchantment>, itemName: (String) -> S
  * a device and in the Robolectric tests alike (a plain JVM test cannot run it). "ß", which ICU sorts after "ss", is
  * folded. Japanese puts kana then kanji right after Latin, as iOS does; ICU's own puts them before it.
  *
- * It is not iOS's order everywhere. Some pairs still differ, more in Japanese and Chinese than in the Latin languages
- * (in Chinese, for one, words that differ by a Latin accent can come in the other order). Only a player's own prep
- * lines are likely to meet them. A collator is not thread-safe: one per comparator, and a comparator stays on one
+ * It is not iOS's order everywhere. On 119 awkward names (ASV-690) only Chinese differed (words that differ by a Latin
+ * accent can come in the other order); the review's wider run, about 2.56 million pairs, still found about 300 that
+ * differ, 35 of them without "ß". A collator is not thread-safe: one per comparator, and a comparator stays on one
  * thread.
  */
 internal object CaveNameOrder {
