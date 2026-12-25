@@ -1,7 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.calendar
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -113,7 +117,8 @@ object FestivalDetailMetric {
  *
  * Until the model has read the farm and its checks once, only the bar draws (LANES rule 6). A bring row's box is
  * [onToggle] (the route runs it through `launchEdit`, A13) and the page stays where it is (A12: iOS `toggle` reloads in
- * place). The scroll position is saved state (A13). No Report button: not a `ReportableScreen` on iOS.
+ * place). The scroll position is saved state (A13). The player's own scroll closes the keyboard of the prize shop's
+ * field ([ClearFocusOnDrag]). No Report button: not a `ReportableScreen` on iOS.
  */
 @Composable
 fun FestivalDetailScreen(
@@ -127,6 +132,8 @@ fun FestivalDetailScreen(
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(model.festival.name, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             val state by model.state.collectAsState()
+            val scroll = rememberScrollState()
+            ClearFocusOnDrag(scroll)
             if (state.isLoaded) {
                 FestivalDetailContent(
                     model,
@@ -137,10 +144,25 @@ fun FestivalDetailScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .testTag(FestivalDetailMetric.ROOT_TAG)
-                        .verticalScroll(rememberScrollState()).clearOfAskBubble(),
+                        .verticalScroll(scroll).clearOfAskBubble(),
                 )
             }
         }
+    }
+}
+
+/**
+ * iOS `.scrollDismissesKeyboard(.immediately)` (`FestivalViews.swift:55`): the focus, and with it the keyboard, goes
+ * as soon as the player starts to drag [scroll]. Only a finger's drag says so here: a scroll the app makes (the focused
+ * field brought into view, a restored position) emits no [DragInteraction] (a nested-scroll connection would not do,
+ * as Compose reports those scrolls as user input too), and a sideways drag inside the field is not the page's. What was
+ * typed stays in the field.
+ */
+@Composable
+private fun ClearFocusOnDrag(scroll: ScrollState) {
+    val focus = LocalFocusManager.current
+    LaunchedEffect(scroll, focus) {
+        scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) focus.clearFocus() }
     }
 }
 

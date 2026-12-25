@@ -56,10 +56,17 @@ import androidx.compose.ui.window.PopupProperties
 data class StardewMenuOption(val id: String, val title: String, val isChosen: Boolean)
 
 /**
+ * How a [StardewMenuButton] is drawn. [Filled] is [StardewButton]'s look; [Row] is iOS's plain button on the row
+ * glass (`FarmCreatorViewController.typeButton`): `surfaceRow`, `rowTitleCompact` in `textPrimary`, the words at
+ * the leading edge.
+ */
+enum class StardewMenuButtonLook { Filled, Row }
+
+/**
  * A Stardew button whose tap opens a drop-down of [options] (iOS `UIButton.stardew(title:)` with
  * `showsMenuAsPrimaryAction` and a `UIMenu` of `UIAction`s, as the Community Center slot's "Change").
  *
- * The button is [StardewButton]'s look ([StardewButtonMetric]: `rowTitle` in `textOnFill` on `fillButton`,
+ * By default ([look] [StardewMenuButtonLook.Filled]) the button is [StardewButton]'s look ([StardewButtonMetric]: `rowTitle` in `textOnFill` on `fillButton`,
  * `radius.card`, 20/12 padding, 44 dp minimum, 85% when pressed), as wide as its title, as iOS's button beside a
  * spacer. A [modifier] that sets a minimum size (`fillMaxWidth()`, `widthIn(min = …)`) widens the button itself, the
  * title centred in it. The drop-down lists [options] in order on an opaque `surfaceOnArt` plate (`radius.card`) under the button
@@ -81,7 +88,9 @@ fun StardewMenuButton(
     value: String?,
     onChoose: (String) -> Unit,
     modifier: Modifier = Modifier,
+    look: StardewMenuButtonLook = StardewMenuButtonLook.Filled,
 ) {
+    val isRow = look == StardewMenuButtonLook.Row
     var expanded by rememberSaveable { mutableStateOf(false) }
     val colors = StardewTheme.colors
     val reduceMotion = StardewMotion.rememberReduceMotion()
@@ -94,11 +103,14 @@ fun StardewMenuButton(
     )
     Box(modifier, propagateMinConstraints = true) {
         Box(
-            contentAlignment = Alignment.Center,
+            contentAlignment = if (isRow) Alignment.CenterStart else Alignment.Center,
             modifier = Modifier
                 .defaultMinSize(minHeight = StardewButtonMetric.minimumHeight)
                 .alpha(opacity)
-                .background(colors.fillButton, RoundedCornerShape(StardewButtonMetric.cornerRadius))
+                .background(
+                    if (isRow) colors.surfaceRow else colors.fillButton,
+                    RoundedCornerShape(if (isRow) StardewRadius.field else StardewButtonMetric.cornerRadius),
+                )
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -110,12 +122,19 @@ fun StardewMenuButton(
                     contentDescription = title
                     if (value != null) stateDescription = value
                 }
-                .padding(horizontal = StardewButtonMetric.paddingHorizontal, vertical = StardewButtonMetric.paddingVertical),
+                .padding(
+                    horizontal = if (isRow) StardewSpace.m else StardewButtonMetric.paddingHorizontal,
+                    vertical = if (isRow) StardewSpace.s else StardewButtonMetric.paddingVertical,
+                ),
         ) {
             Text(
                 text = title,
-                style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill),
-                textAlign = TextAlign.Center,
+                style = if (isRow) {
+                    StardewTheme.textStyle(StardewTextRole.RowTitleCompact).copy(color = colors.textPrimary)
+                } else {
+                    StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textOnFill)
+                },
+                textAlign = if (isRow) TextAlign.Start else TextAlign.Center,
             )
         }
         if (expanded) {

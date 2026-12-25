@@ -1,23 +1,14 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,35 +18,23 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
-import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
-import com.pickledgames.stardewvalleyguide.ui.design.StardewArtTokens
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewColumnsLazyColumn
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListHeader
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
-import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowLeading
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
-import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
@@ -169,46 +148,18 @@ private fun birthdaysMenu(store: ListDisplayOptionsStore): ListDisplayOptionsMen
     ListDisplayOptionsMenu.saved(listId = BirthdaysMetric.LIST_ID, store = store, showsCompletedSection = false)
 
 /**
- * A birthday's glass row, iOS `StardewRowContent` `.leading(day, accessibilityLabel: "Spring 4")`: the day in
- * `rowTitle` (at least two digits wide, 36 dp grown with `title2`), the villager's face (the row sprite, 48 dp), the
- * name in `rowTitle`, and the arrow (it opens the villager). One TalkBack button: "Kent, Spring 4".
+ * A birthday's glass row, iOS `StardewRowContent` `.leading(day, accessibilityLabel: "Spring 4")`: the day, the
+ * villager's face, the name and the arrow (it opens the villager). One TalkBack button: "Kent, Spring 4".
  */
 @Composable
 private fun BirthdayRow(entry: BirthdayEntry, onClick: () -> Unit) {
-    val spriteSide = scaledSize(
-        StardewNamedSize.Row.spriteSide,
-        maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH,
+    StardewRow(
+        title = entry.name,
+        leading = StardewRowLeading("${entry.day}", entry.dateDisplay),
+        sprite = entry.name,
+        onOpen = onClick,
+        modifier = Modifier.stardewRowInset().testTag(BirthdaysMetric.ROW_TAG),
     )
-    val arrowSide = scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)
-    val leadingWidth = scaledSize(BirthdaysMetric.leadingWidth)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewRowMetric.spacing),
-        modifier = Modifier
-            .stardewRowInset()
-            .padding(vertical = StardewRowMetric.gap / 2)
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
-            .background(StardewTheme.colors.surfaceRow)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .clearAndSetSemantics {
-                contentDescription = "${entry.name}, ${entry.dateDisplay}"
-                role = Role.Button
-                testTag = BirthdaysMetric.ROW_TAG
-                onClick { onClick(); true }
-            }
-            .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
-    ) {
-        Text("${entry.day}", style = StardewTheme.textStyle(StardewTextRole.RowTitle), modifier = Modifier.widthIn(min = leadingWidth))
-        StardewArtImage(entry.name, Modifier.size(spriteSide))
-        Text(entry.name, style = StardewTheme.textStyle(StardewTextRole.RowTitle), modifier = Modifier.weight(1f))
-        StardewArtImage(StardewArtTokens.ARROW, Modifier.size(arrowSide))
-    }
 }
 
 /** Birthdays' fixed values. */
@@ -218,9 +169,6 @@ object BirthdaysMetric {
 
     /** No inline pill row (iOS `pills: []`): Sort is in the sheet. */
     val PILL_SECTIONS: List<String> = emptyList()
-
-    /** The `.leading` variant's text width before scaling (iOS `RowMetric.leadingWidth`). */
-    val leadingWidth = 36.dp
 
     const val HEADER_KEY: String = "birthdays.header"
     const val CALENDAR_KEY: String = "birthdays.calendar"
