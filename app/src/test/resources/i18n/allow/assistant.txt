@@ -19,3 +19,9 @@ ${} ${}, Year ${}	the farm date in the today answer: iOS leaves it English (Assi
 Fish	id: destination nav arg key, never drawn
 Crop	id: destination nav arg key, never drawn
 ChatBubbles	id: the icon vector's name, never drawn
+Image	id: the wiki tables' picture column, matched, never drawn
+[ \t\u00A0]+	id: a pattern over the wiki's text, never drawn
+\[Section truncated[^\]]*]	id: a pattern over the wiki's text, never drawn
+(?m)^Parsed from \S+.*$	id: a pattern over the wiki's text, never drawn
+File:HeartIcon\w*\.png	id: a pattern over the wiki's text, never drawn
+File:[^|\]\n]*?\.(?:png|jpg|gif)	id: a pattern over the wiki's text, never drawn

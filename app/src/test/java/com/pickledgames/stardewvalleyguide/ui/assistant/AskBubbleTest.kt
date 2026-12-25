@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.assistant
 
+import org.junit.Assert.assertFalse
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.runtime.key
 import android.app.Application
 import android.content.Context
 import android.os.Looper
@@ -330,12 +333,44 @@ class AskBubbleTest {
 
     @Test
     @Config(qualifiers = "de-w320dp-h640dp", fontScale = 2f)
-    fun atTheLargestTextSizes_itStaysInside120By56() {
-        L10nTestAssets.use("de")
-        compose.setContent { StardewTheme(darkTheme = false, language = "de") { AskBubble({}) } }
-        val bounds = bubble().getBoundsInRoot()
-        assertTrue("$bounds", bounds.right - bounds.left in 56.dp..120.dp)
-        assertEquals(56f, (bounds.bottom - bounds.top).value, 0.5f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun atTheLargestTextSizes_itKeeps56dpOfHeight_andItsWordIsWhole() = everyLanguageShowsTheWholeWord()
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp", fontScale = 1f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun itsWordIsWholeInEveryLanguage() = everyLanguageShowsTheWholeWord()
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp", fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun itsWordIsWholeInEveryLanguage_withLargeText() = everyLanguageShowsTheWholeWord()
+
+    /** ASV-705: "Preguntar" and "Perguntar" were cut at iOS's 120 dp, a width iOS itself never imposes. */
+    private fun everyLanguageShowsTheWholeWord() {
+        var language by mutableStateOf("en")
+        var layout: TextLayoutResult? = null
+        compose.setContent {
+            key(language) {
+                StardewTheme(darkTheme = false, language = language) { AskBubble({}, onLabelLayout = { layout = it }) }
+            }
+        }
+        for (next in listOf("en", "de", "es", "fr", "ja", "pt-BR", "zh-Hans")) {
+            compose.runOnIdle {
+                // English is what is drawn at the start.
+                if (next != "en") {
+                    L10nTestAssets.use(next)
+                    layout = null
+                    language = next
+                }
+            }
+            compose.waitForIdle()
+            val label = checkNotNull(layout) { next }
+            assertFalse("$next: cut", label.isLineEllipsized(0) || label.hasVisualOverflow)
+            val bounds = bubble().getBoundsInRoot()
+            assertEquals(next, 56f, (bounds.bottom - bounds.top).value, 0.5f)
+            assertTrue("$next: $bounds", bounds.right - bounds.left in 56.dp..300.dp)
+        }
     }
 
     @Test

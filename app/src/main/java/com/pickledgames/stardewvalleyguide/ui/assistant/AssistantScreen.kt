@@ -51,10 +51,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.assistant.AssistantEngine
 import com.pickledgames.stardewvalleyguide.assistant.AssistantLink
@@ -311,10 +311,16 @@ private fun Composer(model: AssistantViewModel, onSend: () -> Unit) {
                         .background(colors.fillButton, RoundedCornerShape(StardewRadius.plate))
                         .padding(horizontal = StardewSpace.m, vertical = StardewSpace.xxs),
                 ) {
-                    // One line, as iOS's field (`AssistantChatView.swift`: the field is one line).
-                    if (model.draft.isEmpty()) {
-                        Text(AssistantStrings.PLACEHOLDER, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    // The question is one line, as iOS's field (`AssistantChatView.swift`). The placeholder wraps, so
+                    // that its words are whole in every language (ASV-705), and keeps its room while the player
+                    // types, so the field never changes height.
+                    Text(
+                        AssistantStrings.PLACEHOLDER,
+                        style = style,
+                        modifier = Modifier
+                            .alpha(if (model.draft.isEmpty()) 1f else 0f)
+                            .then(if (model.draft.isEmpty()) Modifier else Modifier.clearAndSetSemantics {}),
+                    )
                     field()
                 }
             },
