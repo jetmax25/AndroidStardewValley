@@ -19,7 +19,7 @@ object ProStrings {
     val PURCHASE: String get() = tr("Purchase")
     val RESTORE: String get() = tr("Restore")
     val GRANDFATHERING: String get() = tr("Already bought Ad-Free? You already have Pro — tap Restore.")
-    val FREE_FOOTNOTE: String get() = tr("Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import.")
+    val FREE_FOOTNOTE: String get() = tr("Free for everyone: Today dashboard, friendship tracker, notes & to-dos, save import and the assistant.")
     val OK: String get() = tr("OK")
 
     /** The price's TalkBack name. */

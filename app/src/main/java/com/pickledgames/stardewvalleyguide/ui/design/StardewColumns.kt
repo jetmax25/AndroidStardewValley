@@ -164,7 +164,7 @@ internal fun StardewColumnsLazyColumn(
     if (scroll.columns.regular != regular) scroll.columns.regular = regular
     KeepRowsAcrossColumns(scroll.columns, scroll.list)
     LazyColumn(
-        modifier = modifier.layout { measurable, constraints ->
+        modifier = modifier.closesKeyboardOnDrag(scroll.list.interactionSource).layout { measurable, constraints ->
             if (constraints.hasBoundedWidth) scroll.columns.offer(constraints.maxWidth, density, scroll.list)
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }

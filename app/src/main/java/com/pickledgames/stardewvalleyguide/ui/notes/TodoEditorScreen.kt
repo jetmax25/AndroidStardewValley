@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.notes
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -69,6 +69,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import kotlinx.coroutines.flow.filter
@@ -76,7 +78,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * Add or edit a to-do (ASV-428), iOS `TodoEditorView` / `TodoEditorContent` (`NotesViews.swift` at `034ccf35`) over
@@ -224,6 +225,7 @@ internal fun NotesEditorFrame(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .closesKeyboardOnDrag(scroll.interactionSource)
                     .verticalScroll(scroll).clearOfAskBubble()
                     // Measured without the viewport's minimum height, so an empty column is its padding alone.
                     .wrapContentHeight(Alignment.Top, unbounded = false)
