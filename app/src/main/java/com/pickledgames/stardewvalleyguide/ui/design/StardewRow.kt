@@ -2,6 +2,8 @@ package com.pickledgames.stardewvalleyguide.ui.design
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -90,6 +95,9 @@ internal object StardewRowMetric {
     /** Between the tags of a `tags` row. iOS: `RowMetric.statsSpacing`. */
     val statsSpacing = StardewSpace.s
 
+    /** The `.leading` variant's text width before scaling: at least two digits. iOS: `RowMetric.leadingWidth`. */
+    val leadingWidth = 36.dp
+
     /** A tag or heart icon at the default text size; it grows with `body` to [StardewNamedSize.Row.iconSideMaximum]. iOS: `RowMetric.iconSide`. */
     val iconSide = 24.dp
 }
@@ -125,6 +133,15 @@ data class StardewRowStat(
     val text: String,
     val spokenLabel: String? = null,
 )
+
+/**
+ * The `leading` variant's [text] before the sprite, such as a birthday's day, in `rowTitle`. TalkBack reads
+ * [spokenLabel] ("Spring 4") after the title.
+ *
+ * iOS source: `StardewRow.swift` (`StardewRowContent.Variant.leading`).
+ */
+@Immutable
+data class StardewRowLeading(val text: String, val spokenLabel: String)
 
 /**
  * A control of the caller's own inside a [StardewRow]'s glass (ASV-265; iOS `StardewRowCell.accessory`, SVG-174):
@@ -231,7 +248,9 @@ fun StardewCheckbox(
  * - [sprite]: an iOS asset name or `spriteKey`. [showsSprite] keeps the sprite's frame when the
  *   name has no sprite (a blank frame, never a stand-in). By default the frame shows when a name is given.
  * - [isChecked]: null draws no box (the check-off row is a row with a box).
- * - [onOpen]: the row's own tap. The box keeps its own tap, [onToggle].
+ * - [onOpen]: the row's own tap. The box keeps its own tap, [onToggle]. A finger that has moved past touch slop
+ *   opens and toggles nothing when it lifts, as iOS (BACKLOG 15.28): a swipe is not a tap.
+ * - [leading]: the `leading` variant (Birthdays rows): [StardewRowLeading] before the sprite.
  * - [hearts]: the `hearts` variant (Heart Events rows, ASV-166): heart, the number, heart
  *   ([heartIcon]) at the trailing end, before the mark; under the title at the accessibility
  *   sizes. TalkBack reads "4 hearts" after the title.
@@ -246,7 +265,7 @@ fun StardewCheckbox(
  *   accessibility sizes. TalkBack reads each tag's spoken label after the title.
  *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewRow.swift` (`StardewRow`, the
- * `.checklist`, `.subtitled`, `.hearts` and `.tags` variants).
+ * `.checklist`, `.leading`, `.subtitled`, `.hearts` and `.tags` variants).
  */
 @Composable
 fun StardewRow(
@@ -266,22 +285,26 @@ fun StardewRow(
     tags: List<StardewRowStat> = emptyList(),
     actions: List<CustomAccessibilityAction> = emptyList(),
     control: StardewRowControl? = null,
+    leading: StardewRowLeading? = null,
 ) {
     val colors = StardewTheme.colors
     val spriteSide = scaledSize(StardewNamedSize.Row.spriteSide, maximum = StardewNamedSize.Row.spriteSide * StardewNamedSize.Row.MAXIMUM_GROWTH)
     val arrowSide = scaledSize(StardewNamedSize.Row.arrowSide, maximum = StardewNamedSize.Row.arrowSideMaximum)
-    val spokenParts = listOfNotNull(hearts?.let { tr("%lld hearts", it) }) + tags.map { it.spokenLabel ?: it.text }
+    val spokenParts = listOfNotNull(leading?.spokenLabel, hearts?.let { tr("%lld hearts", it) }) + tags.map { it.spokenLabel ?: it.text }
     val spokenLabel = (listOfNotNull(title, subtitle) + spokenParts + listOfNotNull(detail)).joinToString(", ")
     val accessibilitySize = (hearts != null || tags.isNotEmpty()) && isAccessibilityTextSize()
     val controlUnderTitle = control != null && isAccessibilityTextSize()
     val spokenValue = isChecked?.let { if (it) StardewComponentStrings.DONE else StardewComponentStrings.NOT_DONE }
         ?: (accessory as? StardewRowAccessory.Value)?.text
+    // Whether the finger now down has moved past touch slop; read by the taps that end its gesture.
+    val dragged = remember { BooleanArray(1) }
+    val drags = if (onOpen != null || onToggle != null) Modifier.noteDrags(dragged) else Modifier
     val open = if (onOpen != null) {
         Modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
             role = if (accessory.isAction) Role.Button else null,
-            onClick = onOpen,
+            onClick = { if (!dragged[0]) onOpen() },
         )
     } else {
         Modifier
@@ -294,6 +317,7 @@ fun StardewRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
             .background(colors.surfaceRow)
+            .then(drags)
             .then(open)
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(
@@ -323,7 +347,18 @@ fun StardewRow(
             .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
     ) {
         if (isChecked != null) {
-            StardewCheckbox(label = title, isChecked = isChecked, onToggle = onToggle)
+            StardewCheckbox(
+                label = title,
+                isChecked = isChecked,
+                onToggle = onToggle?.let { toggle -> { if (!dragged[0]) toggle() } },
+            )
+        }
+        if (leading != null) {
+            Text(
+                leading.text,
+                style = StardewTheme.textStyle(StardewTextRole.RowTitle),
+                modifier = Modifier.widthIn(min = scaledSize(StardewRowMetric.leadingWidth)),
+            )
         }
         if (showsSprite) {
             StardewPortraitArt(sprite, Modifier.size(spriteSide))
@@ -360,6 +395,29 @@ fun StardewRow(
                 modifier = Modifier.size(arrowSide),
             )
             else -> Unit
+        }
+    }
+}
+
+/**
+ * Sets [dragged] once the first finger down has moved past touch slop, until that gesture ends. It only watches:
+ * nothing is consumed, so a list still scrolls and a swipe-to-remove row still swipes. The flag is read on the Main
+ * pass, by the tap, and cleared after it, so a later keyboard or accessibility click is never dropped.
+ */
+private fun Modifier.noteDrags(dragged: BooleanArray): Modifier = pointerInput(dragged) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        try {
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                if (change != null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                    dragged[0] = true
+                }
+                awaitPointerEvent(PointerEventPass.Final)
+            } while (event.changes.any { it.pressed })
+        } finally {
+            dragged[0] = false
         }
     }
 }
