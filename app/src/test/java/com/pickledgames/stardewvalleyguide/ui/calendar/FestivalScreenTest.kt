@@ -116,6 +116,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
 
 /**
  * ASV-508: the Festivals list and a festival's page as drawn, iOS `FestivalScreenTests.swift:16-118`,
@@ -505,6 +508,27 @@ class FestivalScreenTest {
         }
         assertEquals(listOf(FestivalFixtures.CHEAP, FestivalFixtures.MIDDLE, FestivalFixtures.DEAR), bed.itemsOpened)
         compose.onNode(hasContentDescription("Cheap Thing, 10 Calico Eggs, Affordable")).assertExists()
+    }
+
+    /** ASV-687 (BACKLOG 15.32): a − / + step on a focused field leaves the cursor after the new count. */
+    @Test
+    fun steppingAFocusedHaveFieldLeavesTheCursorAtTheEnd() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-cursor")
+        showDetail(bed.detail("desert-festival"), prizeShopHave = 20)
+        field().performScrollTo().performClick()
+        field().assertIsFocused()
+        field().performTextInputSelection(TextRange(1))
+
+        compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals("21", fieldText())
+        assertEquals(TextRange(2), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+
+        // A TalkBack step too.
+        field().performTextInputSelection(TextRange(0))
+        setProgress(stepper(), 20f)
+        assertEquals("20", fieldText())
+        assertEquals(TextRange(2), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
     }
 
     private fun boundsOf(tag: String): Rect = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -42,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -103,6 +101,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextField
 
 /**
  * Farm Settings (ASV-403), iOS `FarmSettingsView` (`Packages/FarmCreationFeature/Sources/FarmCreationFeature/
@@ -582,35 +581,15 @@ private fun CoopPrompt(
     }
 }
 
-/** The prompts' "Name" field: the Kill goals field's look, "Name" its placeholder and TalkBack name. */
+/** The prompts' "Name" field, "Name" its placeholder and TalkBack name. */
 @Composable
 private fun NameField(text: String, onTextChange: (String) -> Unit) {
-    val colors = StardewTheme.colors
-    val fieldStyle = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textOnFill)
-    BasicTextField(
+    StardewTextField(
         value = text,
         onValueChange = onTextChange,
-        singleLine = true,
-        textStyle = fieldStyle,
-        cursorBrush = SolidColor(colors.textOnFill),
+        placeholder = FarmSettingsStrings.NAME,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(FarmSettingsMetric.COOP_NAME_TAG)
-            .semantics { contentDescription = FarmSettingsStrings.NAME },
-        decorationBox = { inner ->
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
-                    .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
-                    .padding(horizontal = StardewSpace.s),
-            ) {
-                if (text.isEmpty()) Text(FarmSettingsStrings.NAME, style = fieldStyle, maxLines = 1)
-                inner()
-            }
-        },
+        modifier = Modifier.fillMaxWidth().testTag(FarmSettingsMetric.COOP_NAME_TAG),
     )
 }
 

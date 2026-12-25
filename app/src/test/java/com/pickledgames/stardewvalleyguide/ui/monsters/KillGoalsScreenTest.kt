@@ -44,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -67,6 +68,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.text.TextRange
 
 /**
  * ASV-303: the Monsters root ([MonstersRootScreen]) and the Kill goals list ([KillGoalsScreen]) in the shell, opened
@@ -228,6 +231,25 @@ class KillGoalsScreenTest {
         assertFalse("the dialog closed", hasTag(KillGoalsTags.KILLS_FIELD))
         assertEquals(1000, storedKills(SLIMES))
         assertEquals("every action stays on the screen", "tab/Checklists/monsters/goals", route())
+    }
+
+    /** ASV-687 (BACKLOG 11.2.1): the field has the focus on open, the cursor after the prefilled kills. */
+    @Test
+    fun setKills_focusesItsFieldOnOpen() {
+        useTouchMode()
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.step(SLIMES, 10)).performClick()
+        waitForCard(SLIMES, "10 / 1000", "990 to go")
+
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsFocused()
+        assertEquals(
+            TextRange(2),
+            compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange],
+        )
     }
 
     @Test

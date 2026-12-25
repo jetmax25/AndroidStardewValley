@@ -51,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.MonsterDrop
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -80,6 +81,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.pickledgames.stardewvalleyguide.ui.design.tapOutsideTheDialog
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 
 /**
  * ASV-571: the resource finder and the prep checklist screens over [MinesFixtures] (and the bundled tables where a
@@ -412,6 +416,42 @@ class FinderAndPrepScreenTest {
         waitFor("the later line was not added") { "Rope" in prep().customItems }
         waitFor("the last add did not finish") { !MinesPrepChecklist.lockFor(farm).isLocked }
         assertEquals("a duplicate or a blank line was added", listOf("Torch", "Rope"), prep().customItems)
+    }
+
+    /** ASV-687 (BACKLOG 15.7, 11.2.1): the alert's field has the focus on open, and a tap outside keeps it open. */
+    @Test
+    fun theAddAlertFocusesItsFieldAndATapOutsideKeepsIt() {
+        useTouchMode()
+        hostPrep()
+        waitFor("no prep rows") { exists(PrepChecklistTags.ADD) }
+        compose.onNodeWithTag(PrepChecklistTags.ADD).performClick()
+        waitFor("the alert did not open") { exists(PrepChecklistTags.PROMPT_FIELD) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(PrepChecklistTags.PROMPT_FIELD).assertIsFocused()
+
+        compose.runOnUiThread { tapOutsideTheDialog() }
+        compose.waitForIdle()
+
+        assertTrue("a tap outside closed the alert", exists(PrepChecklistTags.PROMPT))
+    }
+
+    /** ASV-687: a restore keeps the alert but does not take the focus, and so the keyboard, again. */
+    @Test
+    fun aRestoredAddAlertDoesNotFocusItsFieldAgain() {
+        useTouchMode()
+        val restoration = StateRestorationTester(compose)
+        hostPrep(tester = restoration)
+        waitFor("no prep rows") { exists(PrepChecklistTags.ADD) }
+        tap(PrepChecklistTags.ADD)
+        waitFor("the alert did not open") { exists(PrepChecklistTags.PROMPT_FIELD) }
+        compose.waitForIdle()
+        compose.onNodeWithTag(PrepChecklistTags.PROMPT_FIELD).assertIsFocused()
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("the alert was lost") { exists(PrepChecklistTags.PROMPT_FIELD) }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(PrepChecklistTags.PROMPT_FIELD).assertIsNotFocused()
     }
 
     private fun fieldValue(tag: String): String =
