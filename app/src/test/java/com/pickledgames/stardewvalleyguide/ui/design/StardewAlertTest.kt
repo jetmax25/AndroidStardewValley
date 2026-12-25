@@ -102,7 +102,9 @@ class StardewAlertTest {
         assertEquals(listOf(TITLE, MESSAGE), stop.getOrNull(SemanticsProperties.Text)?.map { it.text })
     }
 
+    /** Native graphics: the text is measured as on a device, so the minimum is what sets the height. */
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theButtonsAreStackedAndAtLeast48Dp() {
         show()
         val first = compose.onNodeWithText("Go").getBoundsInRoot()
