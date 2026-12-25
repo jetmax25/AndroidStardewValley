@@ -71,7 +71,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
@@ -1003,7 +1002,7 @@ class CalendarScreenTest {
     @Test
     fun theCalendarBarShowsTheSharedBadgeOnACoopFarm() {
         val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        shellPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        shellPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         val coop = CoopPlayers(store, ActivePlayerPreference(shellPreferences), room.scope())
         showShell(ShellEnvironment(guideData, store, composer, MutableStateFlow("Home Farm"), coop, coop.viewedPlayer()))
         tab(ShellTab.Explore).performClick()

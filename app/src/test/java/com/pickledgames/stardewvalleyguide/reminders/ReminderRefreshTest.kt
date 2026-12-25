@@ -27,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.today.loadTodayDay
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoRepeat
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import java.io.File
 import java.time.Instant
@@ -99,7 +98,7 @@ class ReminderRefreshTest {
     fun setUp() {
         store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), prefs, room.io)
         farmId = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        prefs.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
     }
 
     private fun turnOn(disabled: Set<ReminderCategory> = emptySet(), minutes: Int = 19 * 60) =

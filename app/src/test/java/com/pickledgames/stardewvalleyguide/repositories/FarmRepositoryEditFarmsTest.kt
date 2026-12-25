@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The Edit Farms screen's calls on the old `FarmRepository` (ASV-102): deleting keeps a farm that exists selected, in
- * the repository, in [FarmRepository.SELECTED_FARM_ID] and on the new UI; an edit or delete of a farm listed with
+ * the repository, in [FarmStore.SELECTED_FARM_ID] and on the new UI; an edit or delete of a farm listed with
  * id 0 (unsaved) lands on the real farm at that position.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -45,7 +45,7 @@ class FarmRepositoryEditFarmsTest {
     /** Seeded through the DAO so the repository's own first-launch farm (ASV-103) plays no part. */
     private fun seed(vararg names: String): List<Long> = names.map { farmDao.insertFarm(Farm(it, FarmType.Standard)) }
 
-    private fun storedSelection() = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+    private fun storedSelection() = preferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
 
     @Before
     fun clearPreferences() {
@@ -89,7 +89,7 @@ class FarmRepositoryEditFarmsTest {
     @Test
     fun aStaleRestoredChoiceIsNotUsedAfterTheSelectionMoved() {
         val (a, _, c) = seed("A", "B", "C")
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, a).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, a).commit()
         val repo = repository()
         val farms = repo.getFarms().blockingGet().toList()
         repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet()

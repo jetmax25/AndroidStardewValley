@@ -34,7 +34,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.ItemRow
 import com.pickledgames.stardewvalleyguide.island.IslandDomains
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -138,7 +137,7 @@ class WidgetRefreshTest {
     fun setUp() {
         store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), prefs, room.io)
         farmId = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        prefs.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
     }
 
     @After
@@ -341,7 +340,7 @@ class WidgetRefreshTest {
         runBlocking {
             store.updateContext(second, FarmContext(day = 5, season = Season.SUMMER, year = 2))
         }
-        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, second).commit()
+        prefs.edit().putLong(FarmStore.SELECTED_FARM_ID, second).commit()
         assertEquals("Summer 5, Year 2", refresh().dateLabel)
     }
 

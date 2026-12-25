@@ -140,7 +140,7 @@ class FarmStoreTest {
         val b = newFarm("B")
         preferences.edit().clear().commit()
         assertEquals("no choice: the first farm", a, store.currentFarm().first()?.id)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, b).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, b).commit()
         assertEquals(b, store.currentFarm().first()?.id)
         assertEquals(FarmContext.NEW_FARM_DEFAULT, store.currentFarm().first()?.context)
 
@@ -162,6 +162,16 @@ class FarmStoreTest {
         assertNotEquals(FarmContext.NEW_FARM_DEFAULT, renamed.context)
     }
 
+    /** ASV-685: the key version 6.1.2 wrote, spelled out: a renamed key would lose the player's selected farm. */
+    @Test
+    fun theSelectedFarmKeyIsTheShippedOne_andAChoiceStoredUnderItSelectsThatFarm() = runBlocking {
+        assertEquals("FarmRepository_SELECTED_FARM_ID", FarmStore.SELECTED_FARM_ID)
+        newFarm("A")
+        val b = newFarm("B")
+        preferences.edit().clear().putLong("FarmRepository_SELECTED_FARM_ID", b).commit()
+        assertEquals(b, store.currentFarm().first()?.id)
+    }
+
     @Test
     fun noFarmsMeansNoCurrentFarm() = runBlocking {
         assertNull(store.currentFarm().first())
@@ -176,7 +186,7 @@ class FarmStoreTest {
         val rows = farmDao.getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(FarmType.Standard, rows.single().farmType)
-        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         assertEquals(rows.single().id, store.currentFarm().first()?.id)
         // A second call (the next launch) adds nothing.
         store.ensureFirstFarm()
@@ -187,12 +197,12 @@ class FarmStoreTest {
     fun ensureFirstFarm_withFarms_changesNothing() = runBlocking {
         val a = newFarm("A")
         val b = newFarm("B")
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, b).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, b).commit()
 
         store.ensureFirstFarm()
 
         assertEquals(listOf(a to "A", b to "B"), farmDao.getAllFarms().blockingGet().map { it.id to it.name })
-        assertEquals(b, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(b, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     /**

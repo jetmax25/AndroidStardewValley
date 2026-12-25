@@ -13,7 +13,6 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionListModels
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.skills.SkillsSource
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +56,7 @@ class CancelledSourceWriteTest {
         .also { it.edit().clear().commit() }
     private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
     private val farmId = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+        .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val guideData = GuideDataTestFiles.guideData()
 
     /** A scope cancelled before anything is built on it: a source's `shareIn` there never emits. */

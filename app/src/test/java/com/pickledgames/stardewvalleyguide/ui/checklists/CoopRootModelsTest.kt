@@ -16,7 +16,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsListScreen
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsRoutes
@@ -70,7 +69,7 @@ class CoopRootModelsTest {
         .also { it.edit().clear().commit() }
     private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
     private val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+        .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val players = CoopTestPlayers(store, preferences, room.scope())
 
     /** The group's back-stack entry stand-in: the holder lives here, so the test reads the sources it builds. */

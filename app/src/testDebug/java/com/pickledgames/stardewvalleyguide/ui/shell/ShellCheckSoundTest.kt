@@ -24,7 +24,6 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
@@ -64,7 +63,7 @@ class ShellCheckSoundTest {
             todayPreferences(context).edit().clear().commit()
             val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
             farm = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
             val today = FarmDate(12, Season.SPRING, 1).absoluteDay
             todoId = runBlocking {
                 store.updateContext(farm, FarmContext(day = 12, season = Season.SPRING, year = 1))

@@ -37,7 +37,6 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionCategoryKind
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionData
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
 import com.pickledgames.stardewvalleyguide.perfection.StardropProgress
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.skills.SkillPageModel
 import com.pickledgames.stardewvalleyguide.skills.SkillsData
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
@@ -105,7 +104,7 @@ class CoopSprintFiveTest {
     private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
     private val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
     private val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+        .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val professions = runBlocking { withTimeout(TIMEOUT) { SkillsData.load(guideData) } }.professions
     private lateinit var deps: ChecklistsDependencies
 

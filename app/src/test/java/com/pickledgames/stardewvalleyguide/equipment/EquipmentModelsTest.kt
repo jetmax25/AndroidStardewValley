@@ -8,7 +8,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -397,14 +396,14 @@ class EquipmentModelsTest {
     /** iOS `testOwnedFlagsOnFarmAAreAbsentOnFarmB` through [EquipmentScreenSource.forCurrentFarm]: a switch re-reads. */
     @Test
     fun theSourceFollowsAFarmSwitchAndAContextEdit() = runBlocking {
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmA).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmA).commit()
         val source = EquipmentScreenSource.forCurrentFarm(catalog, store, scope)
         val rings = list(EquipmentCollection.RINGS, source)
         rings.awaitState()
         rings.toggle("small-glow-ring")
         assertTrue(rings.awaitState { it.row("small-glow-ring")!!.isCompleted }.row("small-glow-ring")!!.isCompleted)
 
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmB).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmB).commit()
         rings.awaitState { !it.row("small-glow-ring")!!.isCompleted }
         val page = EquipmentPageModel.of("small-glow-ring", source, scope)!!
         assertFalse(page.awaitState().isOwned)
@@ -414,7 +413,7 @@ class EquipmentModelsTest {
         store.updateContext(farmB, FarmContext.NEW_FARM_DEFAULT.copy(gingerIslandUnlocked = true))
         assertNotNull(weapons.awaitState { it.row("dragontooth-cutlass")!!.isToggleable })
 
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmA).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmA).commit()
         assertTrue("farm A lost its flag", rings.awaitState { it.row("small-glow-ring")!!.isCompleted }.isLoaded)
         assertEquals(setOf("small-glow-ring"), owned(farmA))
         assertEquals(emptySet<String>(), owned(farmB))
@@ -455,7 +454,7 @@ class EquipmentModelsTest {
      */
     @Test
     fun theSourceKeepsOneProgressPerFarmId() = runBlocking {
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmA).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmA).commit()
         val source = EquipmentScreenSource.forCurrentFarm(catalog, store, scope)
         val seen = CopyOnWriteArrayList<EquipmentProgress>()
         scope.launch { source.progress.collect { it?.let(seen::add) } }
@@ -468,7 +467,7 @@ class EquipmentModelsTest {
         withTimeout(10_000) { source.states().first { it.gingerIslandUnlocked } }
         assertEquals("a day change or context edit made a new EquipmentProgress", listOf(first), seen.distinct())
 
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmB).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmB).commit()
         withTimeout(10_000) { source.progress.first { it != null && it !== first } }
         assertEquals(2, seen.distinct().size)
     }

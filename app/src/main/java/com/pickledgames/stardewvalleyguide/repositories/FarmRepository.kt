@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.repositories
 
+import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import android.content.SharedPreferences
 import android.os.Looper
 import com.pickledgames.stardewvalleyguide.database.FarmDao
@@ -24,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap
  * The old screens' farms (RxJava). Since DB v5 (ASV-006) each farm's checklist sets are read from and written to
  * `tracker_progress` (and `legacy_unmapped`) through [checklists]. A checklist tick ([updateSelectedFarm]) writes only
  * those tables; only the Edit Farms dialog ([updateFarm]) writes the farm row, and only its name and type (ASV-101).
- * The new UI uses `farm.FarmStore`. [SELECTED_FARM_ID] stays the current-farm source for both.
+ * The new UI uses `farm.FarmStore`. [FarmStore.SELECTED_FARM_ID] stays the current-farm source for both.
  *
  * Live refresh (ASV-104): after the first load, each emission of [changes] (Room reporting a write to the farm
  * tables, `database.tableChanges`) re-reads every cached farm's name, type and checklists off the main thread, then on
@@ -39,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap
  * farm the new UI's `FarmStore.createFarm` made), loads their checklists ([LegacyChecklistAdapter.load], as [load]
  * does) and appends them; a cached farm whose row is gone (the new UI's `FarmStore.deleteFarm`) is removed and
  * forgotten by the adapter, so a later old-screen tick on it writes nothing ([updateSelectedFarm]). When the removed
- * farm was selected, the selection follows [SELECTED_FARM_ID] as `FarmStore.deleteFarm` leaves it (emitted once on
+ * farm was selected, the selection follows [FarmStore.SELECTED_FARM_ID] as `FarmStore.deleteFarm` leaves it (emitted once on
  * [getSelectedFarmChanges]). A farm this repository's own [addFarm] inserted after a refresh's read is never removed
  * by that refresh ([ownInserts]).
  *
@@ -66,7 +67,7 @@ class FarmRepository(
 
     /** The selection: [selectedFarmIndex] in [farms] and that farm's id, always changed together (ASV-102). */
     private var selectedFarmIndex: Int = 0
-    private var selectedFarmId: Long = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
+    private var selectedFarmId: Long = sharedPreferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
 
     /** The live refresh ([refreshes]), started once by the first successful load; lives as long as the repository. */
     private var refreshing: Disposable? = null
@@ -126,11 +127,11 @@ class FarmRepository(
         retries.onNext(Unit)
     }
 
-    /** Selects [farm] at [index] and writes its id to [SELECTED_FARM_ID]. */
+    /** Selects [farm] at [index] and writes its id to [FarmStore.SELECTED_FARM_ID]. */
     private fun select(farm: Farm, index: Int) {
         selectedFarmIndex = index
         selectedFarmId = farm.id
-        sharedPreferences.edit().putLong(SELECTED_FARM_ID, farm.id).apply()
+        sharedPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm.id).apply()
     }
 
     /**
@@ -238,12 +239,12 @@ class FarmRepository(
     /**
      * Deletes the farm at [position]. A [farm] with id 0 (an unsaved copy the screen listed) deletes the cached farm
      * at [position]; a non-zero id is used as given. If it was the selected farm, the first remaining farm is selected,
-     * written to [SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
+     * written to [FarmStore.SELECTED_FARM_ID] and emitted on [getSelectedFarmChanges]; if it sat above the selection, the same
      * farm stays selected (ASV-102). The cached farm is resolved when this is called (the screens call it on the main
      * thread), as [updateFarm] does; an unsaved copy at a [position] the cache no longer has (a refresh removed a farm
      * the screen's copied list still shows) deletes nothing and completes (ASV-532). When another farm was selected
-     * but [SELECTED_FARM_ID] names the deleted one (the new UI chose it meanwhile), the old screens' selection is
-     * written back to [SELECTED_FARM_ID], so both UIs agree (ASV-532).
+     * but [FarmStore.SELECTED_FARM_ID] names the deleted one (the new UI chose it meanwhile), the old screens' selection is
+     * written back to [FarmStore.SELECTED_FARM_ID], so both UIs agree (ASV-532).
      */
     fun deleteFarm(farm: Farm, position: Int): Completable {
         val target = resolve(farm, position) ?: return Completable.complete()
@@ -266,7 +267,7 @@ class FarmRepository(
                 } else {
                     farms.indexOfFirst { it.id == selectedFarmId }.takeIf { it >= 0 }?.let { selectedFarmIndex = it }
                     // The new UI chose the deleted farm meanwhile: both UIs agree on the old screens' selection.
-                    if (sharedPreferences.getLong(SELECTED_FARM_ID, -1) == target.id && farms.isNotEmpty()) {
+                    if (sharedPreferences.getLong(FarmStore.SELECTED_FARM_ID, -1) == target.id && farms.isNotEmpty()) {
                         val i = selectedFarmIndex.coerceIn(farms.indices)
                         select(farms[i], i)
                     }
@@ -484,13 +485,13 @@ class FarmRepository(
     }
 
     /**
-     * After the selected farm was removed: the farm [SELECTED_FARM_ID] names, as `FarmStore.deleteFarm` leaves it.
+     * After the selected farm was removed: the farm [FarmStore.SELECTED_FARM_ID] names, as `FarmStore.deleteFarm` leaves it.
      * When it still names the removed farm (the refresh ran before that write), the farm `FarmStore.deleteFarm` will
-     * write: the first by name, then by id (`FarmsListModel.ORDER`). Does not write [SELECTED_FARM_ID] itself (the new
+     * write: the first by name, then by id (`FarmsListModel.ORDER`). Does not write [FarmStore.SELECTED_FARM_ID] itself (the new
      * UI owns that write). Returns the newly selected farm, or null when none is left.
      */
     private fun followStoredSelection(): Farm? {
-        val stored = sharedPreferences.getLong(SELECTED_FARM_ID, -1)
+        val stored = sharedPreferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
         val farm = farms.firstOrNull { it.id == stored }
                 ?: farms.minWithOrNull(compareBy<Farm> { it.name }.thenBy { it.id })
                 ?: return null
@@ -502,6 +503,5 @@ class FarmRepository(
     companion object {
         const val LEFT = 0
         const val RIGHT = 1
-        val SELECTED_FARM_ID = "${FarmRepository::class.java.simpleName}_SELECTED_FARM_ID"
     }
 }

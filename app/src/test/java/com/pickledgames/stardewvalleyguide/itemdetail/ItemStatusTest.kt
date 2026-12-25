@@ -16,7 +16,6 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -224,7 +223,7 @@ class ItemStatusTest {
         val first = farm(name = "First")
         val second = farm(name = "Second")
         store.toggleCompleted(first.id, TrackerDomains.CC_STANDARD, parsnipEntity)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, first.id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, first.id).commit()
         val model = ItemDetailViewModel(parsnip, guideData, store, ChecklistPlayer.HOST)
         suspend fun statusIs(done: Boolean) = withTimeout(10_000) {
             model.state.first { s -> s.status.singleOrNull()?.isDone == done }
@@ -233,7 +232,7 @@ class ItemStatusTest {
         statusIs(true)
         assertEquals("Crops details", model.state.value.domainDetailTitle)
 
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, second.id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, second.id).commit()
         val switched = statusIs(false)
         assertEquals(first.context.season, switched.season)
         assertEquals(second.id, switched.status.single().key.farmId)

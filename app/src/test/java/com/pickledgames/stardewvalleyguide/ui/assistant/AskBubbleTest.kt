@@ -70,7 +70,6 @@ import com.pickledgames.stardewvalleyguide.l10n.L10nReset
 import com.pickledgames.stardewvalleyguide.l10n.L10nTestAssets
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.review.FullScreenAds
 import com.pickledgames.stardewvalleyguide.review.PerfectionMilestones
 import com.pickledgames.stardewvalleyguide.review.ReviewPromptPolicy
@@ -205,7 +204,7 @@ class AskBubbleTest {
         services: (() -> ShellServices)? = null,
     ) {
         val id = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         val environment = shellTestEnvironment(GuideDataTestFiles.guideData(), store)
         val built = services?.let { compose.runOnUiThread(it) }
         restoration.setContent {

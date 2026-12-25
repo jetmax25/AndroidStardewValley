@@ -43,7 +43,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -108,7 +107,7 @@ class FarmsScreenTest {
 
     /** The shell on the Farm tab, its hub's farm line following the current farm, as `ShellActivity` feeds it. */
     private fun showFarms() {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         compose.setContent {
             nav = rememberNavController()
             val farmNames = remember { store.currentFarm().map { it?.displayName } }

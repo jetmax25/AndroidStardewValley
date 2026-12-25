@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.farm.StoredFarm
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.search.providers.SecretNotesSearchProvider
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesTestBed.Companion.awaitState
 import com.pickledgames.stardewvalleyguide.search.providers.secretNoteSearchRows
@@ -105,7 +104,7 @@ internal class SecretNotesTestBed(room: RoomTestDb) {
     }
 
     fun switchFarm(id: Long) {
-        farmPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        farmPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         idle()
     }
 

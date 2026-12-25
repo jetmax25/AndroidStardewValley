@@ -15,7 +15,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
@@ -78,7 +77,7 @@ class ShellActivityStartTest {
     @Test
     fun onCreate_seedsTheShellsFarmName_beforeTheFirstFrame() {
         val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, sunny).commit()
         val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         ShellActivity.farmStoreProvider = { store }
 
@@ -142,7 +141,7 @@ class ShellActivityStartTest {
         val appPreferences = context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE)
         val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard, enabledPacks = listOf("test")))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, sunny).commit()
         val coop = CoopPlayers(store, ActivePlayerPreference(appPreferences), room.scope())
         val ben = runBlocking { coop.addPlayer(sunny, "Ben").also { coop.setViewedPlayer(sunny, it.id) } }
         val gate = CountDownLatch(1)
@@ -190,7 +189,7 @@ class ShellActivityStartTest {
     /** Waits (idling the main looper) until the shell's name and the selected farm id have both landed. */
     private fun awaitFirstFarm(activity: ShellActivity) {
         val deadline = System.nanoTime() + 20_000_000_000L
-        while ((activity.shellFarmName?.value == null || preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == -1L) &&
+        while ((activity.shellFarmName?.value == null || preferences.getLong(FarmStore.SELECTED_FARM_ID, -1) == -1L) &&
             System.nanoTime() < deadline
         ) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -201,7 +200,7 @@ class ShellActivityStartTest {
     private fun assertOneUnnamedFarmSelected() {
         val farms = room.db.getFarmDao().getAllFarms().blockingGet()
         assertEquals(listOf("Unnamed"), farms.map { it.name })
-        assertEquals(farms.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(farms.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     /** Room's dispatcher, its first task held [SLOW_MS] before it runs: blocking work a timeout cannot interrupt. */

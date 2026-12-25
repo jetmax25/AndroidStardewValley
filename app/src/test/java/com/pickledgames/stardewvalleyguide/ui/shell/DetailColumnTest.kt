@@ -70,7 +70,6 @@ import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.l10n.L10nReset
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.review.FullScreenAds
 import com.pickledgames.stardewvalleyguide.review.PerfectionMilestones
 import com.pickledgames.stardewvalleyguide.review.ReviewPromptPolicy
@@ -174,8 +173,8 @@ class DetailColumnTest {
 
     private fun farm(name: String = "Home"): Long {
         val id = room.db.getFarmDao().insertFarm(Farm(name, FarmType.Standard))
-        if (!preferences.contains(FarmRepository.SELECTED_FARM_ID)) {
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        if (!preferences.contains(FarmStore.SELECTED_FARM_ID)) {
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         }
         return id
     }

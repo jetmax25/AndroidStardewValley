@@ -55,7 +55,6 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsProgress
 import com.pickledgames.stardewvalleyguide.quests.QuestsStrings
 import com.pickledgames.stardewvalleyguide.quests.SpecialOrderBoard
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.search.providers.secretNoteSearchRows
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesListModel
 import com.pickledgames.stardewvalleyguide.secretnotes.secretNoteRows
@@ -200,7 +199,7 @@ class ChecklistsL10nTest {
 
     private fun newFarm(): Long {
         val id = db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         return id
     }
 

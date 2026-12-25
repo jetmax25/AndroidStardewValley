@@ -15,7 +15,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
@@ -73,7 +72,7 @@ class ShellActivityDeepLinkTest {
 
     private fun storeFarm() {
         val farm = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
     }
 
     private fun view(url: String) = Intent(Intent.ACTION_VIEW, Uri.parse(url))

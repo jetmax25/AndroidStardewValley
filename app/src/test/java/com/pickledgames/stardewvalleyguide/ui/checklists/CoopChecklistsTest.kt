@@ -36,7 +36,6 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.quests.QuestsDomains
 import com.pickledgames.stardewvalleyguide.quests.QuestsListModel
 import com.pickledgames.stardewvalleyguide.quests.QuestsSource
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.search.providers.craftingRecipeRows
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterScreen
@@ -108,7 +107,7 @@ class CoopChecklistsTest {
         .also { it.edit().clear().commit() }
     private val listOptions = ListDisplayOptionsStore(listPreferences)
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+        .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val environment = ShellEnvironment(
         guideData, store, TestShell.composer, MutableStateFlow("Home Farm"), coop, coop.viewedPlayer(),
     )

@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterScreen
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterStrings
@@ -78,7 +77,7 @@ class CoopChecklistsFarmLineTest {
 
     init {
         val id = room.db.getFarmDao().insertFarm(Farm("Store", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     private val environment = ShellEnvironment(guideData, store, TestShell.composer, MutableStateFlow(SUNNY))

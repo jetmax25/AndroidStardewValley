@@ -23,7 +23,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.NotesSource
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.TodayDependencies
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
@@ -90,7 +89,7 @@ class TodayRouteTest {
     private suspend fun farm(context: FarmContext): StoredFarm {
         val id = db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
         store.updateContext(id, context)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         return store.farms().first().single { it.id == id }
     }
 

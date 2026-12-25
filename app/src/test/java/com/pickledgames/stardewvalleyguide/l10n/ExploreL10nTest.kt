@@ -40,7 +40,6 @@ import com.pickledgames.stardewvalleyguide.island.JournalScrapsModel
 import com.pickledgames.stardewvalleyguide.island.ParrotUnlocksModel
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.caveguide.CaveGuideRootScreen
 import com.pickledgames.stardewvalleyguide.ui.caveguide.FloorBrowserScreen
@@ -120,7 +119,7 @@ class ExploreL10nTest {
     @Before
     fun setUp() {
         farm = room.db.getFarmDao().insertFarm(Farm("Pelican", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
     }
 
     /** "Pelican Farm" is the farm's drawn name and "Torch" the custom prep line. */
@@ -458,7 +457,7 @@ class ExploreL10nTest {
     private fun rowsAfterCheckOffs(language: String): List<String> = runBlocking {
         install(language)
         val id = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         val options = ListDisplayOptionsStore(listPreferences)
         val source = islandSource()
         val walnuts = WalnutTrackerModel(source, options, scope())

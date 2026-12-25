@@ -42,7 +42,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterStrings
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.JojaChecklistMetric
@@ -106,7 +105,7 @@ class FarmSettingsScreenTest {
 
     /** The shell on the Farm tab (its hub's farm line following the current farm, as `ShellActivity` feeds it). */
     private fun showShell(fixtures: Boolean) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         val guideData = if (fixtures) {
             GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), includeFixturePacks = true)
         } else {

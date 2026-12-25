@@ -35,7 +35,6 @@ import com.pickledgames.stardewvalleyguide.reminders.ReminderRefresher
 import com.pickledgames.stardewvalleyguide.reminders.ReminderRequest
 import com.pickledgames.stardewvalleyguide.reminders.ReminderScheduler
 import com.pickledgames.stardewvalleyguide.reminders.ReminderSettings
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -92,7 +91,7 @@ class ProSettingsRouteTest {
     @Before
     fun farm() {
         val id = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard, day = 4))
-        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        prefs.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     private fun showShell() {

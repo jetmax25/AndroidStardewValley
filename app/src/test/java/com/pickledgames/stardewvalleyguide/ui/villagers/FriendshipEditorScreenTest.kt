@@ -20,7 +20,6 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewHeartsStepper
@@ -78,7 +77,7 @@ class FriendshipEditorScreenTest {
 
     private fun farm(name: String = "Test"): Long = db.getFarmDao().insertFarm(Farm(name, FarmType.Standard))
 
-    private fun select(farmId: Long) = preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+    private fun select(farmId: Long) = preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
 
     private fun show(name: String = "Abigail", farmLine: String = "Test Farm") {
         val deps = VillagersDependencies(

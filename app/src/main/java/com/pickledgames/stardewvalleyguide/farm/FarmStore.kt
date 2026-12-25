@@ -7,7 +7,6 @@ import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,9 +44,8 @@ internal interface ImportHooks {
 }
 
 /**
- * Farms and per-farm tracker progress for the new (Compose) UI, as Kotlin Flows (ASV-006). Named to avoid the old
- * screens' `FarmRepository`; both read and write the same tables, and the current farm is the old screens' choice
- * ([FarmRepository.SELECTED_FARM_ID]; the first farm when none is chosen).
+ * Farms and per-farm tracker progress, as Kotlin Flows (ASV-006). The current farm is the one [SELECTED_FARM_ID]
+ * names; the first farm when none is chosen.
  *
  * Progress calls take the viewing [playerId] ([ProgressScope.HOST] by default). A shared domain ([ProgressScope])
  * always reads and writes the host's row, as on iOS. Writes run on [io].
@@ -86,7 +84,7 @@ class FarmStore(
         list.map { StoredFarm(it.id, it.name, FarmContext.of(it)) }
     }
 
-    /** The current farm: the one [FarmRepository.SELECTED_FARM_ID] names, else the first; null with no farm. */
+    /** The current farm: the one [SELECTED_FARM_ID] names, else the first; null with no farm. */
     fun currentFarm(): Flow<StoredFarm?> = combine(farms(), selectedFarmId()) { list, id ->
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }.distinctUntilChanged()
@@ -109,7 +107,7 @@ class FarmStore(
      */
     suspend fun ensureFirstFarm() {
         val id = withContext(io) { farmDao.insertFirstFarmIfEmpty(Farm(FIRST_FARM_NAME, FarmType.Standard)) } ?: return
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).apply()
+        preferences.edit().putLong(SELECTED_FARM_ID, id).apply()
     }
 
     /**
@@ -149,28 +147,28 @@ class FarmStore(
     suspend fun deleteFarm(id: Long): Boolean = withContext(io) {
         val primary = farmDao.deleteFarmUnlessPrimary(id) ?: return@withContext false
         selectionLock.withLock {
-            if (preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1) == id) {
+            if (preferences.getLong(SELECTED_FARM_ID, -1) == id) {
                 val first = farms().first().minWithOrNull(FarmsListModel.ORDER)?.id ?: primary
-                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, first).apply()
+                preferences.edit().putLong(SELECTED_FARM_ID, first).apply()
             }
         }
         true
     }
 
     /**
-     * Makes farm [id] the current farm (iOS `switchToFarm`): writes [FarmRepository.SELECTED_FARM_ID], which
+     * Makes farm [id] the current farm (iOS `switchToFarm`): writes [SELECTED_FARM_ID], which
      * [currentFarm] follows. Writes nothing when [id] is already current or names no farm (read fresh under the
      * process-wide [selectionLock], so a farm deleted meanwhile never becomes current).
      */
     suspend fun selectFarm(id: Long) {
         withContext(io) {
             selectionLock.withLock {
-                val selected = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+                val selected = preferences.getLong(SELECTED_FARM_ID, -1)
                 if (id == selected || farmDao.farmById(id) == null) return@withLock
                 // No choice, or a choice that names no farm: the first farm is current (currentFarm()).
                 val current = selected.takeIf { farmDao.farmById(it) != null } ?: farmDao.primaryFarmId()
                 if (id == current) return@withLock
-                preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).apply()
+                preferences.edit().putLong(SELECTED_FARM_ID, id).apply()
             }
         }
     }
@@ -529,7 +527,7 @@ class FarmStore(
     internal var importHooks: ImportHooks? = null
 
     private fun selectedFarmId(): Flow<Long> = callbackFlow {
-        val key = FarmRepository.SELECTED_FARM_ID
+        val key = SELECTED_FARM_ID
         trySend(preferences.getLong(key, -1))
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, changed ->
             if (changed == key) trySend(prefs.getLong(key, -1))
@@ -539,6 +537,12 @@ class FarmStore(
     }.distinctUntilChanged()
 
     companion object {
+        /**
+         * The preference key of the current farm's id, in `StardewApp.PREFS`. The shipped app wrote it under this name
+         * (it was built from the old `FarmRepository` class name). Persisted: never change it.
+         */
+        const val SELECTED_FARM_ID = "FarmRepository_SELECTED_FARM_ID"
+
         /** The stored name of the first farm, as the old screens' first load names it ("Unnamed Farm" on screen). */
         const val FIRST_FARM_NAME = "Unnamed"
 
@@ -546,7 +550,7 @@ class FarmStore(
         private const val REPORT_BUFFER = 256
 
         /**
-         * Guards the read-modify-write of [FarmRepository.SELECTED_FARM_ID] ([selectFarm], [deleteFarm]'s hand-over):
+         * Guards the read-modify-write of [SELECTED_FARM_ID] ([selectFarm], [deleteFarm]'s hand-over):
          * process-wide, so every `FarmStore` instance shares it (LANES rule 2).
          */
         private val selectionLock = Mutex()

@@ -431,7 +431,7 @@ class FarmRepositoryRefreshTest {
         val primary = farmDao.insertFarm(Farm("Zed", FarmType.Standard))
         val selected = farmDao.insertFarm(Farm("Mid", FarmType.Standard))
         val alpha = farmDao.insertFarm(Farm("Alpha", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, selected).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, selected).commit()
         val repo = repository()
         val removed = repo.getSelectedFarm().blockingGet()!!
         assertEquals(selected, removed.id)
@@ -444,7 +444,7 @@ class FarmRepositoryRefreshTest {
             repo.cachedFarms().map { it.id } == listOf(primary, alpha) && emitted.isNotEmpty()
         }
         settle()
-        assertEquals(alpha, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(alpha, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         assertEquals("emitted once", listOf(alpha), emitted.map { it.id })
         assertEquals(alpha, repo.getSelectedFarm().blockingGet()!!.id)
 
@@ -597,7 +597,7 @@ class FarmRepositoryRefreshTest {
         val b = farmDao.insertFarm(Farm("B", FarmType.Standard))
         val s = farmDao.insertFarm(Farm("S", FarmType.Standard))
         val t = farmDao.insertFarm(Farm("T", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, s).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, s).commit()
         val repo = repository()
         assertEquals(s, repo.getSelectedFarm().blockingGet()!!.id)
         settle()
@@ -674,11 +674,11 @@ class FarmRepositoryRefreshTest {
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
         val farms = repo.cachedFarms()
         assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, c).commit()
 
         repo.deleteFarm(farms[2], 2).blockingAwait()
 
-        assertEquals("the old screens' selection, not the first farm", b, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals("the old screens' selection, not the first farm", b, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         assertEquals(b, repo.getSelectedFarm().blockingGet()!!.id)
     }
 
@@ -691,11 +691,11 @@ class FarmRepositoryRefreshTest {
         val repo = FarmRepository(farmDao, preferences, LegacyChecklistAdapter(trackerDao, { map }))
         val farms = repo.cachedFarms()
         assertEquals(b, repo.toggleSelectedFarm(FarmRepository.RIGHT).blockingGet().id)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, c).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, c).commit()
 
         repo.deleteFarm(farms[0], 0).blockingAwait()
 
-        assertEquals(c, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(c, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         assertEquals(b, repo.getSelectedFarm().blockingGet()!!.id)
     }
 

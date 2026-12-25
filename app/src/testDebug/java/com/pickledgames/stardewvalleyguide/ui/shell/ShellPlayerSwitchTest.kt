@@ -15,7 +15,6 @@ import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -68,7 +67,7 @@ class ShellPlayerSwitchTest {
             store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
             coop = CoopPlayers(store, ActivePlayerPreference(appPreferences), room.scope())
             sunny = db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, sunny).commit()
             runBlocking {
                 ben = coop.addPlayer(sunny, "Ben")
                 coop.setViewedPlayer(sunny, ben.id)

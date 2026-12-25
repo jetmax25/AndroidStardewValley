@@ -13,7 +13,6 @@ import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.guidedata.FishRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
 import com.pickledgames.stardewvalleyguide.skills.SkillsProgress
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -97,7 +96,7 @@ class NextBestStepTest {
      */
     @Test
     fun aFreshFarmsNextStepIsNotTheGoldClock() = runBlocking {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
         val source = PerfectionSource.load(guideData, store, room.scope())
         val step = withTimeout(10_000) { source.nextBestStep.first { it != null } }!!
         assertNotEquals(PerfectionCategoryKind.GOLDEN_CLOCK, step.kind)
@@ -351,7 +350,7 @@ class NextBestStepTest {
     }
 
     private fun select(id: Long) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     /** The fish candidate's name on a farm with [caught] at [context]. */
