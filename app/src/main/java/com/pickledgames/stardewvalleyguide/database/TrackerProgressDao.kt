@@ -21,9 +21,6 @@ abstract class TrackerProgressDao {
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND entityId = :entityId AND playerId = :playerId")
     abstract fun find(farmId: Long, domain: String, entityId: String, playerId: String): TrackerProgressEntry?
 
-    @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND playerId = :playerId AND completed = 1")
-    abstract fun completedRows(farmId: Long, playerId: String): List<TrackerProgressEntry>
-
     @Query("SELECT * FROM tracker_progress WHERE farmId = :farmId AND domain = :domain AND playerId = :playerId ORDER BY entityId")
     abstract fun observeDomain(farmId: Long, domain: String, playerId: String): Flow<List<TrackerProgressEntry>>
 
@@ -130,7 +127,4 @@ abstract class TrackerProgressDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract fun insertLegacy(entry: LegacyUnmappedEntry): Long
-
-    @Query("DELETE FROM legacy_unmapped WHERE farmId = :farmId AND v4Column = :v4Column AND v4Id = :v4Id")
-    abstract fun deleteLegacy(farmId: Long, v4Column: String, v4Id: String)
 }

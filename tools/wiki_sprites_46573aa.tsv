@@ -1,6 +1,6 @@
 # The 93 wiki-sourced drawables added in 46573aa (ASV-105). sha256<TAB>file<TAB>replacement<TAB>why.
-# No file with one of these sha256s may be in app/src/main/res (tools/check_reference_data.py,
-# scripts/check_item_images.py). AssetNames.WIKI_SPRITE_REPLACEMENTS must match the replacement column.
+# No file with one of these sha256s may be in a res/ or assets/ folder under app/src (scripts/check_sprites.py).
+# The replacement column records what each old name showed on the old screens (removed, ASV-686).
 4c5359164adbdd9389cb555f4d9212918649f80360a22acc9334552ee3fdec48	community_center_bundle_brewers.png	sv_artisan_bundle	Remixed bundle; brewed artisan goods (wine, ale, mead): the Artisan bundle card
 f3db37839ffa96e35a2615cf6f9eebdf4535458547b4ff9a78ced0a9db21307b	community_center_bundle_bridge.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite
 0841bbf71edb97d4c499a6e7b964ba6009567f7fe633b2f8712e9d1a87eabc73	community_center_bundle_bus.png	sv_joja_cola	Joja project card; iOS has no Joja project art, Joja Cola is the Joja brand sprite

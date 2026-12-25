@@ -1,7 +1,6 @@
 package com.pickledgames.stardewvalleyguide.migration
 
 import android.content.Context
-import com.pickledgames.stardewvalleyguide.database.ChecklistIdMigration
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 
@@ -22,27 +21,10 @@ class V4IdMap private constructor(
 
     private val parsers = HashMap<String, V4IdParser>()
 
-    /**
-     * Per column, key -> the ids the old screens show for it: every id with that key except an old spelling whose
-     * renamed id (`ChecklistIdMigration.migrateId`) has the same key. So a merged `Remix:` item shows as both copies,
-     * and `"The Fisherman, Act I:Lost Books"` reads back as `"The Fisherman, Act ILost Books"`.
-     */
-    private val displayIds: Map<String, Map<TrackerKey, Set<String>>> = columns.mapValues { (_, ids) ->
-        val byKey = LinkedHashMap<TrackerKey, MutableSet<String>>()
-        for ((id, key) in ids) {
-            val renamed = ChecklistIdMigration.migrateId(id)
-            if (renamed != id && ids[renamed] == key) continue
-            byKey.getOrPut(key) { linkedSetOf() } += id
-        }
-        byKey
-    }
-
     /** Per column, the domains its keys use. */
     val domains: Map<String, Set<String>> = columns.mapValues { (_, ids) -> ids.values.mapTo(HashSet()) { it.domain } }
 
     fun key(column: String, v4Id: String): TrackerKey? = columns[column]?.get(v4Id)
-
-    fun displayIds(column: String, key: TrackerKey): Set<String> = displayIds[column]?.get(key).orEmpty()
 
     /** A parser that knows every v4 id of [column] (mapped and unmappable). */
     @Synchronized
