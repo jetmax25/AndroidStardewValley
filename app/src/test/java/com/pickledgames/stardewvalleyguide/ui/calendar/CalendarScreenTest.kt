@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import org.robolectric.util.ReflectionHelpers
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.input.key.Key
@@ -550,6 +551,20 @@ class CalendarScreenTest {
                 }
             }
         }
+        // A keyboard's Enter still opens it (first, out of touch mode: in it a clickable takes no focus).
+        compose.runOnUiThread {
+            ReflectionHelpers.callInstanceMethod<Any>(
+                compose.activity.window.decorView.parent,
+                "ensureTouchMode",
+                ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, false),
+            )
+        }
+        cell(4).performSemanticsAction(SemanticsActions.RequestFocus)
+        cell(4).performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        assertEquals("Enter did not open the day", 1, opened)
+        compose.runOnUiThread { opened = 0 }
+
         val rest = pixels()
         // The middle of the left edge is today's outline, the bottom middle the cell's fill: neither is the white behind.
         val image = cell(4).fetchSemanticsNode().size
@@ -583,12 +598,6 @@ class CalendarScreenTest {
         cell(4).performTouchInput { up() }
         compose.waitForIdle()
         assertEquals("a scroll opened the day", 1, opened)
-
-        // A keyboard's Enter still opens it.
-        cell(4).performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
-        cell(4).performKeyInput { pressKey(Key.Enter) }
-        compose.waitForIdle()
-        assertEquals("Enter did not open the day", 2, opened)
     }
 
     /** iOS `CalendarScreenTests.swift:92` `testACellIsOneStopNamedForItsEntriesAtLeast44PointsThatOpensItsDay`. */
