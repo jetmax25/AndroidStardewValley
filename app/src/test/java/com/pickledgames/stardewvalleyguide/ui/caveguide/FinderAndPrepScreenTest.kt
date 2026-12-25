@@ -50,7 +50,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.MonsterDrop
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -126,7 +125,7 @@ class FinderAndPrepScreenTest {
     @Before
     fun setUp() {
         farm = room.db.getFarmDao().insertFarm(Farm("Pelican", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
     }
 
     @After

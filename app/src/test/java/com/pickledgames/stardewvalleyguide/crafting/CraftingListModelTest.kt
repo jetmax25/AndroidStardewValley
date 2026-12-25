@@ -10,7 +10,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.CraftingRecipeRow
 import com.pickledgames.stardewvalleyguide.guidedata.CraftingUnlock
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -147,7 +146,7 @@ class CraftingListModelTest {
     }
 
     private fun selectFarm(id: Long) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     private fun model(recipes: Flow<List<CraftingRecipeRow>> = flowOf(F.recipes)) =

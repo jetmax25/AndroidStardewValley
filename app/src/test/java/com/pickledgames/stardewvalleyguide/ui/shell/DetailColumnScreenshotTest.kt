@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.testing.WideWindows
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.BundleScreenMetric
@@ -96,7 +95,7 @@ class DetailColumnScreenshotTest {
         val preferences = context.getSharedPreferences("detail-column-screenshot", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
         val farm = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
         val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         val environment = shellTestEnvironment(GuideDataTestFiles.guideData(), store)
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.

@@ -45,7 +45,6 @@ import com.pickledgames.stardewvalleyguide.planner.HeldDispatcher
 import com.pickledgames.stardewvalleyguide.planner.PlanText
 import com.pickledgames.stardewvalleyguide.planner.SeasonPlanRow
 import com.pickledgames.stardewvalleyguide.planner.SeasonPlanState
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -478,14 +477,14 @@ class SeasonPlanScreenTest {
 
     private fun farmSwitchCloses(tag: String, open: () -> Unit) {
         val other = runBlocking { store.createFarm("Second", FarmType.Standard) }
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
         show(start = SEASON_PLAN)
         waitFor(hasTestTag(SeasonPlanTags.COMMIT))
         open()
         compose.onNodeWithTag(tag).assertExists()
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, other).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, other).commit()
         compose.waitUntil(TIMEOUT) { !exists(hasTestTag(tag)) }
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
         compose.waitForIdle()
         waitFor(hasTestTag(SeasonPlanTags.COMMIT))
         compose.onNodeWithTag(tag).assertDoesNotExist()

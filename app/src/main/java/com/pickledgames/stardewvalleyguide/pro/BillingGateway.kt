@@ -52,7 +52,4 @@ interface BillingGateway {
     suspend fun launch(activity: Activity, productId: String): Reply
 
     suspend fun acknowledge(token: String): Int
-
-    /** The debug "toggle Pro" button: only the debug fake keeps anything to change. */
-    fun onDebugToggle(isPro: Boolean) = Unit
 }

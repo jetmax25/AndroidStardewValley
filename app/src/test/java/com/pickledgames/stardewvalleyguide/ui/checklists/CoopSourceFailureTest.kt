@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsListScreen
 import com.pickledgames.stardewvalleyguide.ui.achievements.AchievementsListTags
@@ -72,7 +71,7 @@ class CoopSourceFailureTest {
 
     init {
         room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-            .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+            .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     }
 
     @After

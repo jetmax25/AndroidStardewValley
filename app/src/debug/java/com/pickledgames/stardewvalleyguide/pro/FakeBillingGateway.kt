@@ -37,9 +37,7 @@ class FakeBillingGateway(context: Context) : BillingGateway {
 
     override suspend fun acknowledge(token: String) = BillingResponseCode.OK
 
-    override fun onDebugToggle(isPro: Boolean) = setOwned(if (isPro) "pro_update" else null)
-
-    private fun setOwned(productId: String?) {
+    private fun setOwned(productId: String) {
         preferences.edit().putString(KEY_OWNED, productId).apply()
     }
 

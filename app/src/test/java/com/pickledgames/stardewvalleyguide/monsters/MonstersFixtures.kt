@@ -5,7 +5,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -94,7 +93,7 @@ internal class MonstersTestBed(private val room: RoomTestDb, name: String) {
 
     /** The farm switch the app makes. */
     fun switchFarm(id: Long) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     fun setDeepestFloor(floor: Int, farmId: Long = farmA) = runBlocking {

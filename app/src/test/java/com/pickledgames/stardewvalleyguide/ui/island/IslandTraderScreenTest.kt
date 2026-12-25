@@ -52,7 +52,6 @@ import com.pickledgames.stardewvalleyguide.island.IslandSource
 import com.pickledgames.stardewvalleyguide.island.IslandTraderModel
 import com.pickledgames.stardewvalleyguide.island.WalnutTrackerModel
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -128,7 +127,7 @@ class IslandTraderScreenTest {
     @Before
     fun setUp() {
         farm = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
     }
 
     @After

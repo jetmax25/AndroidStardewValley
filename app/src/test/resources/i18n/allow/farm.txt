@@ -43,7 +43,6 @@ Fall	id: season value and art name; drawn in English as iOS: CropsListViewContro
 Winter	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
 Spring	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
 Summer	id: season value and art name; drawn in English as iOS: CropsListViewController.swift:171, HarvestCalculatorModel.swift:166, FarmSettingsView.swift:56, UpgradePlanner.swift:64
-${} is not a valid LegendaryFishingLocation	id: exception message
 ${} is not a valid Season	id: exception message
 Foraging	id: bundle room name matched in code
 Co-op roster write refused: ${}	id: exception message
@@ -69,3 +68,4 @@ Community Center	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swi
 Joja	iOS leaves it English: FarmCreationFeature/FarmSettingsView.swift:119
 g	iOS leaves it as it is: CropsFeature/HarvestCalculatorModel.swift:298 (the gold unit after a number)
 ${} Farm	iOS leaves it English: FarmCreationFeature/FarmCreationListViewController.swift:71 (the farm row's type line)
+FarmRepository_SELECTED_FARM_ID	id: the persisted preference key of the current farm

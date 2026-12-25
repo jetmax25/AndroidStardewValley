@@ -371,7 +371,7 @@ def main() -> int:
     for season in ("Fall", "Winter", "Spring", "Summer"):
         expect("season", season, f"season_{season.lower()}", "ImageUtil falls back to default_image")
 
-    # FishLocationsAdapter only loads map sprites for LegendaryFishingLocation.
+    # The old fish location page drew map sprites for the five legendary fish only.
     for fish_name in ("Angler", "Crimsonfish", "Glacierfish", "Legend", "Mutant Carp"):
         map_slug = slug(fish_name)
         expect(

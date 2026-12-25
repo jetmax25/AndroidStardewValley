@@ -6,7 +6,6 @@ import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -54,7 +53,7 @@ class FarmsListModelTest {
     private fun newFarm(name: String, type: FarmType = FarmType.Standard): Long =
         db.getFarmDao().insertFarm(Farm(name, type))
 
-    private fun select(id: Long) = preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+    private fun select(id: Long) = preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
 
     private fun listen() {
         room.scope().launch { store.currentFarmId().collect { reported += it } }
@@ -174,7 +173,7 @@ class FarmsListModelTest {
         settle()
 
         assertEquals(listOf<Long?>(home), reported.toList())
-        assertEquals(home, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(home, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     @Test

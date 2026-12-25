@@ -47,7 +47,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.TodayViewModel
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -124,7 +123,7 @@ class CoopVillagersTest {
         },
     ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        .also { preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, it).commit() }
+        .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val environment = ShellEnvironment(
         guide, store, composer, farmName = MutableStateFlow(HOME_FARM), coop = coop, viewedPlayer = coop.viewedPlayer(),
     )

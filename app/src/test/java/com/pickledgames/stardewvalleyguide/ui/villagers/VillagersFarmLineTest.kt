@@ -13,7 +13,6 @@ import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
@@ -68,7 +67,7 @@ class VillagersFarmLineTest {
 
     init {
         val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
     }
 
     private var composed by mutableStateOf(true)

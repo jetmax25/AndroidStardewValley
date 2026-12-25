@@ -208,7 +208,7 @@ class AdHostTest {
             connects = false
             owned = owned(purchase(acknowledged = false))
         }
-        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        val manager = PurchasesManager(app, preferences, gateway, scope)
         idle()
         gateway.connects = true
 
@@ -670,7 +670,7 @@ class AdHostTest {
     @Test
     fun aTestPurchaseRemovesTheBannerAndTheNextStartSkipsAds() {
         val gateway = ScriptedGateway()
-        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        val manager = PurchasesManager(app, preferences, gateway, scope)
         idle()
         // Held: SharedPreferences keeps its listener weakly, so the flow alone would stop following.
         val pro = ProEntitlement(preferences)
@@ -750,8 +750,6 @@ class AdHostTest {
         override fun reviewRequester(): ReviewRequester = NoReviewRequester
 
         val sdk = FakeAdSdk()
-
-        override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = sdk
     }

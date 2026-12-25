@@ -18,7 +18,6 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionCalculator
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionData
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 import kotlinx.coroutines.Dispatchers
@@ -87,7 +86,7 @@ class PerfectionMilestonesTest {
     private fun newFarm(name: String): Long = room.db.getFarmDao().insertFarm(Farm(name, FarmType.Standard))
 
     private fun select(farm: Long) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
     }
 
     private fun pass(at: Int? = percent) = runBlocking {

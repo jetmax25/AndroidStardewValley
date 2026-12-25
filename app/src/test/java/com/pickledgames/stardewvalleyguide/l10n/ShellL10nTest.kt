@@ -24,7 +24,6 @@ import com.pickledgames.stardewvalleyguide.goals.GoalStore
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.search.DrawnText
 import com.pickledgames.stardewvalleyguide.search.SearchEntity
 import com.pickledgames.stardewvalleyguide.search.SearchKind
@@ -330,7 +329,7 @@ class ShellL10nTest {
         if (language == "en") L10n.use("en", null) else L10nTestAssets.use(language)
         val id = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
         store.updateContext(id, FarmContext(day = 7, season = Season.SPRING, year = 1))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
         val todo = TodoStore(store, id, today = { 6 }).add("Water the crops", dueDay = 6)!!
         GoalStore(store, id).add("communityCenter", null, null)!!
         val dependencies = todayDependencies(store, guide, preferences, isPro = flowOf(true)) { null }

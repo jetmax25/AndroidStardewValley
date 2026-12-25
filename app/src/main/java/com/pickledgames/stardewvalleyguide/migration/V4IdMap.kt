@@ -10,8 +10,7 @@ data class TrackerKey(val domain: String, val entityId: String)
 
 /**
  * `assets/migration/v4_id_map.json` (ASV-008) at run time: every id the old app (DB v4) can have saved in one of the
- * three checklist columns, with its tracker key. Used by the 4 -> 5 migration and by the old screens' adapter
- * (`farm.LegacyChecklistAdapter`).
+ * three checklist columns, with its tracker key. Used by the 4 -> 5 migration.
  *
  * Several v4 ids can share one key (ASV-008): the 22 `Remix:` bundles iOS treats as standard bundles share the
  * standard copy's keys, and the pre-3->4 spellings (`ChecklistIdMigration`) share their renamed id's key.

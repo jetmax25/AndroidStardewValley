@@ -113,22 +113,29 @@ class PurchaseEntitlementTest {
         assertTrue(ProEntitlement(preferences).isPro.value)
     }
 
+    /** A second write of the same value notifies nobody, so the writes themselves are counted. */
     @Test
     fun theSamePurchaseIsGrantedOnce() = runTest {
         val harness = ManagerHarness(this)
         var writes = 0
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> writes++ }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
+        val counting = object : SharedPreferences by preferences {
+            override fun edit(): SharedPreferences.Editor {
+                val editor = preferences.edit()
+                return object : SharedPreferences.Editor by editor {
+                    override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor {
+                        writes++
+                        editor.putBoolean(key, value)
+                        return this
+                    }
+                }
+            }
+        }
         harness.gateway.owned = owned(purchase())
-        val manager = harness.manager()
-        val told = mutableListOf<Boolean>()
-        val subscription = manager.isProSubject.subscribe { told += it }
+        val manager = harness.manager(counting)
         manager.refresh()
         harness.gateway.update(BillingResponseCode.OK, purchase())
         assertEquals(1, writes)
-        assertEquals(listOf(true), told)
-        subscription.dispose()
-        preferences.unregisterOnSharedPreferenceChangeListener(listener)
+        assertTrue(preferences.getBoolean("is_pro", false))
     }
 
     @Test

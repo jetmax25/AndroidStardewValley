@@ -8,7 +8,6 @@ import com.pickledgames.stardewvalleyguide.database.LegacyUnmappedEntry
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -52,9 +51,9 @@ class FarmStoreFarmsTest {
 
     private fun newFarm(name: String): Long = farmDao.insertFarm(Farm(name, FarmType.Standard))
 
-    private fun selected(): Long = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+    private fun selected(): Long = preferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
 
-    private fun select(id: Long) = preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+    private fun select(id: Long) = preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
 
     @Test
     fun createAddsAFarmAndDoesNotSwitch() = runBlocking {
@@ -172,9 +171,9 @@ class FarmStoreFarmsTest {
 
         // No choice yet: the first farm is current, and selecting it stores nothing.
         store.selectFarm(primary)
-        assertFalse(preferences.contains(FarmRepository.SELECTED_FARM_ID))
+        assertFalse(preferences.contains(FarmStore.SELECTED_FARM_ID))
         store.selectFarm(99)
-        assertFalse("not a farm", preferences.contains(FarmRepository.SELECTED_FARM_ID))
+        assertFalse("not a farm", preferences.contains(FarmStore.SELECTED_FARM_ID))
 
         store.selectFarm(other)
         assertEquals(other, selected())
@@ -232,7 +231,7 @@ class FarmStoreFarmsTest {
 
             assertEquals(listOf(false, true), results.sorted())
             assertEquals(primary, selected())
-            assertEquals(listOf(primary), racing.getFarmDao().getAllFarms().blockingGet().map { it.id })
+            assertEquals(listOf(primary), runBlocking { racing.getFarmDao().observeFarms().first() }.map { it.id })
         } finally {
             pool.shutdownNow()
             racing.close()

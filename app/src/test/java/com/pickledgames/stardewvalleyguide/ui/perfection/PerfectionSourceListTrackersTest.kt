@@ -17,7 +17,6 @@ import com.pickledgames.stardewvalleyguide.perfection.PerfectionSource
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
 import com.pickledgames.stardewvalleyguide.perfection.ShippingListModel
 import com.pickledgames.stardewvalleyguide.perfection.StardropsListModel
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.TrackerRow
@@ -67,7 +66,7 @@ class PerfectionSourceListTrackersTest {
     private val scope = room.scope()
 
     init {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
         runBlocking { store.updateContext(farmId, FarmContext(day = 1, season = Season.SPRING, gingerIslandUnlocked = false)) }
     }
 

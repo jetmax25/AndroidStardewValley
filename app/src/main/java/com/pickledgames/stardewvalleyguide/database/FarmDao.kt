@@ -3,14 +3,10 @@ package com.pickledgames.stardewvalleyguide.database
 import androidx.room.*
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.models.Farm
-import io.reactivex.Single
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 abstract class FarmDao {
-
-    @Query("SELECT * FROM Farm")
-    abstract fun getAllFarms(): Single<List<Farm>>
 
     @Query("SELECT * FROM Farm ORDER BY id")
     abstract fun observeFarms(): Flow<List<Farm>>
@@ -40,21 +36,19 @@ abstract class FarmDao {
 
     /**
      * The first farm (ASV-333, iOS `SDFarmService.ensureDefaultFarm`): inserts [farm] (as [insertFarm]) only when the
-     * table holds no farm, the read and the insert in one transaction, so two first-launch callers (the old screens'
-     * first load and the new shell) make one farm. Returns the new id, or null when a farm already exists.
+     * table holds no farm, the read and the insert in one transaction, so two first-launch callers make one farm. Returns the new id, or null when a farm already exists.
      *
      * The count and the insert are both suspend calls (11.1.6), so both run on the transaction's connection. The
-     * caveat: Room holds its one writer connection for the whole transaction, so a blocking or Rx read started on
-     * another thread meanwhile ([getAllFarms]) waits for the commit, and one awaited from inside the transaction would
-     * wait forever; in WAL mode other readers see the table as it was until the commit.
+     * caveat: Room holds its one writer connection for the whole transaction, so a blocking read started on another
+     * thread and awaited from inside the transaction would wait forever; in WAL mode other readers see the table as it
+     * was until the commit.
      */
     @Transaction
     open suspend fun insertFirstFarmIfEmpty(farm: Farm): Long? =
             if (countFarms() == 0) insertFarmSuspending(farm) else null
 
     /**
-     * The number of farms. Suspending, so it runs on the transaction's connection inside [insertFirstFarmIfEmpty]
-     * (Room 2.8 runs an Rx `Single` read on another thread, which would wait for that transaction forever).
+     * The number of farms. Suspending, so it runs on the transaction's connection inside [insertFirstFarmIfEmpty].
      */
     @Query("SELECT COUNT(*) FROM Farm")
     protected abstract suspend fun countFarms(): Int
@@ -86,9 +80,8 @@ abstract class FarmDao {
     open fun updateFarm(farm: Farm): Int = updateNameAndType(farm.id, farm.name, farm.farmType.type)
 
     /**
-     * One farm row (ASV-401). Blocking, not suspend or Rx, so inside [updateContextAtomically] and
-     * [deleteFarmUnlessPrimary] it runs on the transaction's own connection ([getAllFarms] is Rx and would wait for
-     * the transaction forever; [observeFarms] is a Flow).
+     * One farm row (ASV-401). Blocking, not suspend, so inside [updateContextAtomically] and
+     * [deleteFarmUnlessPrimary] it runs on the transaction's own connection ([observeFarms] is a Flow).
      */
     @Query("SELECT * FROM Farm WHERE id = :id")
     abstract fun farmById(id: Long): Farm?

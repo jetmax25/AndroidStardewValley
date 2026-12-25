@@ -58,7 +58,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.planner.CropPlannerTags
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter.CommunityCenterStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
@@ -134,7 +133,7 @@ class ShellActivityTest {
         private fun storeFarms() {
             sunny = Farm("Sunny", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
             hilltop = Farm("Hilltop Farm", FarmType.Standard).let { it.copy(id = db.getFarmDao().insertFarm(it)) }
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny.id).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, sunny.id).commit()
             // ASV-136: Sunny is on Alex's birthday, with a daily check-off that Next day clears.
             runBlocking {
                 store.updateContext(sunny.id, FarmContext(day = 13, season = Season.SUMMER, year = 1))
@@ -183,7 +182,7 @@ class ShellActivityTest {
         tab(ShellTab.Farm).assertIsSelected()
         waitForText("Farm Settings, Sunny Farm")
         // The old screens switch farms by writing SELECTED_FARM_ID; the shell follows.
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, hilltop.id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, hilltop.id).commit()
         waitForText("Farm Settings, Hilltop Farm")
     }
 
@@ -546,9 +545,9 @@ class ShellActivityTest {
         compose.waitUntil(10_000) {
             compose.onAllNodes(descriptionContains(" Bundle, 0 of ")).fetchSemanticsNodes().isNotEmpty()
         }
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
-        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     /**
@@ -600,9 +599,9 @@ class ShellActivityTest {
             ShellActivity.firstFarmTimeoutMillis = bound
         }
         waitForText("Today, Unnamed Farm")
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
-        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     /** ASV-632: the seam leaves the app's own bound at 1 s (ASV-346). */
@@ -621,9 +620,9 @@ class ShellActivityTest {
     @FarmlessDatabase
     fun aShellRecreatedOnAFarmlessDatabase_makesTheFirstFarm_andDrawsItsLineInItsFirstFrame() {
         waitForText("Today, Unnamed Farm")
-        db.getFarmDao().deleteFarm(db.getFarmDao().getAllFarms().blockingGet().single())
-        preferences.edit().remove(FarmRepository.SELECTED_FARM_ID).commit()
-        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+        db.getFarmDao().deleteFarm(runBlocking { db.getFarmDao().observeFarms().first() }.single())
+        preferences.edit().remove(FarmStore.SELECTED_FARM_ID).commit()
+        assertEquals(emptyList<Farm>(), runBlocking { db.getFarmDao().observeFarms().first() })
         compose.waitForIdle()
 
         val bound = ShellActivity.firstFarmTimeoutMillis
@@ -633,9 +632,9 @@ class ShellActivityTest {
         } finally {
             ShellActivity.firstFarmTimeoutMillis = bound
         }
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
-        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         waitForText("Today, Unnamed Farm")
     }
 
@@ -652,21 +651,21 @@ class ShellActivityTest {
     fun aShellDestroyedDuringTheFirstFarmInsert_stillCommitsIt() {
         val held = checkNotNull(heldWrites)
         assertTrue("the first-farm insert was handed to the store", held.handed.await(5, TimeUnit.SECONDS))
-        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+        assertEquals(emptyList<Farm>(), runBlocking { db.getFarmDao().observeFarms().first() })
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
         held.open()
 
         val deadline = System.currentTimeMillis() + 10_000
-        fun selected() = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+        fun selected() = preferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
         while (selected() == -1L && System.currentTimeMillis() < deadline) {
             shadowOf(Looper.getMainLooper()).idle()
             Thread.sleep(10)
         }
         shadowOf(Looper.getMainLooper()).idle()
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
-        assertEquals(rows.single().id, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
 
     /** Marks a test whose database starts with no farm. */

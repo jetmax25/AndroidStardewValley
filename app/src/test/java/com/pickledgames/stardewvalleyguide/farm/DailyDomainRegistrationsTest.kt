@@ -78,8 +78,6 @@ class DailyDomainRegistrationsTest {
         var registrations = 0
             private set
 
-        override fun initializeAds() = Unit
-
         override fun adSdk(): AdSdk = NoAdSdk
 
         override fun registerDailyDomains() {

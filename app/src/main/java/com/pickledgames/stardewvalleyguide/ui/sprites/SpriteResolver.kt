@@ -4,7 +4,9 @@ import android.content.Context
 import android.util.Log
 import androidx.annotation.DrawableRes
 import com.pickledgames.stardewvalleyguide.R
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Resolves iOS imageset names and `spriteKey`s (iOS `Items.json`) to the exported `sv_*`
@@ -29,7 +31,7 @@ object SpriteResolver {
      */
     fun warmUp(context: Context) {
         val appContext = context.applicationContext
-        Schedulers.io().scheduleDirect {
+        CoroutineScope(Dispatchers.IO).launch {
             runCatching { index(appContext) }.onFailure { Log.e(TAG, "Sprite manifest failed to load", it) }
         }
     }

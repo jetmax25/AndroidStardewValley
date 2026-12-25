@@ -11,7 +11,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
@@ -106,7 +105,7 @@ class FishPondModelsTest {
     }
 
     private fun selectFarm(id: Long) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, id).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, id).commit()
     }
 
     private fun source(ponds: List<FishPondRow> = bundled) = FishPondSource.forCurrentFarm(ponds, store, scope, graph)

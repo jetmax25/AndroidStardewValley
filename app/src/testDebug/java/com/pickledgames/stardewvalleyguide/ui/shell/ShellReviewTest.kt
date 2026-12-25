@@ -66,8 +66,6 @@ class ShellReviewTest {
     class ReviewApp : StardewApp() {
         val play = FakeReviewRequester()
 
-        override fun initializeAds() = Unit
-
         override fun adSdk(): AdSdk = NoAdSdk
 
         override fun reviewRequester(): ReviewRequester = play

@@ -706,7 +706,7 @@ class VillagersL10nTest {
         }
         fun rowsAfterTheTaps(): List<String> {
             farmId = runBlocking { room.db.getFarmDao().insertFarm(Farm("Test", FarmType.Standard)) }
-            preferences.edit().putLong(com.pickledgames.stardewvalleyguide.repositories.FarmRepository.SELECTED_FARM_ID, farmId).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
             compose.runOnUiThread { page = "editor"; generation++ }
             waitForTag(FriendshipEditorMetric.DATING_TAG)
             compose.onAllNodes(hasTestTag(FriendshipEditorMetric.DATING_TAG)).onFirst().performClick()

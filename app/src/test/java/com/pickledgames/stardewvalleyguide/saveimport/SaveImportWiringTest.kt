@@ -14,7 +14,6 @@ import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.secretnotes.SecretNotesDomains
 import com.pickledgames.stardewvalleyguide.skills.SkillsDomains
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -92,7 +91,7 @@ class SaveImportWiringTest {
         return store.currentFarm().first()!!
     }
 
-    private fun selectedFarmId(): Long = preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1)
+    private fun selectedFarmId(): Long = preferences.getLong(FarmStore.SELECTED_FARM_ID, -1)
 
     private fun rows(farmId: Long): List<TrackerProgressEntry> = db.getTrackerProgressDao().allRows(farmId)
 

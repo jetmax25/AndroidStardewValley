@@ -15,7 +15,6 @@ import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.reminders.ReminderAlarmReceiver
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.reminders.ReminderPreferences
 import com.pickledgames.stardewvalleyguide.reminders.ReminderSettings
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -61,7 +60,7 @@ class FarmDayHookTest {
     fun setUp() {
         store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), prefs, room.io)
         farmId = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        prefs.edit().putLong(FarmRepository.SELECTED_FARM_ID, farmId).commit()
+        prefs.edit().putLong(FarmStore.SELECTED_FARM_ID, farmId).commit()
         coop = CoopPlayers(store, ActivePlayerPreference(prefs), room.scope())
         FarmDayHook.create = { FarmDayHook(CoroutineScope(Dispatchers.Unconfined)) }
         FarmDayHook.get(context).subscribe { heard.send(it) }

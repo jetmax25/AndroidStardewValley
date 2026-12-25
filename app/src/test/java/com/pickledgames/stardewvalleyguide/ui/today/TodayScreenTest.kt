@@ -34,7 +34,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.today.TodayBirthday
 import com.pickledgames.stardewvalleyguide.today.TodayForageRow
@@ -235,7 +234,7 @@ class TodayScreenTest {
         val preferences = context.getSharedPreferences("today-screen-test", Context.MODE_PRIVATE)
         val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
         val sunny = room.db.getFarmDao().insertFarm(Farm("Sunny", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, sunny).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, sunny).commit()
         todayPreferences(context).edit().clear().commit()
         val composer = FeedbackComposer(
             object : FeedbackEnvironment {

@@ -3,17 +3,12 @@ package com.pickledgames.stardewvalleyguide.managers
 import android.app.Activity
 import android.content.SharedPreferences
 import android.util.Log
-import android.widget.Toast
 import com.android.billingclient.api.BillingClient.BillingResponseCode
-import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.pro.BillingGateway
 import com.pickledgames.stardewvalleyguide.pro.BillingGatewayFactory
 import com.pickledgames.stardewvalleyguide.pro.ProPurchases
 import com.pickledgames.stardewvalleyguide.pro.PurchaseEvent
-import dagger.Lazy
-import io.reactivex.subjects.BehaviorSubject
-import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,29 +25,23 @@ import kotlin.coroutines.ContinuationInterceptor
 
 /**
  * Owns the stored Pro flag and is its only writer. Pro is **only ever granted**: no query result, whether empty,
- * failed or offline, clears it (iOS `PurchaseManager.swift:138`, `034ccf35`); only the debug toggle does.
+ * failed or offline, clears it (iOS `PurchaseManager.swift:138`, `034ccf35`). Features read the flag through
+ * [com.pickledgames.stardewvalleyguide.pro.ProEntitlement], which follows the preference.
  * All state is touched on [scope]'s dispatcher, the main thread in the app; call it from there, except [refresh],
  * which moves there itself.
  */
 class PurchasesManager(
-        private val stardewApp: StardewApp,
-        analyticsManager: Lazy<AnalyticsManager>,
+        stardewApp: StardewApp,
         private val sharedPreferences: SharedPreferences,
         private val gateway: BillingGateway = BillingGatewayFactory.create(stardewApp),
-        private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
-        private val logEvent: (String) -> Unit = { analyticsManager.get().logEvent(it) }
+        private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) : ProPurchases, BillingGateway.Listener {
 
     var isPro: Boolean = getProState()
         private set(value) {
             field = value
             saveProState(value)
-            isProSubject.onNext(value)
         }
-    // Used to tell SplashActivity when to transition
-    var initializedSubject: PublishSubject<Any> = PublishSubject.create()
-    /** Silent until Google Play confirms the purchase (or the debug toggle is used). */
-    var isProSubject: BehaviorSubject<Boolean> = BehaviorSubject.create()
 
     private val priceState = MutableStateFlow<String?>(null)
     override val price: StateFlow<String?> = priceState.asStateFlow()
@@ -87,24 +76,7 @@ class PurchasesManager(
 
     init {
         gateway.setListener(this)
-        scope.launch {
-            if (!gateway.connect()) initializedSubject.onComplete()
-        }
-    }
-
-    /** The old Purchases screen's button. */
-    fun purchaseProVersion(activity: Activity) {
-        if (gateway.isReady) buy(activity) else reconnectAndSayUnavailable()
-    }
-
-    /** The old Purchases screen's link. */
-    fun restorePurchases() {
-        if (gateway.isReady) restore() else reconnectAndSayUnavailable()
-    }
-
-    fun toggleProState() {
-        isPro = !isPro
-        gateway.onDebugToggle(isPro)
+        scope.launch { gateway.connect() }
     }
 
     override fun buy(activity: Activity) {
@@ -119,7 +91,6 @@ class PurchasesManager(
                 finishPurchase(PurchaseEvent.Failed(null))
                 return@launch
             }
-            logEvent("Purchase Clicked")
             val launched = gateway.launch(activity, NEW_PRO_SKU)
             launching = false
             if (launched.responseCode == BillingResponseCode.OK) {
@@ -142,11 +113,9 @@ class PurchasesManager(
                 eventFlow.tryEmit(PurchaseEvent.RestoreFailed(null))
                 return@launch
             }
-            logEvent("Restore Clicked")
             val reply = gateway.queryPurchases()
             val ownership = apply(reply.purchases)
             restoring = false
-            logEvent(if (ownership == Ownership.OWNED) "Restore Succeeded" else "Restore Failed")
             val event = when {
                 ownership == Ownership.OWNED -> PurchaseEvent.Restored
                 ownership == Ownership.PENDING -> PurchaseEvent.Pending
@@ -174,17 +143,13 @@ class PurchasesManager(
     }
 
     override fun onConnected() {
-        scope.launch {
-            queryStore()
-            initializedSubject.onComplete()
-        }
+        scope.launch { queryStore() }
     }
 
     override fun onPurchasesUpdated(update: BillingGateway.PurchasesReply) {
         scope.launch {
             val ownership =
                 if (update.responseCode == BillingResponseCode.OK) apply(update.purchases) else Ownership.NONE
-            logEvent(if (ownership == Ownership.OWNED) "Purchase Succeeded" else "Purchase Canceled")
             when {
                 ownership == Ownership.OWNED -> finishPurchase(PurchaseEvent.Purchased)
                 ownership == Ownership.PENDING -> finishPurchase(PurchaseEvent.Pending)
@@ -237,12 +202,7 @@ class PurchasesManager(
     }
 
     private fun grant() {
-        if (!isPro) {
-            isPro = true
-        } else if (isProSubject.value != true) {
-            // Already saved: tell the old screens that Play confirmed it.
-            isProSubject.onNext(true)
-        }
+        if (!isPro) isPro = true
     }
 
     /** Play refunds an unacknowledged purchase after 3 days; what fails here is tried again at the next query. */
@@ -262,14 +222,8 @@ class PurchasesManager(
         }
     }
 
-    private fun reconnectAndSayUnavailable() {
-        scope.launch { gateway.connect() }
-        Toast.makeText(stardewApp, R.string.billing_not_enabled, Toast.LENGTH_LONG).show()
-    }
-
     private fun getProState() =
         sharedPreferences.getBoolean(PREF_KEY_PRO, false)
-
 
     private fun saveProState(isProEnabled: Boolean) {
         sharedPreferences.edit().putBoolean(PREF_KEY_PRO, isProEnabled).apply()

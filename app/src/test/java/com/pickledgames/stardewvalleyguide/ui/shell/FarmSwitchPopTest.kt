@@ -26,7 +26,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.pro.FakeProPurchases
 import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
@@ -101,7 +100,7 @@ class FarmSwitchPopTest {
     }
 
     private fun showShell(shellEnvironment: ShellEnvironment = environment) {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
@@ -175,7 +174,7 @@ class FarmSwitchPopTest {
         select(ShellTab.Explore)
         push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
         select(ShellTab.Farm)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, beach).commit()
         idleUntil { keys.lastOrNull()?.farmId == beach }
 
         compose.runOnUiThread { ShellNavigator(nav).openPro() }
@@ -192,7 +191,7 @@ class FarmSwitchPopTest {
         showShell()
         push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
         select(ShellTab.Farm)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, beach).commit()
         idleUntil { keys.lastOrNull()?.farmId == beach }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
@@ -235,7 +234,7 @@ class FarmSwitchPopTest {
         select(ShellTab.Farm)
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, beach).commit()
         idleUntil { keys.lastOrNull()?.farmId == beach }
         select(ShellTab.Farm)
         select(ShellTab.Today)
@@ -259,7 +258,7 @@ class FarmSwitchPopTest {
         select(ShellTab.Explore)
         push(ShellRoutes.comingSoon(ShellTab.Explore, "Old farm's screen"))
         select(ShellTab.Farm)
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, beach).commit()
         idleUntil { keys.lastOrNull()?.farmId == beach }
 
         // As a deep link that selects the tab without restoring its screens.

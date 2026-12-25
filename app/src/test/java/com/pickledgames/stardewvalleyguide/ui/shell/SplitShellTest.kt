@@ -92,7 +92,6 @@ import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.pro.ProPurchases
 import com.pickledgames.stardewvalleyguide.pro.PurchaseEvent
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.review.FullScreenAds
 import com.pickledgames.stardewvalleyguide.review.PerfectionMilestones
 import com.pickledgames.stardewvalleyguide.review.ReviewPromptPolicy
@@ -503,7 +502,7 @@ class SplitShellTest {
     fun theKeysAreIgnoredWhileTheFarmsSheetIsUp() {
         val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
         room.db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         showShell()
         tapRow(ShellTab.Farm)
         push(FarmRoutes.farms(ShellTab.Farm))
@@ -540,7 +539,7 @@ class SplitShellTest {
     private fun twoFarms() {
         val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
         room.db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
     }
 
     /** ASV-670's review: Back closes the sheet, in its own window or handed to the activity, never the screen. */
@@ -693,7 +692,7 @@ class SplitShellTest {
     @Test
     fun theCoopSwitcherWorks_andASidebarTapPopsTheStaleTab() {
         val farm = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, farm).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
         val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
         val sam: PlayerRecord = runBlocking { withTimeout(TIMEOUT) { coop.addPlayer(farm, "Sam") } }
         showShell(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop))

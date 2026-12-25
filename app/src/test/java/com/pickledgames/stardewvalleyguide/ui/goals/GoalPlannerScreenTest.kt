@@ -46,7 +46,6 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTables
 import com.pickledgames.stardewvalleyguide.perfection.PerfectionTrackers
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -387,7 +386,7 @@ class GoalPlannerScreenTest {
         try {
             room.db.queryExecutor.execute { release.await(20, TimeUnit.SECONDS) }
             // The pref alone: `selectFarm` would query the held thread.
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, other).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, other).commit()
             waitFor(hasTestTag(GoalPlannerTags.LOADING))
             compose.onNodeWithTag(GoalPlannerTags.START).assertDoesNotExist()
         } finally {

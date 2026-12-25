@@ -19,7 +19,6 @@ import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -78,7 +77,7 @@ class ShellDeepLinksTest {
 
     private fun showShell() {
         ShellProgressKeys.onRead = { keys += it }
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
@@ -116,7 +115,7 @@ class ShellDeepLinksTest {
     }
 
     private fun switchToBeach() {
-        preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, beach).commit()
+        preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, beach).commit()
         val end = System.currentTimeMillis() + TIMEOUT
         while (keys.lastOrNull()?.farmId != beach) {
             compose.waitForIdle()

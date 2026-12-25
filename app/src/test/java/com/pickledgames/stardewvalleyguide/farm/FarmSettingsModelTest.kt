@@ -9,7 +9,6 @@ import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.guidedata.ContentPack
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmSettingsStrings
 import kotlinx.coroutines.CoroutineScope
@@ -616,7 +615,7 @@ class FarmSettingsModelTest {
         roomPreferences.edit().clear().commit()
         val roomStore = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), roomPreferences, room.io)
         val home = room.db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
-        roomPreferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, home).commit()
+        roomPreferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
         return roomStore to home
     }
 

@@ -16,7 +16,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmWrite
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
@@ -414,7 +413,7 @@ class AnimalChoresModelTest {
         fun racingStore() = FarmStore(racing.getFarmDao(), racing.getTrackerProgressDao(), preferences, Dispatchers.IO)
         try {
             val racingFarm = racing.getFarmDao().insertFarm(Farm("Race", FarmType.Standard)).also { farms += it }
-            preferences.edit().putLong(FarmRepository.SELECTED_FARM_ID, racingFarm).commit()
+            preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, racingFarm).commit()
             val hen = RosterEntry(RosterEntry.newId(), RosterEntry.Kind.ANIMAL, "white-chicken", null, 1)
             timed { AnimalRosterStore(racingStore()).add(racingFarm, hen) }
             val collect = AnimalChore.Collect("(O)176").id(hen.id)
