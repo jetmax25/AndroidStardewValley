@@ -26,7 +26,7 @@
 - [x] Background work writes nothing and does not crash: `LoadFailureBackgroundTest`.
 - [x] A damaged database is not sent to a backup: `BackupOfADamagedDatabaseTest`.
 - [x] `UpgradeFrom612Test` and `Migration4To5Test` stay green.
-- [ ] Validate command green (`.claude/sprint-config.json`): CI, on the PR.
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on `a26f16cb`, [run 51795684772](https://github.com/jetmax25/AndroidStardewValley/actions/runs/51795684772).
 
 ## What happened before
 
