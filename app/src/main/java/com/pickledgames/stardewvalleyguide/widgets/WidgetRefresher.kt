@@ -64,6 +64,8 @@ class WidgetRefresher(
             // One read and write at a time, process-wide: an older read never lands after a newer one.
             val written = lock.withLock {
                 if (!isPlaced()) return@withLock false
+                // ASV-700: data that cannot be opened leaves the last snapshot.
+                if (!store.isSaved()) return@withLock false
                 val farm = store.currentFarm().first() ?: return@withLock false
                 snapshots.write(WidgetSnapshotWriter.make(input(farm)))
                 true

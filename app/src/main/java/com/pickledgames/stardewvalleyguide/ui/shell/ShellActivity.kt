@@ -85,6 +85,11 @@ class ShellActivity : ComponentActivity() {
     var shellViewedPlayer: StateFlow<String>? = null
         private set
 
+    /** The shell's co-op service, set in `onCreate` before `setContent`. For tests. */
+    @VisibleForTesting
+    var coopPlayers: CoopPlayers? = null
+        private set
+
     /** A widget or notification tap not yet opened (ASV-625): set by the intent, cleared once the shell has opened it. */
     private var pendingLink by mutableStateOf<WidgetDeepLink.Host?>(null)
 
@@ -124,7 +129,10 @@ class ShellActivity : ComponentActivity() {
         // lives). Its viewed player is read in the same step as the farm name, so the first frame (a re-creation's
         // too) views the farmhand the device views, not a host placeholder.
         val coop = CoopPlayers(
-            store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
+            store,
+            ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)) {
+                store.unsavedPlayers
+            },
             lifecycleScope,
         )
         // ASV-409: the farm's content packs are merged in the same step, after the name and the viewed player (ASV-544:
@@ -137,6 +145,7 @@ class ShellActivity : ComponentActivity() {
         val farmNames = MutableStateFlow(first?.name)
         shellFarmName = farmNames
         lifecycleScope.launch { store.currentFarm().map { it?.displayName }.collect { farmNames.value = it } }
+        coopPlayers = coop
         val viewedPlayer = coop.viewedPlayer(first?.viewed)
         shellViewedPlayer = viewedPlayer
         // ASV-622: reminders follow the farm day, after the start step so a new database's first farm exists.
@@ -169,6 +178,8 @@ class ShellActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // ASV-700: over the shell, which runs on a throwaway database meanwhile.
+                    LoadFailureAlert(store.loadFailed, store.loadFailureClosed, store::closeLoadFailure)
                 }
             }
         }
