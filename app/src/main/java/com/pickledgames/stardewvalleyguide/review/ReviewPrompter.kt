@@ -130,7 +130,7 @@ class ReviewPrompter(
         followedStore = store
         writes?.cancel()
         // Undispatched: subscribed when this returns, since the flow keeps nothing for a later collector.
-        writes = scope.launch(start = CoroutineStart.UNDISPATCHED) { store.writes.collect(::onWrite) }
+        writes = scope.launch(start = CoroutineStart.UNDISPATCHED) { store.writes.collect { if (!store.loadFailed.value) onWrite(it) } }
     }
 
     /** Follows a purchase or restore being in flight. */
