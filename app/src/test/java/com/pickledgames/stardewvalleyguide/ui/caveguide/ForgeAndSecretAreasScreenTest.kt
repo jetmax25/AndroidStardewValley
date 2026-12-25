@@ -328,7 +328,7 @@ class ForgeAndSecretAreasScreenTest {
 
         assertEquals(sewers.accessibilityLabel, descriptionOf(area))
         assertEquals("Not done", stateOf(area))
-        assertEquals(false, compose.onNodeWithTag(area).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
+        assertNull("an unopened area is selectable", compose.onNodeWithTag(area).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
         assertEquals(listOf("Open Rusty Key"), actions(area).map { it.label })
         compose.runOnIdle { actions(area)[0].action() }
         assertEquals(CaveAreaAction.Target.Item("(UNSOURCED)RustyKey"), performed.last().target)

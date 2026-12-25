@@ -36,8 +36,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.text.Collator
-import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -203,9 +201,8 @@ class ForgeAndSecretAreasModelTest {
         assertEquals("then the eight innate, then rings", "Combined Rings", model.state.value.shownNames[13])
         choose("A–Z", ListDisplayOptionsMenu.SORT_TITLE, model.menu)
         model.state.assertEventually(listOf("+1-2 Defense", "+1-3 Crit. Chance", "+1-5 Attack")) { it.shownNames.take(3) }
-        val collator = Collator.getInstance(Locale.US).apply { strength = Collator.SECONDARY }
         val names = model.state.value.shownNames
-        assertEquals("A–Z is by name alone", names.sortedWith { a, b -> collator.compare(a, b) }, names)
+        assertEquals("A–Z is by name alone", names.sortedWith(CaveNameOrder.comparator<String>(name = { it })), names)
         // The in-game sort reads "By item" (SVG-216 review N2); choosing it stores `.inGame` as before.
         val sorts = model.menu.sections.first { it.title == ListDisplayOptionsMenu.SORT_TITLE }
         assertEquals(listOf("By item", "A–Z"), sorts.choices.map { it.title })
