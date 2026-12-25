@@ -44,17 +44,57 @@ class WidgetSizeTest {
         assertAllRowsWhole()
     }
 
+    /** ASV-702: the two small widgets ask for two cells by two, and draw their words whole at that size. */
+    @Test
+    fun theBirthdaysWidget_isTwoByTwo_andDrawsItsNamesWholeAtThatSize() =
+        assertSmallWidget(
+            R.xml.widget_birthdays,
+            WidgetKind.BIRTHDAYS,
+            // One birthday, as the game's villagers share no day.
+            listOf("Kent", "Loves Fiddlehead Risotto"),
+            widgetSnapshot(birthdays = listOf(WidgetSnapshot.Birthday("Kent", "Fiddlehead Risotto"))),
+        )
+
+    @Test
+    fun thePerfectionWidget_isTwoByTwo_andDrawsItsPercentWholeAtThatSize() =
+        assertSmallWidget(R.xml.widget_perfection, WidgetKind.PERFECTION, listOf("Perfection", "42%"))
+
+    private fun assertSmallWidget(
+        provider: Int,
+        kind: WidgetKind,
+        words: List<String>,
+        snapshot: WidgetSnapshot = widgetSnapshot(),
+    ) {
+        assertEquals("2", attribute(provider, "targetCellWidth"))
+        assertEquals("2", attribute(provider, "targetCellHeight"))
+        val content = WidgetTimelineLogic.entry(kind, snapshot)
+        val host = host(content, kind, providerMinimum(provider))
+        assertEquals("drawn whole", words, words.filter { isWhole(find(host, it), host) })
+    }
+
+    private fun attribute(provider: Int, name: String): String? {
+        val xml: XmlResourceParser = context.resources.getXml(provider)
+        while (xml.next() != XmlPullParser.START_TAG) Unit
+        return xml.getAttributeValue("http://schemas.android.com/apk/res/android", name)
+    }
+
     private fun assertAllRowsWhole() {
-        val size = providerMinimum()
+        val size = providerMinimum(R.xml.widget_locator)
         // The longest words the note can hold: a six-letter season, day 28, a three-digit year and a two-digit hour.
         val base = widgetSnapshot(
             villagers = names.map { WidgetSnapshot.VillagerLocation(it, "Pierre's General Store", it, "seed-shop") },
         )
         val snapshot = base.copy(season = "summer", day = 28, year = 999, locator = base.locator.copy(time = 2400))
         val content = WidgetTimelineLogic.entry(WidgetKind.LOCATOR, snapshot)
+        val host = host(content, WidgetKind.LOCATOR, size)
+        val whole = names.filter { name -> isWhole(find(host, name), host) }
+        assertEquals("rows drawn whole at $size", names, whole)
+    }
+
+    /** [content] drawn as [kind]'s widget in a host of [size], measured and laid out. */
+    private fun host(content: WidgetEntryContent, kind: WidgetKind, size: DpSize): FrameLayout {
         val views = runBlocking {
-            GlanceRemoteViews().compose(context, size) { GlanceTheme { WidgetBody(content, WidgetKind.LOCATOR) } }
-                .remoteViews
+            GlanceRemoteViews().compose(context, size) { GlanceTheme { WidgetBody(content, kind) } }.remoteViews
         }
         val density = context.resources.displayMetrics.density
         val width = (size.width.value * density).roundToInt()
@@ -66,8 +106,7 @@ class WidgetSizeTest {
             View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY),
         )
         host.layout(0, 0, width, height)
-        val whole = names.filter { name -> isWhole(find(host, name), host) }
-        assertEquals("rows drawn whole at $size", names, whole)
+        return host
     }
 
     private fun isWhole(view: TextView?, host: View): Boolean {
@@ -88,14 +127,11 @@ class WidgetSizeTest {
         else -> null
     }
 
-    /** `minWidth` × `minHeight` of the Locator's provider XML: what a launcher may shrink it to. */
-    private fun providerMinimum(): DpSize {
-        val xml: XmlResourceParser = context.resources.getXml(R.xml.widget_locator)
-        while (xml.next() != XmlPullParser.START_TAG) Unit
+    /** `minWidth` × `minHeight` of a provider XML: what a launcher may shrink the widget to. */
+    private fun providerMinimum(provider: Int): DpSize {
         fun dimension(name: String): Float {
-            val raw = xml.getAttributeValue("http://schemas.android.com/apk/res/android", name)
             // Compiled as "110.0dip".
-            return raw.removeSuffix("dip").removeSuffix("dp").toFloat()
+            return checkNotNull(attribute(provider, name)).removeSuffix("dip").removeSuffix("dp").toFloat()
         }
         return DpSize(dimension("minWidth").dp, dimension("minHeight").dp)
     }

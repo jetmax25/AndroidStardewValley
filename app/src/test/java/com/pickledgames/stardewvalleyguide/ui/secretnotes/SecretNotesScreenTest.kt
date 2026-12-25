@@ -319,4 +319,23 @@ class SecretNotesScreenTest {
         const val FOUND_PLANK = "Found, 0 of $NOTE_COUNT"
         const val LOST_BOOKS_PLANK = "Lost Books, 0 of 21"
     }
+    /** ASV-702: the page's "Solved" box, offered once the note is found, saves and clears the solved flag. */
+    @Test
+    fun theSolvedBox_savesAndClearsTheSolvedFlag() {
+        fun solved() = db.getTrackerProgressDao().allRows(farmId)
+            .any { it.domain == SecretNotesDomains.SECRET_NOTE_SOLVED && it.entityId == NOTE_1 && it.completed }
+        openFromTheHub()
+        openNote1()
+        compose.onNodeWithTag(SecretNoteDetailMetric.FOUND_TAG).performClick()
+        waitForTag(SecretNoteDetailMetric.SOLVED_TAG)
+
+        compose.onNodeWithTag(SecretNoteDetailMetric.SOLVED_TAG).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { solved() }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(SecretNoteDetailMetric.SOLVED_TAG).performClick()
+        compose.waitUntil(TIMEOUT) { !solved() }
+        assertEquals("tab/Checklists/secretNote/$NOTE_1", route())
+    }
+
 }

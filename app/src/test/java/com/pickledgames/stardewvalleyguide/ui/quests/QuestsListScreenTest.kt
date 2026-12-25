@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.quests
 
+import androidx.compose.ui.geometry.Offset
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -237,6 +241,26 @@ class QuestsListScreenTest {
         assertNull(sprite(QuestItemRow("requirement.0", LOST_BOOK, lostBook.name, lostBook.name)))
         assertEquals("Fish", sprite(QuestItemRow("requirement.0", null, "Fish", "Fish")))
         assertEquals(graph.item(PARSNIP)!!.spriteKey, sprite(QuestItemRow("requirement.0", PARSNIP, "Parsnip", "Parsnip")))
+    }
+
+    /** ASV-702: a story quest's box on the list ticks that quest, in place. */
+    @Test
+    fun aStoryQuestsBox_onTheList_ticksIt() {
+        openFromTheHub()
+
+        tapRowBox("tracker.quests.introductions")
+
+        compose.waitUntil(TIMEOUT) { runBlocking { progress().isQuestDone("introductions") } }
+        waitFor("Story quests, 1 of 54")
+        assertEquals("tab/Checklists/quests", route())
+    }
+
+    /** Taps a row's box, at its leading end (the row's inset, its padding, then the 44 dp box). */
+    private fun tapRowBox(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performTouchInput {
+            val x = (StardewRowMetric.glassInset + StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx()
+            click(Offset(x, centerY))
+        }
     }
 
     private companion object {

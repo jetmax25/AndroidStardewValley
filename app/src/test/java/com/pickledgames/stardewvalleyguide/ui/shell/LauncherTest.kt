@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import android.graphics.BitmapFactory
+import org.robolectric.annotation.GraphicsMode
 import android.app.Application
 import android.content.ComponentName
 import android.content.Context
@@ -10,6 +12,7 @@ import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -119,6 +122,22 @@ class LauncherTest {
             assertFalse(second.get().isFinishing)
         } finally {
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
+        }
+    }
+    /**
+     * ASV-702: the manifest names the icon, and the shipped art (the release's, which a debug build overlays with its
+     * own) is there at each of the five densities, at 48 dp, and is not one flat colour.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theShippedLauncherIcon_isDrawnAtEveryDensity() {
+        assertEquals(R.mipmap.ic_launcher, packages.getApplicationInfo(context.packageName, 0).icon)
+        for ((density, side) in listOf("mdpi" to 48, "hdpi" to 72, "xhdpi" to 96, "xxhdpi" to 144, "xxxhdpi" to 192)) {
+            val file = File("src/main/res/mipmap-$density/ic_launcher.png")
+            val art = checkNotNull(BitmapFactory.decodeFile(file.path)) { "no art at $file" }
+            assertEquals(density, side to side, art.width to art.height)
+            val colours = (0 until side step 4).flatMap { x -> (0 until side step 4).map { y -> art.getPixel(x, y) } }
+            assertTrue("$density is flat", colours.distinct().size > 8)
         }
     }
 }

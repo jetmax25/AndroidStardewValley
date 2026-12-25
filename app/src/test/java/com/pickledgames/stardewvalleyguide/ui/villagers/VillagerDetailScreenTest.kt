@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
+import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -280,6 +283,27 @@ class VillagerDetailScreenTest {
     }
 
     private fun loves(name: String): List<String> = gifts.gifts(name)[Reaction.LOVE].orEmpty().map { it.itemName }
+
+    /** ASV-702: "Sort & filter" on the villager page redraws her gifts A–Z and saves the choice. */
+    @Test
+    fun choosingAToZ_reordersTheGiftTiles_andIsSaved() {
+        farm()
+        show("Abigail")
+        showOnly(Reaction.LOVE)
+        fun names(sort: ListSort) = gifts.gifts("Abigail", sort)[Reaction.LOVE].orEmpty().map { it.itemName }
+        assertNotEquals(names(ListSort.IN_GAME), names(ListSort.ALPHABETICAL))
+        assertEquals(names(ListSort.IN_GAME), awaitGiftTiles { it == names(ListSort.IN_GAME) })
+
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true)
+            .performScrollTo().performClick()
+        compose.onNode(
+            hasContentDescription(ListDisplayOptionsMenu.ALPHABETICAL_TITLE, substring = true) and
+                hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG)),
+        ).performScrollTo().performClick()
+
+        assertEquals(names(ListSort.ALPHABETICAL), awaitGiftTiles { it == names(ListSort.ALPHABETICAL) })
+        assertEquals(ListSort.ALPHABETICAL, listOptions.options(VillagerDetailMetric.GIFTS_LIST_ID).sort)
+    }
 
     private companion object {
         /**

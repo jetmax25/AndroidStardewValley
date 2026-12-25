@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shops
 
+import org.junit.Assert.assertNotEquals
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -1032,6 +1033,32 @@ class ShopsScreenTest {
     }
 
     // endregion
+
+    /** ASV-702: choosing A–Z on a shop's stock page redraws the stock in name order within each section. */
+    @Test
+    fun choosingAToZ_onAShopsStock_reordersTheRows() {
+        farm(day = 1)
+        showShell()
+        tab(ShellTab.Explore).performClick()
+        push(ShopsRoutes.shop(ShellTab.Explore, PIERRE))
+        val model = waitForTheStock()
+        compose.waitUntil(TIMEOUT) { stockRowTitles().size > 1 }
+        val inGame = stockRowTitles()
+        val bySection = model.state.value.visibleRows.groupBy { it.sectionTitle }.values
+        val aToZ = bySection.flatMap { rows -> rows.map { it.title }.sortedBy { it.lowercase() } }
+        assertNotEquals("the two orders differ", inGame, aToZ.take(inGame.size))
+
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        compose.onNode(
+            hasContentDescription(ListDisplayOptionsMenu.ALPHABETICAL_TITLE, substring = true) and
+                hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG)),
+        ).performScrollTo().performClick()
+        compose.waitUntil(TIMEOUT) { model.state.value.options.sort == ListSort.ALPHABETICAL }
+        compose.waitForIdle()
+
+        val shown = stockRowTitles()
+        assertEquals(aToZ.take(shown.size), shown)
+    }
 
     private companion object {
         const val TIMEOUT = 10_000L

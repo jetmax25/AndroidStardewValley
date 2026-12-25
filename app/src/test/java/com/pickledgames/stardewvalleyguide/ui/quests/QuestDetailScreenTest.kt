@@ -458,6 +458,19 @@ class QuestDetailScreenTest {
             }
     }
 
+    /** ASV-702: the page draws the "About" facts card: who it is from, its board, its days and when it is offered. */
+    @Test
+    fun anOrdersPage_drawsItsFacts() {
+        setDate(2, Season.FALL)
+        openQuest("a-curious-substance")
+
+        val facts = compose.onNodeWithTag(QuestDetailMetric.ABOUT).fetchSemanticsNode().config
+            .getOrNull(SemanticsProperties.ContentDescription)?.joinToString().orEmpty()
+        for (fact in listOf("From: Wizard", "Town board", "Time: 7 days", "Offered: ")) {
+            assertTrue("$fact in $facts", facts.contains(fact))
+        }
+    }
+
     private companion object {
         const val TIMEOUT = 10_000L
         const val DARK_REAGENT = "a-dark-reagent"
