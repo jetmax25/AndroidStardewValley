@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.museum
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -23,7 +25,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,6 +61,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.robolectric.annotation.GraphicsMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -410,6 +412,17 @@ class MuseumDetailScreenTest {
     }
 
     // Beyond the criteria
+
+    /** BACKLOG 11.8.6: the bar stays 44 dp under a title too long for it (a wrapping title would grow it). */
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test
+    @Config(qualifiers = "w230dp-h3000dp")
+    fun theBarIs44DpHigh_underALongTitle() {
+        show("lostbook:1")
+        compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag(MuseumDetailTags.BAR)).fetchSemanticsNodes().isNotEmpty() }
+        val bar = compose.onNodeWithTag(MuseumDetailTags.BAR).getUnclippedBoundsInRoot()
+        assertEquals(44f, (bar.bottom - bar.top).value, 0.5f)
+    }
 
     @Test
     fun aMineral_showsItsPriceAndEveryPlace() {

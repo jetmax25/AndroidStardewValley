@@ -273,8 +273,8 @@ class SaveImportPreviewTest {
     fun theHelpTextListsEveryPlatformAndTheConsoleLine() {
         assertEquals("Where are my saves?", SaveImportHelp.TITLE)
         assertEquals(
-            "Each save is a folder named like Farmer_123456789. Copy it to your iPhone (for example with AirDrop or " +
-                "iCloud Drive), then choose that folder here.",
+            "Each save is a folder named like Farmer_123456789. Copy it to this device (for example with a USB " +
+                "cable or a cloud service), then choose that folder here.",
             SaveImportHelp.INTRO,
         )
         assertEquals(
@@ -283,11 +283,11 @@ class SaveImportPreviewTest {
                 "Mac: ~/.config/StardewValley/Saves",
                 "Android: Android/data/com.chucklefish.stardewvalley/files/Saves (on Android 11 and later you may need a " +
                     "computer to reach this folder)",
-                "iPhone and iPad: Files → On My iPhone → Stardew Valley",
+                "iOS and iPadOS: Files → On My Device → Stardew Valley",
             ),
             SaveImportHelp.lines,
         )
-        assertEquals(listOf("Windows", "Mac", "Android", "iPhone and iPad"), SaveImportHelp.locations.map { it.platform })
+        assertEquals(listOf("Windows", "Mac", "Android", "iOS and iPadOS"), SaveImportHelp.locations.map { it.platform })
         assertEquals(
             "Switch, PlayStation and Xbox saves can't be exported without third-party tools, so they aren't supported.",
             SaveImportHelp.CONSOLES,

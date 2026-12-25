@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.monsters
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import androidx.compose.ui.semantics.SemanticsNode
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -177,6 +179,21 @@ class MonsterListScreenTest {
         // Green Slime also lives elsewhere (the farm at night), which counts as reached.
         assertFalse(spoken(GREEN_SLIME), spoken(GREEN_SLIME).contains(MonsterText.NOT_REACHED))
     }
+
+    /** BACKLOG 11.2.4: `space.m` between the sections, none above the first. */
+    @Test
+    fun aGapSeparatesTheSections() {
+        openTheList()
+        val rows = compose.onAllNodes(SemanticsMatcher("a row or a plank") { it.tag()?.startsWith("monsters.all.") == true })
+            .fetchSemanticsNodes().sortedBy { it.boundsInRoot.top }
+        val second = rows.filter { it.tag()!!.startsWith("monsters.all.plank.") }[1]
+        val above = rows[rows.indexOfFirst { it.id == second.id } - 1]
+        val gap = with(compose.density) { StardewSpace.m.toPx() }
+        val inset = second.boundsInRoot.top - above.boundsInRoot.bottom
+        assertTrue("$inset, at least $gap", inset >= gap)
+    }
+
+    private fun SemanticsNode.tag(): String? = config.getOrNull(SemanticsProperties.TestTag)
 
     private companion object {
         const val TIMEOUT = 10_000L

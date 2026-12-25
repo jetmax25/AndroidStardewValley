@@ -66,6 +66,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
@@ -302,7 +303,10 @@ private fun PerfectionSections(
 private fun OverallCard(summary: PerfectionSummary) {
     val fraction = summary.overallTrackedFraction
     val figure = PerfectionStrings.overall(summary)
-    val title = StardewTheme.textStyle(StardewTextRole.RowTitle)
+    // iOS's sizes (`configureOverall`, BACKLOG 11.6.3): the name in title1 (28), the figure in body (17), the caption in
+    // caption1 (12).
+    val title = StardewTheme.textStyle(StardewTextStyle.Title1)
+    val body = StardewTheme.textStyle(StardewTextStyle.Body)
     StardewCard(
         Modifier.testTag(PerfectionTags.OVERALL).clearAndSetSemantics {
             contentDescription = listOf(PerfectionStrings.OVERALL_TITLE, figure, summary.trackedCaption).joinToString(", ")
@@ -313,7 +317,7 @@ private fun OverallCard(summary: PerfectionSummary) {
                 Text(PerfectionStrings.OVERALL_TITLE, style = title, modifier = Modifier.weight(1f).alignByBaseline())
                 Text(
                     figure,
-                    style = title.copy(color = PerfectionTint.value(isComplete = false, isAvailable = fraction != null)),
+                    style = body.copy(color = PerfectionTint.value(isComplete = false, isAvailable = fraction != null)),
                     textAlign = TextAlign.End,
                     modifier = Modifier.alignByBaseline(),
                 )
@@ -321,7 +325,7 @@ private fun OverallCard(summary: PerfectionSummary) {
             if (fraction != null) PerfectionProgressBar(fraction.toFloat())
             Text(
                 summary.trackedCaption,
-                style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = StardewTheme.colors.textSecondary),
+                style = StardewTheme.textStyle(StardewTextStyle.Caption1).copy(color = StardewTheme.colors.textSecondary),
             )
         }
     }

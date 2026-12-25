@@ -126,12 +126,8 @@ private fun BookDetailContent(
         }
         if (model.sources.isNotEmpty()) {
             StardewPlank(StardewPlankForm.Plain(BookDetailModel.SOURCES_TITLE))
-            StardewFactCard(
-                model.sources,
-                Modifier.testTag(BookDetailTags.SOURCES),
-                // iOS reads the sources as one text joined by line breaks.
-                spokenLabel = model.sources.joinToString("\n"),
-            )
+            // iOS draws the sources as one text joined by line breaks, with no gap between lines, one VoiceOver stop.
+            StardewFactCard(listOf(model.sources.joinToString("\n")), Modifier.testTag(BookDetailTags.SOURCES))
         }
     }
 }

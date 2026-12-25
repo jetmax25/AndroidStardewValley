@@ -9,6 +9,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -107,6 +108,17 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
     /** Picks the glyph forms of [language] (BACKLOG 3.8: Japanese on a Chinese device draws Japanese forms). */
     private val localeList: LocaleList get() = LocaleList(language)
 
+    /**
+     * Japanese wraps between phrases, not between any two characters, so a word such as プランナー is not cut in two
+     * (ASV-673; Android 13 and later, older versions wrap as before). Other languages keep the default.
+     */
+    private val lineBreak: LineBreak
+        get() = if (language.substringBefore('-') == "ja") {
+            LineBreak.Simple.copy(wordBreak = LineBreak.WordBreak.Phrase)
+        } else {
+            LineBreak.Unspecified
+        }
+
     /** The face [role] draws: Upheaval or Pixellari in the pixel style, else the system font. */
     fun family(role: StardewTextRole): FontFamily = when {
         !drawsPixelFace -> FontFamily.Default
@@ -147,6 +159,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             fontSize = fontSize,
             shadow = shadow,
             localeList = localeList,
+            lineBreak = lineBreak,
         )
     }
 
@@ -167,6 +180,7 @@ data class StardewTypography(val fontStyle: FontStyle, val language: String) {
             fontWeight = if (drawsPixelFace) FontWeight.Normal else style.systemWeight,
             fontSize = fontSize,
             localeList = localeList,
+            lineBreak = lineBreak,
         )
     }
 

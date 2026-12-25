@@ -36,6 +36,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -295,7 +297,7 @@ data class StardewPillSection(val title: String, val choices: List<StardewPillCh
  * A pill (iOS `StardewPill`): off, its words in [StardewColors.textOnFill] with the hard shadow on a
  * [StardewColors.fillButton] capsule; on, the fill turned over: the button's black, opaque, on a
  * [StardewColors.textOnFill] capsule, no shadow. Choosing one animates by `motion.standard`, which
- * Reduce Motion turns into a snap. At least 44 dp tall. One TalkBack button, selected when on (iOS: a
+ * Reduce Motion turns into a snap. At least 44 dp tall and wide (BACKLOG 16.1.5). One TalkBack button, selected when on (iOS: a
  * button with the selected trait).
  */
 @Composable
@@ -317,9 +319,9 @@ fun StardewPill(choice: StardewPillChoice, onSelect: () -> Unit, modifier: Modif
     val style = if (choice.isOn) base.copy(color = words, shadow = null) else base.copy(color = words)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+        horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs, Alignment.CenterHorizontally),
         modifier = modifier
-            .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
+            .defaultMinSize(minWidth = StardewListMetric.minimumHeight, minHeight = StardewListMetric.minimumHeight)
             .background(fill, StardewRadius.capsuleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -365,6 +367,7 @@ fun StardewListHeader(
     modifier: Modifier = Modifier,
     pills: List<StardewPillSection> = emptyList(),
     onSelectPill: (section: StardewPillSection, choice: StardewPillChoice) -> Unit = { _, _ -> },
+    keepsPillsTogether: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs),
@@ -380,16 +383,72 @@ fun StardewListHeader(
             StardewSortAndFilterButton(changedCount, onOpenSheet)
         }
         pills.take(StardewListMetric.MAXIMUM_PILL_ROWS).forEach { section ->
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-                verticalArrangement = Arrangement.spacedBy(StardewSpace.xs),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = section.title },
-            ) {
+            val rowModifier = Modifier
+                .fillMaxWidth()
+                .semantics { contentDescription = section.title }
+            val content = @Composable {
                 section.choices.forEach { choice ->
                     StardewPill(choice, onSelect = { onSelectPill(section, choice) })
                 }
+            }
+            if (keepsPillsTogether) {
+                TogetherPillRows(rowModifier, content)
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                    verticalArrangement = Arrangement.spacedBy(StardewSpace.xs),
+                    modifier = rowModifier,
+                ) { content() }
+            }
+        }
+    }
+}
+
+/**
+ * The indices of pills of [widths] on each line of a row [maxWidth] wide, [gap] apart: as many as fit on a line. When the
+ * last line would hold one pill alone ("Hates", BACKLOG 10.5.2), pills move down to it: the last one of the line above,
+ * or, where that line has only two, one from each line down from the nearest line with three or more. Nothing moves when
+ * no line has one to spare or a line would not fit its new pill.
+ */
+internal fun pillLines(widths: List<Int>, gap: Int, maxWidth: Int): List<List<Int>> {
+    val lines = mutableListOf<MutableList<Int>>()
+    var used = 0
+    widths.forEachIndexed { index, width ->
+        if (lines.isEmpty() || used + gap + width > maxWidth) {
+            lines.add(mutableListOf(index))
+            used = width
+        } else {
+            lines.last().add(index)
+            used += gap + width
+        }
+    }
+    if (lines.size < 2 || lines.last().size != 1) return lines
+    val spare = lines.indexOfLast { it.size > 2 }
+    if (spare < 0) return lines
+    val moved = lines.map { it.toMutableList() }
+    for (line in spare until moved.lastIndex) moved[line + 1].add(0, moved[line].removeAt(moved[line].lastIndex))
+    val fits = moved.all { line -> line.sumOf { widths[it] } + gap * (line.size - 1) <= maxWidth || line.size == 1 }
+    return if (fits) moved else lines
+}
+
+/** A pill row that wraps as [pillLines], `space.xs` apart. */
+@Composable
+private fun TogetherPillRows(modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val gap = StardewSpace.xs.roundToPx()
+        val pills = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val lines = pillLines(pills.map { it.width }, gap, constraints.maxWidth)
+        val heights = lines.map { line -> line.maxOf { pills[it].height } }
+        val height = heights.sum() + gap * (lines.size - 1).coerceAtLeast(0)
+        layout(constraints.maxWidth, constraints.constrainHeight(height)) {
+            var y = 0
+            lines.forEachIndexed { row, line ->
+                var x = 0
+                line.forEach {
+                    pills[it].placeRelative(x, y)
+                    x += pills[it].width + gap
+                }
+                y += heights[row] + gap
             }
         }
     }
@@ -458,31 +517,47 @@ fun StardewListScreen(
  * [restoreWhenRowsArrive] still treats as loading).
  */
 @Stable
-internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int = index) {
+internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int = index, height: Int = 0) {
     val list = LazyListState(index, offset)
 
     /** The list's columns (ASV-672): all one-column items until a [StardewColumnsLazyColumn] counts them. */
     val columns = StardewColumnsState()
 
     /** The restored position still to settle: null on a new list, and once settled or given up. */
-    var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset, unit) else null)
+    var pending: Position? by mutableStateOf(if (index > 0 || offset > 0) Position(index, offset, unit, height) else null)
         private set
 
     /**
      * A saved place: the lazy item and the offset in it, and [unit], the item's place in the one-column list, which
-     * holds when the window has a different number of columns on the way back.
+     * holds when the window has a different number of columns on the way back. [height] is the item's height when it was
+     * saved (0 when not known): an item whose words wrap differently at another width keeps the same share of itself
+     * above the top edge (ASV-673).
      */
     @Immutable
-    data class Position(val index: Int, val offset: Int, val unit: Int)
+    data class Position(val index: Int, val offset: Int, val unit: Int, val height: Int = 0)
 
     /** Scrolls to [position] in the layout the list has now; an offset holds only in the same lazy item. */
     private suspend fun scrollTo(position: Position, itemCount: Int = Int.MAX_VALUE) {
         val index = columns.lazyIndexOf(position.unit)
         when {
             itemCount <= index -> list.scrollToItem(itemCount - 1)
-            index == position.index -> list.scrollToItem(index, position.offset)
+            index == position.index -> {
+                list.scrollToItem(index, position.offset)
+                if (position.offset > 0 && position.height > 0) keepShare(position)
+            }
             else -> list.scrollToItem(index)
         }
+    }
+
+    /**
+     * Scales [position]'s offset when its item is now another height than when it was saved, so a shorter item does not
+     * push the list past it (BACKLOG: the villager page after a rotation).
+     */
+    private suspend fun keepShare(position: Position) {
+        list.scrollToItem(position.index)
+        val height = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == position.index }?.size ?: return
+        val offset = (position.offset.toLong() * height / position.height).toInt()
+        list.scrollToItem(position.index, offset.coerceIn(0, maxOf(0, height - 1)))
     }
 
     /**
@@ -507,11 +582,15 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int
 
     /**
      * Settles [pending] once [ready] says every row is there, for a page whose late rows can sit above the held position
-     * or arrive after rows the first measure already drew (ASV-693). A player's scroll before that drops it.
+     * or arrive after rows the first measure already drew (ASV-693). A player's scroll before that drops it. It also
+     * waits for the list's first measure, so rows that are ready at once are not scrolled to before the list has counted
+     * its items and columns.
      */
     suspend fun restoreOnceReady(ready: () -> Boolean) {
         val target = pending ?: return
-        val (scrolling, _) = snapshotFlow { list.isScrollInProgress to ready() }.first { (scrolling, done) -> scrolling || done }
+        val (scrolling, _) = snapshotFlow {
+            list.isScrollInProgress to (ready() && list.layoutInfo.totalItemsCount > 0)
+        }.first { (scrolling, done) -> scrolling || done }
         // No wait for a frame: applying the rows' change recounts the list's items before this resumes.
         if (!scrolling) scrollTo(target)
         pending = null
@@ -525,13 +604,14 @@ internal class StardewListScrollState(index: Int = 0, offset: Int = 0, unit: Int
             save = { state ->
                 val held = state.pending
                 if (held != null) {
-                    listOf(held.index, held.offset, held.unit)
+                    listOf(held.index, held.offset, held.unit, held.height)
                 } else {
                     val index = state.list.firstVisibleItemIndex
-                    listOf(index, state.list.firstVisibleItemScrollOffset, state.columns.unitOf(index))
+                    val height = state.list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }?.size ?: 0
+                    listOf(index, state.list.firstVisibleItemScrollOffset, state.columns.unitOf(index), height)
                 }
             },
-            restore = { StardewListScrollState(it[0], it[1], it[2]) },
+            restore = { StardewListScrollState(it[0], it[1], it[2], it.getOrElse(3) { 0 }) },
         )
     }
 }

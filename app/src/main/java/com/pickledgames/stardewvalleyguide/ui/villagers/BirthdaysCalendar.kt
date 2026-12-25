@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -89,7 +90,8 @@ internal fun BirthdaysCalendar(
  * The calendar's plank (iOS `SeasonPlankView`): the `sign` art stretched behind the season's name in `sectionHeader`
  * (a heading), and a button each side with the `Left` / `Right` arrow and the season it goes to, wrapping (Winter
  * before Spring). The two buttons share the width left beside the name equally, so the name stays in the middle. At
- * the accessibility text sizes the buttons go under the name, Previous at the leading edge and Next at the trailing.
+ * the accessibility text sizes the buttons go under the name, side by side while both fit whole, else one above the
+ * other, Previous at the leading edge and Next at the trailing (BACKLOG 10.5.2).
  */
 @Composable
 internal fun SeasonPlank(season: Season, onSeasonChange: (Season) -> Unit, modifier: Modifier = Modifier) {
@@ -118,7 +120,7 @@ internal fun SeasonPlank(season: Season, onSeasonChange: (Season) -> Unit, modif
     if (stacked) {
         Column(box, verticalArrangement = Arrangement.spacedBy(StardewSpace.xxs)) {
             title(Modifier.fillMaxWidth())
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            ArrowPair {
                 SeasonArrowButton(previous, isNext = false, onClick = { onSeasonChange(previous) })
                 SeasonArrowButton(next, isNext = true, onClick = { onSeasonChange(next) })
             }
@@ -132,6 +134,25 @@ internal fun SeasonPlank(season: Season, onSeasonChange: (Season) -> Unit, modif
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 SeasonArrowButton(next, isNext = true, onClick = { onSeasonChange(next) })
             }
+        }
+    }
+}
+
+/**
+ * The two season buttons of the stacked plank ([content]: Previous, then Next), at the two ends: on one line while both
+ * fit at their own widths, else Next on a line of its own under Previous (iOS `SeasonPlankView`).
+ */
+@Composable
+private fun ArrowPair(content: @Composable () -> Unit) {
+    Layout(content, Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = StardewSpace.xxs.roundToPx()
+        val width = constraints.maxWidth
+        val sideBySide = measurables.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) } + gap <= width
+        val (previous, next) = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
+        val height = if (sideBySide) maxOf(previous.height, next.height) else previous.height + gap + next.height
+        layout(width, height) {
+            previous.placeRelative(0, if (sideBySide) (height - previous.height) / 2 else 0)
+            next.placeRelative(width - next.width, if (sideBySide) (height - next.height) / 2 else previous.height + gap)
         }
     }
 }

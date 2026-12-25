@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.museum
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -44,6 +47,9 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 object MuseumDetailTags {
     /** The detail's scrolling column. */
     const val SCREEN: String = "museum_detail"
+
+    /** The fixed bar above it. */
+    const val BAR: String = "museum_detail.bar"
 }
 
 /** The museum detail's words. */
@@ -144,7 +150,13 @@ internal fun MuseumDetailContent(
             // The bar is the item's name alone, no farm line (iOS sets only `title`), with its Report, fixed above the
             // scrolling page as iOS's navigation bar.
             if (detail != null) {
-                StardewBarTitle(detail.entry.name, Modifier.padding(vertical = StardewSpace.s), onReport = onReport)
+                // A 44 dp bar, as iOS's navigation bar (BACKLOG 11.8.6).
+                Box(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight).testTag(MuseumDetailTags.BAR),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    StardewBarTitle(detail.entry.name, onReport = onReport, clipsTitle = true)
+                }
             }
             MuseumDetailPage(detail, sprite, onToggle, Modifier.weight(1f).fillMaxWidth())
         }

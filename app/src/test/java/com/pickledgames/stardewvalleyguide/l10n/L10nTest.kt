@@ -2,6 +2,7 @@ package com.pickledgames.stardewvalleyguide.l10n
 
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -10,6 +11,7 @@ import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /** The lookup's rules (ASV-660), over a catalog held in memory. */
 class L10nTest {
@@ -214,6 +216,34 @@ class L10nTest {
 
         assertEquals("fr", L10n.language)
         assertEquals("Terminé", tr("Done"))
+    }
+
+    /** A broken catalog is English, on the load thread and on the caller's: never a crash (ASV-673). */
+    @Test
+    fun aBrokenCatalogIsEnglish_andNothingIsThrown() {
+        val uncaught = AtomicReference<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        var load: Thread? = null
+        val started = CountDownLatch(1)
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> uncaught.set(e) }
+        try {
+            L10n.install("es", object : L10n.Source {
+                override fun read(path: String): String {
+                    load = Thread.currentThread()
+                    started.countDown()
+                    return """{"strings": {"Done": {"plural": {}}}}"""
+                }
+
+                override fun overlays(): List<String> = emptyList()
+            })
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            checkNotNull(load).join(10_000)
+
+            assertEquals("Done", tr("Done"))
+            assertNull(uncaught.get())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
     }
 
     @Test
