@@ -59,6 +59,7 @@ import com.pickledgames.stardewvalleyguide.ui.assistant.AssistantTags
 import com.pickledgames.stardewvalleyguide.ui.assistant.AssistantViewModel
 import com.pickledgames.stardewvalleyguide.ui.assistant.FakeAssistantEngine
 import com.pickledgames.stardewvalleyguide.ui.caveguide.FloorBrowserScreen
+import com.pickledgames.stardewvalleyguide.ui.caveguide.FloorBrowserTags
 import com.pickledgames.stardewvalleyguide.ui.caveguide.ResourceFinderScreen
 import com.pickledgames.stardewvalleyguide.ui.caveguide.ResourceFinderTags
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
@@ -86,8 +87,10 @@ import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersDependencies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.CountDownLatch
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -341,6 +344,39 @@ class KeyboardOnScrollTest {
         showExplore { ResourceFinderScreen(MinesFixtures.tables(), it, ShellTab.Explore) }
         dragClosesTheKeyboard(hasSetTextAction())
         assertTrue(exists(hasTestTag(ResourceFinderTags.SEARCH)))
+    }
+
+    /** The field is drawn before the farm's rows are read: reading them must not take it from the player. */
+    @Test
+    fun theResourceFindersLoadLeavesIt() {
+        loadLeavesIt("zzzz", hasTestTag(ResourceFinderTags.NO_RESULTS)) {
+            ResourceFinderScreen(MinesFixtures.tables(), it, ShellTab.Explore)
+        }
+    }
+
+    @Test
+    fun theFloorBrowsersLoadLeavesIt() {
+        loadLeavesIt("1", hasTestTag(FloorBrowserTags.row(1))) {
+            FloorBrowserScreen(MinesFixtures.tables(), it, ShellTab.Explore)
+        }
+    }
+
+    /** Holds Room's thread while the player focuses the field and types, then lets [loaded] arrive under them. */
+    private fun loadLeavesIt(typed: String, loaded: SemanticsMatcher, screen: @Composable (ExploreDependencies) -> Unit) {
+        // Built before the hold: it reads the farm and waits for the answer.
+        val environment = shellTestEnvironment(guideData, store)
+        val deps = explore()
+        val release = CountDownLatch(1)
+        room.scope(room.io).launch { release.await() }
+        try {
+            show { WithShellEnvironment(environment) { screen(deps) } }
+            focusAndType(hasSetTextAction(), typed)
+            assertFalse("the screen had loaded before the field was focused", exists(loaded))
+        } finally {
+            release.countDown()
+        }
+        compose.waitUntil(TIMEOUT) { exists(loaded) }
+        compose.onNode(hasSetTextAction()).assertIsFocused()
     }
 
     @Test
