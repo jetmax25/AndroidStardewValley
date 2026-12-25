@@ -119,6 +119,8 @@ class PerfectionMilestoneWatch(
 ) {
     suspend fun refresh() = withContext(dispatcher) {
         try {
+            // ASV-700: a throwaway store's farm ids are not the player's.
+            if (!store.isSaved()) return@withContext
             val farm = store.currentFarm().first() ?: return@withContext
             if (milestones.allFired(farm.id)) return@withContext
             val generation = milestones.generation(farm.id)

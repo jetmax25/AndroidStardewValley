@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.database.StoreHealth
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import dagger.Module
@@ -15,8 +16,14 @@ class DatabaseModule {
 
     @Provides
     @Singleton
-    fun providesStardewDatabase(stardewApp: StardewApp): StardewDatabase {
-        return StardewDatabase.buildDatabase(stardewApp)
+    fun providesStoreHealth(): StoreHealth {
+        return StoreHealth()
+    }
+
+    @Provides
+    @Singleton
+    fun providesStardewDatabase(stardewApp: StardewApp, storeHealth: StoreHealth): StardewDatabase {
+        return StardewDatabase.buildDatabase(stardewApp, storeHealth)
     }
 
     @Provides
@@ -36,8 +43,9 @@ class DatabaseModule {
     fun providesFarmStore(
             farmDao: FarmDao,
             trackerProgressDao: TrackerProgressDao,
-            sharedPreferences: SharedPreferences
+            sharedPreferences: SharedPreferences,
+            storeHealth: StoreHealth
     ): FarmStore {
-        return FarmStore(farmDao, trackerProgressDao, sharedPreferences)
+        return FarmStore(farmDao, trackerProgressDao, sharedPreferences, storeHealth)
     }
 }

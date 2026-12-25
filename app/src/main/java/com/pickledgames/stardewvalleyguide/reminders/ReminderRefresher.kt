@@ -48,6 +48,8 @@ class ReminderRefresher(
     suspend fun refresh() = lock.withLock {
         val settings = preferences.load()
         if (!settings.isEnabled || !isPro()) return@withLock clear()
+        // ASV-700: data that cannot be opened leaves the plan made from it.
+        if (!store.isSaved()) return@withLock
         val farm = store.currentFarm().first() ?: return@withLock clear()
         ContentPackApplier(store, guideData).applyCurrent()
         val day = loadDay(store, guideData, FarmDate.of(farm.context).adding(1), viewedPlayer(farm.id))

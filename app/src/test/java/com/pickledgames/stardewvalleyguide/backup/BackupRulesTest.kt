@@ -99,7 +99,11 @@ class BackupRulesTest {
             """getDefaultSharedPreferences|\bgetPreferences\(|preferencesDataStore|PreferenceDataStoreFactory|""" +
                 """openFileOutput|\bfilesDir\b|getFilesDir|openOrCreateDatabase|SQLiteOpenHelper|getExternalFilesDir""",
         )
-        assertEquals(emptyList<String>(), mainSources().filter { banned.containsMatchIn(it.readText()) }.map { it.name })
+        // ASV-700: the one file that wraps Room's own open helper names these two types; every other ban holds there.
+        val wrapper = Regex("""\b(Support|FrameworkSupport|Framework)SQLiteOpenHelper(Factory)?\b""")
+        fun source(file: File): String =
+            file.readText().let { if (file.name == "ProtectedOpenHelper.kt") it.replace(wrapper, "") else it }
+        assertEquals(emptyList<String>(), mainSources().filter { banned.containsMatchIn(source(it)) }.map { it.name })
         val databases = mainSources().filter { "databaseBuilder(" in it.readText() }.map { it.name }
         assertEquals(listOf("StardewDatabase.kt"), databases)
     }

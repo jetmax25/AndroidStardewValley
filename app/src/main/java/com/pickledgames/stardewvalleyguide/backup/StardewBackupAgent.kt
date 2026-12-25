@@ -3,9 +3,15 @@ package com.pickledgames.stardewvalleyguide.backup
 import android.app.backup.BackupAgent
 import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
+import android.app.backup.FullBackupDataOutput
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.os.ParcelFileDescriptor
+import com.pickledgames.stardewvalleyguide.database.ProtectedOpenHelperFactory
+import com.pickledgames.stardewvalleyguide.database.SavedData
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import java.io.File
+import java.io.IOException
 
 /**
  * Auto Backup only (`fullBackupOnly`, ASV-620): which files travel is set by `res/xml/backup_rules.xml` and
@@ -22,6 +28,36 @@ open class StardewBackupAgent : BackupAgent() {
 
     /** One agent instance serves one restore of this app, so this clears once per restore. */
     private var liveDatabaseCleared = false
+
+    /**
+     * ASV-700: for a database with a row that cannot be read ([SavedData]) this throws before the framework hands over
+     * any file, so the damaged one is not sent. Android still ends the stream and reports the call complete; whether a
+     * transport then keeps its earlier copy is not proven. The damage is marked, so that the next start reads every row
+     * too and tells the player. Every other database is backed up as it is: one the app cannot migrate, one from a
+     * newer app, one that fails a consistency check while its rows read.
+     */
+    override fun onFullBackup(data: FullBackupDataOutput) = sendUnlessDamaged { super.onFullBackup(data) }
+
+    /** [send] is the framework's own backup of the files the XML rules name. */
+    internal fun sendUnlessDamaged(send: () -> Unit) {
+        if (isDamaged(getDatabasePath(StardewDatabase.DATABASE_NAME))) {
+            runCatching {
+                ProtectedOpenHelperFactory.corruptMarker(this, StardewDatabase.DATABASE_NAME).createNewFile()
+            }
+            throw IOException("damaged")
+        }
+        send()
+    }
+
+    private fun isDamaged(database: File): Boolean = database.exists() && try {
+        // Its own error handler: the framework's default one deletes a corrupt file.
+        SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) {}.use { db ->
+            SavedData.readEveryRow { db.rawQuery(it, null) }
+        }
+        false
+    } catch (e: SQLiteException) {
+        SavedData.isDamage(e)
+    }
 
     override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) = Unit
 
