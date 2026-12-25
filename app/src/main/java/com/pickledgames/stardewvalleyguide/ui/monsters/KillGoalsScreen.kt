@@ -74,6 +74,7 @@ import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsState
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.closedByDeepLink
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCheckbox
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -441,6 +442,8 @@ private fun SetKillsPrompt(
     onSet: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // A deep link cancels it, as it closes a `StardewAlert` (ASV-687).
+    if (closedByDeepLink(onCancel)) return
     // Back handed to the activity (not the dialog's window) cancels too, never the screen under the prompt.
     BackHandler(onBack = onCancel)
     // Outside the dialog, with the prompt's other state.

@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.pickledgames.stardewvalleyguide.l10n.tr
+import com.pickledgames.stardewvalleyguide.ui.design.LocalDeepLinkCount
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
 
@@ -153,21 +155,25 @@ fun rememberFeedbackComposer(): FeedbackComposer {
  * Draws [composer]'s "Email Not Available" alert while it is up, as iOS's three-action `UIAlertController` draws it
  * (BACKLOG 8.3.2): a [StardewAlert] with the message and "Copy Address", "Copy Address & Device Info" and "OK" in iOS
  * order, "OK" (iOS's `.cancel`) last and bold. A tap outside keeps it; Back dismisses it; a deep link closes it
- * ([StardewAlert]), so it never comes up on another page. Place it once in the screen that calls
+ * (`openDeepLink`), so it never comes up on another page. Place it once in the screen that calls
  * [FeedbackComposer.present]; it needs a [StardewTheme].
  */
 @Composable
 fun FeedbackAlertHost(composer: FeedbackComposer) {
     val message = composer.alertMessage ?: return
-    StardewAlert(
-        title = FeedbackComposer.EMAIL_NOT_AVAILABLE,
-        message = composer.alertText(message),
-        actions = listOf(
-            StardewAlertAction(FeedbackComposer.COPY_ADDRESS) { composer.copyAddress(message) },
-            StardewAlertAction(FeedbackComposer.COPY_ADDRESS_AND_DEVICE_INFO) { composer.copyAddressAndDeviceInfo(message) },
-            StardewAlertAction(FeedbackComposer.OK, isCancel = true, onClick = composer::dismissAlert),
-        ),
-        onDismissRequest = composer::dismissAlert,
-        modifier = Modifier.testTag(FeedbackComposer.ALERT_TEST_TAG),
-    )
+    // The alert is the app's, not a page's, and [openDeepLink] closes it itself. It must not count links as a page's
+    // alert does: a count saved with a page a link left would close that page's next report.
+    CompositionLocalProvider(LocalDeepLinkCount provides null) {
+        StardewAlert(
+            title = FeedbackComposer.EMAIL_NOT_AVAILABLE,
+            message = composer.alertText(message),
+            actions = listOf(
+                StardewAlertAction(FeedbackComposer.COPY_ADDRESS) { composer.copyAddress(message) },
+                StardewAlertAction(FeedbackComposer.COPY_ADDRESS_AND_DEVICE_INFO) { composer.copyAddressAndDeviceInfo(message) },
+                StardewAlertAction(FeedbackComposer.OK, isCancel = true, onClick = composer::dismissAlert),
+            ),
+            onDismissRequest = composer::dismissAlert,
+            modifier = Modifier.testTag(FeedbackComposer.ALERT_TEST_TAG),
+        )
+    }
 }

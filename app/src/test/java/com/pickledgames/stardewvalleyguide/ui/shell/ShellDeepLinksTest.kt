@@ -127,7 +127,7 @@ class ShellDeepLinksTest {
     }
 
     private fun open(link: WidgetDeepLink.Host) {
-        compose.runOnUiThread { nav.openDeepLink(link, columns) }
+        compose.runOnUiThread { nav.openDeepLink(link, columns, composer) }
         compose.waitForIdle()
     }
 

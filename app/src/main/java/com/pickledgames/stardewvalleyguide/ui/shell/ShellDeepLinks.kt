@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
@@ -22,13 +23,19 @@ fun deepLinkOf(intent: Intent?): WidgetDeepLink.Host? {
  * Opens [link] in the shell (iOS `AppShellCoordinator.open(_:)`): Today at its root, Perfection over the Checklists
  * hub, or the Pro page ([openPro]). Call it on the main thread, once the shell's graph is set.
  */
-fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailColumns? = null) {
+fun NavHostController.openDeepLink(
+    link: WidgetDeepLink.Host,
+    columns: DetailColumns? = null,
+    feedback: FeedbackComposer? = null,
+) {
     // ASV-682: a link closes the chat, so that its destination is what the player sees (iOS
     // `ShellHostViewController.open`, `ShellHostViewController.swift:416-421`).
     columns?.dismissChat?.invoke()
-    // ASV-687: and any alert, which would otherwise be saved with the page the link leaves and come up again. Each
-    // closes as its cancel would, before the stacks move.
-    columns?.dismissAlerts?.toList()?.forEach { it() }
+    // ASV-687: and any alert, which would otherwise be saved with its page and come up again. A page's alert closes as
+    // its cancel would, now or when the page next composes it (`closedByDeepLink`). The "Email Not Available" alert is
+    // the app's, restored before any link is taken, and closes here.
+    columns?.deepLinks?.let { it.intValue++ }
+    feedback?.dismissAlert()
     // ASV-671: a link replaces its section's detail (iOS `show(on:)`, `AppShellCoordinator.swift:370-381`), and is not
     // the player leaving it, so it closes before the stack moves. The Pro page keeps it, as iOS `openPurchases` does.
     // ASV-683: nor is the content column's page the link takes off (iOS `show(on:)`'s `dwell.forget`); the Pro page

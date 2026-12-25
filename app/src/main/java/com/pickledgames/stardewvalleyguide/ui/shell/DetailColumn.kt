@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -86,6 +88,8 @@ class DetailColumns internal constructor(
     internal val content: NavHostController,
     private val controllers: List<NavHostController>,
     private val openers: HashMap<String, String>,
+    /** The deep links taken, which [com.pickledgames.stardewvalleyguide.ui.design.closedByDeepLink] reads (ASV-687). */
+    internal val deepLinks: MutableIntState,
 ) {
     /** Whether the shell is split and wide enough for a column; the shell sets it each composition. */
     internal var layout: ShellLayout = ShellLayout.TABS
@@ -99,9 +103,6 @@ class DetailColumns internal constructor(
 
     /** Closes the chat and drops its conversation, while it is open (ASV-682); the chat sets it. */
     internal var dismissChat: (() -> Unit)? = null
-
-    /** Each closes one [com.pickledgames.stardewvalleyguide.ui.design.StardewAlert] that is up (ASV-687). */
-    internal val dismissAlerts = mutableSetOf<() -> Unit>()
 
     /** What takes the content column's page off next is not the player leaving it (ASV-682: a link in the chat). */
     fun forgetContent() {
@@ -210,7 +211,8 @@ class DetailColumns internal constructor(
 fun rememberDetailColumns(content: NavHostController): DetailColumns {
     val controllers = ShellTab.entries.map { rememberNavController() }
     val openers = rememberSaveable { HashMap<String, String>() }
-    return remember(content, openers) { DetailColumns(content, controllers, openers) }
+    val deepLinks = rememberSaveable { mutableIntStateOf(0) }
+    return remember(content, openers) { DetailColumns(content, controllers, openers, deepLinks) }
 }
 
 /**

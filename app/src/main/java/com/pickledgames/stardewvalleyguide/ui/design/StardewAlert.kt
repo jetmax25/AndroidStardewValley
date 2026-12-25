@@ -24,10 +24,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.IntState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,11 +51,23 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
+/** How many deep links the shell has taken, saved with it (ASV-687). Null where none closes an alert. */
+val LocalDeepLinkCount = staticCompositionLocalOf<IntState?> { null }
+
 /**
- * Where each [StardewAlert] that is up puts its `onDismissRequest`, for the shell to close them all as a deep link
- * arrives (ASV-687). Null where none can.
+ * For an alert or a prompt: whether a deep link has arrived since it opened, and then [close]s it, so the caller draws
+ * nothing. The count at opening is saved with the caller's page, so a link that arrived while the page was not composed
+ * (left behind, or still loading after the activity was re-created) is answered when the page next composes it.
  */
-val LocalAlertDismissers = staticCompositionLocalOf<MutableSet<() -> Unit>?> { null }
+@Composable
+fun closedByDeepLink(close: () -> Unit): Boolean {
+    val links = LocalDeepLinkCount.current ?: return false
+    val openedAt = rememberSaveable { links.intValue }
+    if (links.intValue == openedAt) return false
+    val currentClose by rememberUpdatedState(close)
+    LaunchedEffect(Unit) { currentClose() }
+    return true
+}
 
 /**
  * One button of a [StardewAlert]: [title] is already translated, [isCancel] marks iOS's `.cancel`: drawn bold and
@@ -74,8 +88,8 @@ class StardewAlertAction(
  * fit half the card. One, three or more stack, in the order given with the cancel one last.
  *
  * - A tap outside the card does nothing, as iOS's alert. A button closes it, and so do system Back and a deep link
- *   ([onDismissRequest] for both; a link reaches it through [LocalAlertDismissers], so the caller's saved flag is
- *   cleared and the alert never comes up again over another page).
+ *   ([onDismissRequest] for both). A link reaches it through [closedByDeepLink], so the caller's saved flag is
+ *   cleared even when its page is composed only later.
  * - TalkBack: the card's pane title is [title]; [title] and [message] are one stop, so both are read together.
  * - The card keeps clear of the system bars and the keyboard, and scrolls as a whole when it is taller than what is
  *   left (large text, landscape).
@@ -92,15 +106,9 @@ fun StardewAlert(
     message: String? = null,
     content: (@Composable () -> Unit)? = null,
 ) {
+    if (closedByDeepLink(onDismissRequest)) return
     // Back handed to the activity (not the dialog's window) closes the alert too, never the screen under it.
     BackHandler(onBack = onDismissRequest)
-    val dismissers = LocalAlertDismissers.current
-    val dismiss by rememberUpdatedState(onDismissRequest)
-    DisposableEffect(dismissers) {
-        val close = { dismiss() }
-        dismissers?.add(close)
-        onDispose { dismissers?.remove(close) }
-    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(
