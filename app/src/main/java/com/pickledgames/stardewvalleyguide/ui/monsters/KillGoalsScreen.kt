@@ -122,7 +122,7 @@ object KillGoalsTags {
     const val SCRIM: String = "monsters.setKills.scrim"
 
     /** How many taps the scrim has taken: no TalkBack service reads it, the tests do. */
-    val SCRIM_TAPS = SemanticsPropertyKey<Int>("MonstersSetKillsScrimTaps")
+    val SCRIM_TAPS = SemanticsPropertyKey<Int>("monsters.setKills.scrim.taps")
 
     /** The Set kills prompt's number field. */
     const val KILLS_FIELD: String = "monsters.setKills.field"
