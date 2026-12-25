@@ -170,7 +170,7 @@ internal fun StardewColumnsLazyColumn(
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         },
         state = scroll.list,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding.clearOfAskBubble(),
     ) {
         val scope = StardewColumnsScope(this, scroll.columns)
         scope.content()

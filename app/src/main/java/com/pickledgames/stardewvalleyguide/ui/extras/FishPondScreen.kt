@@ -37,6 +37,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The pond page's test tags (iOS accessibility identifiers). */
 object FishPondTags {
@@ -115,7 +116,7 @@ private fun FishPondContent(
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(FishPondTags.SCREEN)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l),
     ) {

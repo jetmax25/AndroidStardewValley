@@ -1,6 +1,10 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
 import android.app.Application
+import com.pickledgames.stardewvalleyguide.ui.assistant.AssistantTags
+import com.pickledgames.stardewvalleyguide.ui.assistant.AskBubbleMetric
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
 import android.content.Context
 import android.net.Uri
 import androidx.room.Room
@@ -309,6 +313,25 @@ class ShellL10nSweepTest {
     @Test fun chinese() = walk("zh-Hans")
 
     @Test fun japanese() = walk("ja")
+
+    /** ASV-682: the chat the bubble opens over the shell, in pseudo and in German. */
+    @Test
+    fun theAssistantSheet_pseudo() = assistant(pseudo = true)
+
+    @Test
+    fun theAssistantSheet_german() = assistant(pseudo = false)
+
+    private fun assistant(pseudo: Boolean) {
+        if (pseudo) L10n.use("en", null) else L10nTestAssets.use("de")
+        L10n.pseudo = pseudo
+        L10n.clearMisses()
+        compose.shell(GuideData(FileGuideDataSource(GuideDataTestFiles.assetsDir), counted(Dispatchers.IO)), counted(room.io), room.db)
+        compose.onNodeWithTag(AskBubbleMetric.TAG).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(AssistantTags.ROOT).assertExists()
+        val sweep = L10nSweep(compose, "sweepshell", "component", "assistant", seeded = listOf(FARM))
+        if (pseudo) sweep.assertAllTranslated() else sweep.assertNoMisses()
+    }
 
     /**
      * The guard on the markers: with every read held (the guide data, the farm store and the database never get their

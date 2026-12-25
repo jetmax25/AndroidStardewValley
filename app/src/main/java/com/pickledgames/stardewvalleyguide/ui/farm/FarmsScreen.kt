@@ -70,6 +70,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /**
  * The Farms list (ASV-402), iOS `FarmCreationListViewController` (`Packages/FarmCreationFeature/Sources/
@@ -120,7 +121,10 @@ internal fun FarmsContent(
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
             StardewBarTitle(FarmsStrings.TITLE, Modifier.padding(vertical = StardewSpace.s))
-            LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FarmsMetric.LIST_TAG)) {
+            LazyColumn(
+                Modifier.weight(1f).fillMaxWidth().testTag(FarmsMetric.LIST_TAG),
+                contentPadding = askBubblePadding(),
+            ) {
                 item(key = "farms.plank") { StardewPlank(StardewPlankForm.Plain(FarmsStrings.YOUR_FARMS)) }
                 if (rows != null) {
                     items(rows, key = { "farm.${it.id}" }) { row ->

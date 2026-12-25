@@ -44,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** A note page's test tags (iOS accessibility identifiers). */
 object SecretNoteDetailMetric {
@@ -135,7 +136,7 @@ internal fun SecretNoteDetailContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .testTag(SecretNoteDetailMetric.SCREEN)
                     .padding(horizontal = StardewSpace.l),
             ) {

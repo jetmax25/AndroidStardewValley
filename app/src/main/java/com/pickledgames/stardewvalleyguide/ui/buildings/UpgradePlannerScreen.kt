@@ -40,6 +40,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The upgrade planner, `buildings/planner` on any tab (ASV-472): iOS `UpgradePlannerHostingController` /
@@ -124,7 +125,7 @@ private fun UpgradePlannerContent(
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(UpgradePlannerMetric.SCREEN_TAG)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l),
     ) {

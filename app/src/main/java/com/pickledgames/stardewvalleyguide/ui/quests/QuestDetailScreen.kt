@@ -38,6 +38,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The quest page's test tags (iOS accessibility identifiers). */
 object QuestDetailMetric {
@@ -140,7 +141,7 @@ internal fun QuestDetailContent(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 // ASV-693: no scroll until the progress is read, so the title alone never clamps the restored position.
-                .then(if (state.isLoaded) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .then(if (state.isLoaded) Modifier.verticalScroll(rememberScrollState()).clearOfAskBubble() else Modifier)
                 .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l)
                 .testTag(QuestDetailMetric.SCREEN),
         ) {

@@ -48,6 +48,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The chain calculator, `machines/calculator?input={itemId}` on any tab (ASV-464): iOS `ChainCalculatorHostingController`
@@ -158,7 +159,7 @@ internal fun ChainCalculator(
             StardewBarTitle(ChainCalculatorModel.SCREEN_NAME, Modifier.padding(vertical = StardewSpace.s), farm = farmName)
             LazyColumn(
                 state = scroll.list,
-                contentPadding = PaddingValues(bottom = StardewSpace.l),
+                contentPadding = PaddingValues(bottom = StardewSpace.l).clearOfAskBubble(),
                 modifier = Modifier.weight(1f).fillMaxWidth().testTag(ChainCalculatorMetric.SCREEN_TAG),
             ) {
                 item(key = "artisan.calculator.search") {

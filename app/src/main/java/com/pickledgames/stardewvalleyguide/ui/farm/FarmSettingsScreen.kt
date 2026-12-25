@@ -102,6 +102,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /**
  * Farm Settings (ASV-403), iOS `FarmSettingsView` (`Packages/FarmCreationFeature/Sources/FarmCreationFeature/
@@ -178,7 +179,10 @@ internal fun FarmSettingsContent(
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
     Column(modifier.fillMaxSize().stardewBackground().windowInsetsPadding(WindowInsets.statusBars)) {
         StardewBarTitle(FarmSettingsStrings.TITLE, Modifier.padding(vertical = StardewSpace.s), farm = state?.farmName)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FarmSettingsMetric.LIST_TAG)) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().testTag(FarmSettingsMetric.LIST_TAG),
+            contentPadding = askBubblePadding(),
+        ) {
             if (state != null) {
                 dateSection(state.context, onChange)
                 farmSection(state, onChange)

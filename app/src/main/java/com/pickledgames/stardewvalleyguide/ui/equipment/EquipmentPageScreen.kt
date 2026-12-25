@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The equipment page's test tags (iOS accessibility identifiers, `EquipmentViews.swift:225-255`). */
 object EquipmentPageTags {
@@ -143,7 +144,7 @@ private fun EquipmentPageContent(
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(EquipmentPageTags.SCREEN)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m, bottom = StardewSpace.l),
     ) {

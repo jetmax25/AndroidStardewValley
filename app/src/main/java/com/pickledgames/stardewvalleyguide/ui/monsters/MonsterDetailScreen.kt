@@ -45,6 +45,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The page's own title before its source has read the table (ASV-413, BACKLOG 11.1.4): the route id's words, each
@@ -131,7 +132,7 @@ fun MonsterDetailScreen(
 @Composable
 private fun MonsterDetailContent(model: MonsterDetailModel, state: MonsterDetailState, modifier: Modifier = Modifier) {
     val body = StardewTheme.textStyle(StardewTextRole.Body)
-    Column(modifier.verticalScroll(rememberScrollState()).testTag(MonsterDetailTags.SCREEN)) {
+    Column(modifier.verticalScroll(rememberScrollState()).clearOfAskBubble().testTag(MonsterDetailTags.SCREEN)) {
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.s),
             modifier = Modifier.stardewRowInset().padding(vertical = StardewSpace.m),

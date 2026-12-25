@@ -32,6 +32,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.villagers.ChildStageRow
 import com.pickledgames.stardewvalleyguide.villagers.VillagerTables
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The Children screen (ASV-170), iOS `ChildrenView` / `ChildrenHostingController` (`VillagerRelationshipViews.swift` at
@@ -53,7 +54,7 @@ fun ChildrenScreen(deps: VillagersDependencies, modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(StardewSpace.s),
                 contentPadding = PaddingValues(
                     start = StardewSpace.m, end = StardewSpace.m, top = StardewSpace.s, bottom = StardewSpace.xl,
-                ),
+                ).clearOfAskBubble(),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 items(loaded.stages, key = { it.id }) { stage ->

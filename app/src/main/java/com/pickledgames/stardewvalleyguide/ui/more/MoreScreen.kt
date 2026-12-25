@@ -79,6 +79,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import kotlinx.coroutines.flow.flowOf
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /*
  * The More screen (ASV-518). iOS source (`034ccf35`): `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`
@@ -117,7 +118,11 @@ fun MoreScreen(model: MoreModel?, feedback: FeedbackComposer, modifier: Modifier
             // The list waits for the model's first state, so a saved scroll position is restored onto its rows.
             val shown = state
             if (model != null && shown != null) {
-                LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth().testTag(MoreTags.ROOT)) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier.weight(1f).fillMaxWidth().testTag(MoreTags.ROOT),
+                    contentPadding = askBubblePadding(),
+                ) {
                     moreSections(shown, model, activity)
                 }
             }

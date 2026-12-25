@@ -87,6 +87,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The harvest calculator (ASV-423), iOS `HarvestCalculatorHostingController` / `HarvestCalculatorScreen` /
@@ -288,7 +289,7 @@ internal fun HarvestCalculatorPageContent(
     Column(
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .testTag(HarvestCalculatorMetric.SCREEN_TAG)
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.s, bottom = StardewSpace.l),
     ) {

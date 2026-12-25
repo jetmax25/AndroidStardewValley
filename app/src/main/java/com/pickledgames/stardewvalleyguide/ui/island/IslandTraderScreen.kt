@@ -66,6 +66,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /** The Island Trader's test tags (iOS `accessibilityIdentifier("island.trader.…")`). */
 object IslandTraderTags {
@@ -152,7 +154,7 @@ private fun IslandTrader(source: IslandSource, deps: ExploreDependencies, onMode
 @Composable
 internal fun TraderRows(model: IslandTraderModel, state: IslandTraderModel.State, onPicks: (Picks) -> Unit, modifier: Modifier = Modifier) {
     val picks = state.picks
-    LazyColumn(modifier) {
+    LazyColumn(modifier, contentPadding = askBubblePadding()) {
         item(key = "island.trader.forwardPlank") { StardewPlank(StardewPlankForm.Plain(IslandTraderModel.FORWARD_TITLE)) }
         item(key = "island.trader.forwardBody") {
             Column(Modifier.stardewRowInset().padding(bottom = StardewSpace.m)) {
@@ -258,7 +260,7 @@ internal fun IslandMenuRow(
                         .width(IntrinsicSize.Max)
                         .background(StardewTheme.colors.surfaceOnArt, RoundedCornerShape(StardewRadius.card))
                         // A long list (every item the trader takes) scrolls, as iOS's menu does.
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble()
                         .padding(vertical = StardewSpace.xs),
                 ) {
                     choices.forEach { (choice, pick) ->

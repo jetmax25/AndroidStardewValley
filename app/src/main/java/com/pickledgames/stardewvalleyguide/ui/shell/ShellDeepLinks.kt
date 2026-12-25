@@ -23,6 +23,9 @@ fun deepLinkOf(intent: Intent?): WidgetDeepLink.Host? {
  * hub, or the Pro page ([openPro]). Call it on the main thread, once the shell's graph is set.
  */
 fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailColumns? = null) {
+    // ASV-682: a link closes the chat, so that its destination is what the player sees (iOS
+    // `ShellHostViewController.open`, `ShellHostViewController.swift:416-421`).
+    columns?.dismissChat?.invoke()
     // ASV-671: a link replaces its section's detail (iOS `show(on:)`, `AppShellCoordinator.swift:370-381`), and is not
     // the player leaving it, so it closes before the stack moves. The Pro page keeps it, as iOS `openPurchases` does.
     when (link) {
@@ -45,7 +48,7 @@ fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailCol
  * for the tab so that the pop drops them; without it they stay held, and after a farm switch the old farm's screen can
  * come back.
  */
-private fun NavHostController.openTabRoot(tab: ShellTab) {
+internal fun NavHostController.openTabRoot(tab: ShellTab) {
     if (currentDestination?.hierarchy?.any { it.route == tab.route } != true) {
         navigate(tab.route) {
             popUpTo(graph.findStartDestination().id) { saveState = true }

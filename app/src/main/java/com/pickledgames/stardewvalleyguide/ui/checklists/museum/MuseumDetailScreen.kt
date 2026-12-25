@@ -42,6 +42,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.rememberToggleThenGoBack
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The museum detail's tags, for tests. */
 object MuseumDetailTags {
@@ -172,7 +173,7 @@ private fun MuseumDetailPage(
     modifier: Modifier,
 ) {
     // ASV-693: no scroll until the page is read, so an empty column never clamps the restored position to the top.
-    val scroll = if (detail != null) Modifier.verticalScroll(rememberScrollState()) else Modifier
+    val scroll = if (detail != null) Modifier.verticalScroll(rememberScrollState()).clearOfAskBubble() else Modifier
     Column(modifier.then(scroll).testTag(MuseumDetailTags.SCREEN)) {
         if (detail == null) return@Column
         val entry = detail.entry

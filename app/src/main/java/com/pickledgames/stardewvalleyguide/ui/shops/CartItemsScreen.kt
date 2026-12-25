@@ -27,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The cart's items page's test tags (iOS accessibility identifiers). */
 object CartItemsMetric {
@@ -63,7 +64,7 @@ private fun CartItemsContent(state: CartItemsState, graph: ItemGraph?, onOpen: (
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m),
     ) {
         if (state.isRemixed) StardewFactCard(listOf(TravelingCartAlert.REMIX_NOTE))

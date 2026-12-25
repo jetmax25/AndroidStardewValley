@@ -51,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The dish detail (ASV-220), iOS `CookingDetailViewController` (`Packages/CookingFeature/Sources/CookingFeature/
@@ -175,7 +176,7 @@ internal fun CookingDetail(
                     val columns = rememberStardewTileColumns(remember(tiles) { tiles.map { it.form } }, maxWidth)
                     LazyColumn(
                         Modifier.fillMaxSize().testTag(CookingDetailMetric.LIST_TAG),
-                        contentPadding = PaddingValues(bottom = StardewSpace.xl),
+                        contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble(),
                     ) {
                         item(key = "cooking.detail.top") {
                             Column(

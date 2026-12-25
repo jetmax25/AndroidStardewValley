@@ -41,6 +41,7 @@ import com.pickledgames.stardewvalleyguide.villagers.HeartEventsModel
 import com.pickledgames.stardewvalleyguide.villagers.HeartEventsState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /**
  * One heart event's page (ASV-173), iOS `EventDetailViewController` (`Packages/EventsFeature/Sources/EventsFeature/
@@ -154,7 +155,7 @@ internal fun HeartEventPage(
                 farm = farmName,
                 onReport = onReport,
             )
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = askBubblePadding()) {
                 item(key = HeartEventMetric.HEADER_KEY) {
                     val season = event.villagerBirthday?.let(HeartEventStrings::seasonName)
                     StardewDetailHeader(

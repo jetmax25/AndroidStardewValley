@@ -62,6 +62,7 @@ import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CancellationException
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /*
  * ASV-569: the Mines home, iOS `MinesHomeView`, `MinesProgressCard` and `MinesHostingController`
@@ -199,7 +200,7 @@ private fun MinesHome(deps: ExploreDependencies, tab: ShellTab, modifier: Modifi
     val state by model.state.collectAsState()
     if (!state.isLoaded) return
     val scope = rememberCoroutineScope()
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    Column(modifier.verticalScroll(rememberScrollState()).clearOfAskBubble()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.s),
             modifier = Modifier.stardewRowInset().padding(vertical = StardewSpace.m),

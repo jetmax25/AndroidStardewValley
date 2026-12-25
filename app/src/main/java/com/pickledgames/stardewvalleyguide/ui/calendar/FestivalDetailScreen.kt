@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The festival page's test tags (iOS accessibility identifiers). */
 object FestivalDetailMetric {
@@ -136,7 +137,7 @@ fun FestivalDetailScreen(
                         .weight(1f)
                         .fillMaxWidth()
                         .testTag(FestivalDetailMetric.ROOT_TAG)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble(),
                 )
             }
         }

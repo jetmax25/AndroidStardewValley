@@ -33,6 +33,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The results under the global search field for a [SearchState]: the prompt before anything is typed, the
@@ -100,7 +101,7 @@ private fun ResultList(
     }
     LazyColumn(
         state = listState,
-        contentPadding = contentPadding,
+        contentPadding = contentPadding.clearOfAskBubble(),
         modifier = modifier.fillMaxSize().nestedScroll(hideOnDrag),
     ) {
         state.results.groups.forEach { group ->

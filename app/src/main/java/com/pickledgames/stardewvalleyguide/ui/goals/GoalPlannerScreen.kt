@@ -72,6 +72,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import com.pickledgames.stardewvalleyguide.ui.today.TodaySprite
 import com.pickledgames.stardewvalleyguide.ui.today.rememberTodaySprite
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * What the Goal Planner screen keeps beside its model, in its back-stack entry: the shell's openers, set while the screen
@@ -200,7 +201,7 @@ internal fun GoalPlannerContent(
                 isPro = state.isPro,
                 featureName = GoalStrings.FEATURE_NAME,
                 onShowPaywall = actions.showPaywall,
-                modifier = body.verticalScroll(rememberScrollState())
+                modifier = body.verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s),
             ) {
                 GoalPlan(state, isFirstLoad, sprite, actions, body)
@@ -219,7 +220,7 @@ private fun GoalPlan(
 ) {
     val plan = state.plan
     val controls = Modifier.padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs)
-    LazyColumn(modifier, contentPadding = PaddingValues(bottom = StardewSpace.m)) {
+    LazyColumn(modifier, contentPadding = PaddingValues(bottom = StardewSpace.m).clearOfAskBubble()) {
         item(key = "goal.picker") { GoalMenu(state.selectedKind, actions.selectKind, controls) }
         when {
             isFirstLoad -> item(key = "goal.loading") {

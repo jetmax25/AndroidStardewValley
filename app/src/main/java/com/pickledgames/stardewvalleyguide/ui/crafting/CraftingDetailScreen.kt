@@ -44,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A recipe's page (ASV-247), iOS `CraftingDetailView` / `CraftingDetailContent` (`Packages/CraftingFeature/Sources/
@@ -132,7 +133,7 @@ private fun CraftingDetail(
                         .weight(1f)
                         .fillMaxWidth()
                         .testTag(CraftingDetailMetric.PAGE_TAG)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(rememberScrollState()).clearOfAskBubble()
                         .padding(start = StardewSpace.l, end = StardewSpace.l, top = StardewSpace.m),
                 ) {
                     Text(

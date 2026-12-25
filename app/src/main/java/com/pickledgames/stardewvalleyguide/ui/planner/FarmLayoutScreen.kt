@@ -91,6 +91,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.flow.StateFlow
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * What the Farm Layout keeps in its own back-stack entry: the one [model] (DECISIONS A22), and the shell's paywall
@@ -168,7 +169,7 @@ internal fun FarmLayoutContent(
                 isPro = isPro,
                 featureName = LayoutText.SCREEN_TITLE,
                 onShowPaywall = actions.showPaywall,
-                modifier = body.verticalScroll(rememberScrollState())
+                modifier = body.verticalScroll(rememberScrollState()).clearOfAskBubble()
                     .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s),
             ) {
                 // Nothing until the farm's layout is read, so an unread one is never drawn as empty.
@@ -213,7 +214,10 @@ private fun LayoutList(state: FarmLayoutState, actions: FarmLayoutActions, modif
     // The dialog reopens on the last column and row used.
     val openPlace = { placing = true }
     val controls = Modifier.padding(horizontal = StardewSpace.m, vertical = StardewSpace.xs)
-    LazyColumn(modifier.testTag(FarmLayoutTags.LIST), contentPadding = PaddingValues(bottom = StardewSpace.m)) {
+    LazyColumn(
+        modifier.testTag(FarmLayoutTags.LIST),
+        contentPadding = PaddingValues(bottom = StardewSpace.m).clearOfAskBubble(),
+    ) {
         item(key = "tool") { ToolMenu(state.tool, actions.selectTool, controls) }
         item(key = "width") {
             SideStepper(LayoutText.WIDTH_TITLE, state.width, actions.setWidth, controls.testTag(FarmLayoutTags.WIDTH))

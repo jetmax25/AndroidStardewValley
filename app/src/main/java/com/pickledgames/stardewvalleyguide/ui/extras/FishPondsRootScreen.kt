@@ -30,6 +30,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.CoopScreen
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberCoopChrome
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The Fish Ponds root's test tags (iOS accessibility identifiers). */
 object FishPondsRootTags {
@@ -82,7 +83,7 @@ private fun FishPondsRootRows(
     val rows by model.rows.collectAsState()
     Column(
         modifier
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberScrollState()).clearOfAskBubble()
             .padding(horizontal = StardewSpace.s, vertical = StardewSpace.m),
     ) {
         rows.forEach { row ->

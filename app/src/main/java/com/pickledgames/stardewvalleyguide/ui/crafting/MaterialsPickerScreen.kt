@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * "Ingredients I have" (ASV-247), iOS `MaterialsPickerView` / `MaterialsPickerContent` (`Packages/CraftingFeature/
@@ -83,7 +84,7 @@ fun MaterialsPickerScreen(deps: ChecklistsDependencies, modifier: Modifier = Mod
             if (current != null && loadedGraph != null && state.isLoaded) {
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth().testTag(MaterialsPickerMetric.LIST_TAG),
-                    contentPadding = PaddingValues(bottom = StardewSpace.xl),
+                    contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble(),
                 ) {
                     item(key = "crafting.materials.search") {
                         StardewSearchField(

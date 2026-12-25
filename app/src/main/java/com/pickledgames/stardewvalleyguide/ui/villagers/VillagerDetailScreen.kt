@@ -78,6 +78,7 @@ import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A villager's page (ASV-169), iOS `VillagerDetailViewController` (`Packages/VillagersFeature/Sources/VillagersFeature/
@@ -277,7 +278,7 @@ private fun VillagerDetailBody(
     )
     BoxWithConstraints(modifier) {
         val columns = rememberStardewTileColumns(measure, maxWidth)
-        LazyColumn(Modifier.fillMaxSize(), state = scroll.list, contentPadding = PaddingValues(bottom = StardewSpace.xl)) {
+        LazyColumn(Modifier.fillMaxSize(), state = scroll.list, contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble()) {
             item(key = "villager.header") {
                 // ASV-410: a pack villager (no portrait art) draws its initials avatar in the frame.
                 ProvideVillagerArt(villagerArt) {

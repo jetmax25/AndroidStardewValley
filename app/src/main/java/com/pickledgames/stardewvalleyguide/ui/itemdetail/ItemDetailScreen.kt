@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /** The item screen's tags, for tests. */
 object ItemDetailTags {
@@ -216,7 +217,7 @@ fun ItemDetailContent(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()).clearOfAskBubble()
                 .testTag(ItemDetailTags.SCREEN),
         ) {
             if (!state.loaded) return@Column
