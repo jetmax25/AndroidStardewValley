@@ -45,7 +45,7 @@ class WidgetPickerTest {
                 for (night in listOf("", "-night")) {
                     val file = file(drawable, tag, night.isNotEmpty())
                     // The packaged path has the folder aapt2 gave it, with the platform version the night needs.
-                    val qualifiers = file.substringBeforeLast('/').substringAfter("drawable").replace("-v8", "")
+                    val qualifiers = file.substringBeforeLast('/').substringAfter("drawable").replace(Regex("-v\\d+$"), "")
                     assertEquals("$tag$night $file", "$folder$night-xhdpi", qualifiers)
                 }
             }
