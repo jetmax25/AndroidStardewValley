@@ -1,8 +1,6 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: closing** (25 December 2026). All 35 tickets are merged. Open: a short repeat of the exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
-
-<!-- TODO close: when the demo repeat is in, set Status to closed. -->
+**Status: closed** (25 December 2026). All 35 tickets are merged and the exit demo is recorded below. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
 
 ## Goal
 
@@ -108,7 +106,7 @@ Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702, 704 and 705 (700, 
 | 4 | Pass |
 | 5 | Pass for the three languages named; the **Ask** label was cut in Spanish, French and Brazilian Portuguese (ASV-705) |
 | 6 | Pass; the status bar icons were unreadable on the tablet size (ASV-705) |
-| 7 | **Fail** for a bundle of reminders: tapping it opened the last screen, not Today (ASV-705). Fixed by ASV-705; to be run again <!-- TODO final demo: step 7 --> |
+| 7 | **Fail** for a bundle of reminders: tapping it opened the last screen, not Today (ASV-705). Fixed by ASV-705; **pass** in the repeat below |
 | 8 | Partly checked: the "Email Not Available" alert showed, with its three buttons stacked (correct, by ruling). The "To" field with a mail app was not checked |
 | 9 | Pass |
 
@@ -118,7 +116,25 @@ Also found, outside the steps: the keyboard came up after **Set kills** → **Se
 |---|---|---|
 | ![Abigail's page](demo/03-link-abigail.png) | ![Today in Japanese](demo/05-ja-JP-today.png) | ![Sidebar, grid and Abigail's page](demo/06-tablet-abigail-detail.png) |
 
-**Repeat still owed:** a short upgrade run (ASV-700 changes how the database opens) and the five points ASV-705 (#450) fixes, step 7 among them. ASV-705 saw its fixes on an emulator with a debug build, not the release APK. <!-- TODO final demo: the orchestrator sends the results. Then tick the MATRIX "Cut-over" row. -->
+**Repeat: pass** (25 December 2026), on the release APK built from `master` `b4238f7d` (all 35 tickets), on an API 35 emulator in airplane mode, signed with a throwaway key.
+
+| Part | Result |
+|---|---|
+| A. Upgrade from the real 6.1.2 (`adb install -r`) | 3 farms and 19 ticks carried, the current farm kept, `legacy_unmapped` 0, no crash; a new tick survived a force stop. To set up three farms, Pro was turned on in the settings of a debuggable 6.1.2 (no purchase); all ticking and the upgrade ran on the release build |
+| B. Damaged save file (database overwritten with random bytes; a debuggable build of the release variant) | No crash, the alert showed, the file was unchanged by checksum, the alert showed again after process death, and every row was the same once the good copy was back |
+| C. What ASV-705 fixed | Assistant: four English questions and one with the app in Spanish, no wiki markup, no crash. **Ask** label and placeholder whole in es, fr and pt-BR at font scale 1.0. A bundle of three reminders and a single one open Today (step 7). No keyboard after **Set**. Tablet status icons readable; in landscape with the light theme they are fainter at the right (known, BACKLOG 19.46) |
+| D. Smoke | The five tabs and every hub opened; a deep link with the app closed and open; the Perfection widget placed and tapped. No fatal exception, no "not responding"; the database errors in the log are those of the deliberate damage in B |
+| Step 6 again | Pass |
+
+| A: the farms after the upgrade | B: a damaged database |
+|---|---|
+| ![Three farms after the upgrade](demo/repeat-farms.png) | ![The alert over Today](demo/repeat-damaged-alert.png) |
+
+C: the **Ask** label and the placeholder in Spanish, French and Brazilian Portuguese.
+
+![Ask labels and placeholders](demo/repeat-ask-labels.png)
+
+**Not covered by either run:** a real update delivered by Play; a physical device or a hardware keyboard; any API level but 35; the reminder sound; the "To" field in a mail app (step 8). **Not in the repeat:** languages other than es, fr and pt-BR (the first run covered all seven); the Birthdays and Villager Locator widgets; anything on a hub beyond opening it; in B, a failed migration, a newer database version, a full disk and a backup.
 
 Before the exit demo, single tickets saw parts of these steps on an emulator (ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
 
@@ -132,14 +148,15 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 | "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
 | Crash reporting (audit G6) | Owner decision (BACKLOG 19.4) | Needs the Firebase console. |
 | The three player-written guides in the assistant | Not planned (DECISIONS D13) | No licence or permission found. |
+| The "To" field of a feedback mail (exit demo step 8) | Owner steps | Not checked on a device or emulator. |
 | Siri / App Intents | Not ported (D5) | No Android counterpart planned. |
 | Layout, accessibility and test follow-ups | BACKLOG section 19 | |
 
 ## Close-out
 
-<!-- TODO close: add the demo repeat. -->
+The sprint closed on 25 December 2026. It shipped the six languages, the wide-screen layouts, the offline Guide Assistant, the cut-over to the new app (version 7.0.0), the iOS catch-up pass and the parity audit, with seven tickets added along the way. The upgrade from 6.1.2 is shown on an emulator with a throwaway key; it is not a Play-delivered update.
 
-35 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" waits for the demo repeat. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+35 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment (and the demo pictures). MATRIX ticks the two S8 rows left open and the five S9 rows. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
 
 The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
 
@@ -153,6 +170,7 @@ Release:
 - AdMob: publish the GDPR and US-states consent messages.
 - Play Console: check that product `pro_update` is active; add licence testers.
 - On a signed test-track build: buy, restore, and a pending purchase.
+- On a phone with a mail app: More → feedback shows the address once in "To".
 - On an internal-testing build: Play's review dialog appears (subject to Play's quota).
 - Try the app on an Android 10 to 13 phone (or approve installing an older system image on the Mac): nothing below Android 15 has been run.
 - On a real device with Google backup: after a backup fails on a damaged database, the earlier cloud copy is still there (expected, not verified).
