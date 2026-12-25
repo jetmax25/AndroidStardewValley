@@ -275,6 +275,24 @@ class KillGoalsScreenTest {
     }
 
     @Test
+    fun setKills_typingAfterThePrefill_appendsAsOnIos() {
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).performTextInput("250")
+        compose.waitForIdle()
+
+        // iOS's alert field holds `String(row.kills)` with the cursor at its end, nothing selected (ASV-705).
+        assertEquals(
+            "0250",
+            compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).fetchSemanticsNode().config[SemanticsProperties.EditableText].text,
+        )
+        compose.onNode(hasText(MonstersStrings.SET) and hasClickAction()).performClick()
+        waitForCard(SLIMES, "250 / 1000", "750 to go")
+        assertEquals(250, storedKills(SLIMES))
+    }
+
+    @Test
     fun setKills_cancelWritesNothing_andJunkWritesNothing() {
         openTheGoals()
         compose.onNodeWithTag(KillGoalsTags.step(SLIMES, 1)).performClick()

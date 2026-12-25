@@ -89,7 +89,8 @@ class RetrievalEngineTest {
         val long = "zebra\nline " + "e\u0301".repeat(500)
         val reply = ask("zebra", engineOver(Triple("a", long, emptyList()), Triple("b", "zebra", emptyList()),
             Triple("c", "zebra", emptyList()), Triple("d", "zebra", emptyList())))
-        val snippet = "zebra line " + "e\u0301".repeat(420 - "zebra line ".length)
+        // 420 characters, the last of them the ellipsis (ASV-705).
+        val snippet = "zebra line " + "e\u0301".repeat(419 - "zebra line ".length) + "…"
         assertEquals("• T a: $snippet\n\n• T b: zebra\n\n• T c: zebra", reply.answer)
     }
 
@@ -162,8 +163,8 @@ class RetrievalEngineTest {
             assertFalse(question, hits.isEmpty())
             assertEquals(question, hits.map { it.chunk.id }, reply.citations.map { it.id })
             val first = hits.first().chunk
-            val snippet = first.body.replace("\n", " ").take(40)
-            assertTrue(question, "• ${first.displayHeading}: $snippet" in reply.answer)
+            val snippet = PassageText.clean(first.body).take(40)
+            assertTrue(question, "• ${first.displayHeading}:" in reply.answer && snippet in reply.answer)
         }
     }
 

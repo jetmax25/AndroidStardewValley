@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.assistant
 
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.runtime.key
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
@@ -52,6 +57,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** An engine that records its questions and answers with [reply]. */
 class FakeAssistantEngine(var reply: suspend (String) -> AssistantReplyPayload = { AssistantReplyPayload("ok") }) :
@@ -93,6 +99,45 @@ class AssistantScreenTest {
     }
 
     private fun send() = compose.onNodeWithTag(AssistantTags.SEND)
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp", fontScale = 1f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun thePlaceholderIsWholeInEveryLanguage() = everyPlaceholderIsWhole()
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp", fontScale = 1.3f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun thePlaceholderIsWholeInEveryLanguage_withLargeText() = everyPlaceholderIsWhole()
+
+    /** ASV-705: "Pose une question sur Stardew Valley…" was cut at one line. */
+    private fun everyPlaceholderIsWhole() {
+        var language by mutableStateOf("en")
+        compose.setContent {
+            key(language) {
+                StardewTheme(darkTheme = false, language = language) { AssistantScreen(model, engine, {}, {}) }
+            }
+        }
+        for (next in listOf("en", "de", "es", "fr", "ja", "pt-BR", "zh-Hans")) {
+            compose.runOnIdle {
+                if (next != "en") L10nTestAssets.use(next)
+                model.edit("")
+                language = next
+            }
+            compose.waitForIdle()
+            val words = AssistantStrings.PLACEHOLDER
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.onNodeWithText(words, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+                it(layouts)
+            }
+            val label = layouts.single()
+            assertTrue("$next: cut ${label.lineCount} ${label.size} ${label.multiParagraph.width}x${label.multiParagraph.height} ${label.didOverflowWidth} ${label.didOverflowHeight} ${label.layoutInput.constraints}", !label.hasVisualOverflow && !(0 until label.lineCount).any(label::isLineEllipsized))
+            val empty = compose.onNodeWithTag(AssistantTags.FIELD).getBoundsInRoot()
+            compose.runOnIdle { model.edit("a") }
+            compose.waitForIdle()
+            assertEquals("$next: the field keeps its height", empty, compose.onNodeWithTag(AssistantTags.FIELD).getBoundsInRoot())
+        }
+    }
 
     private fun type(text: String) = compose.onNodeWithTag(AssistantTags.FIELD).performTextInput(text)
 

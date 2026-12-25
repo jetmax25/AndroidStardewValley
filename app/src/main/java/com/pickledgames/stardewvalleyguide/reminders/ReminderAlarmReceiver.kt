@@ -12,9 +12,11 @@ import android.net.Uri
 import android.os.Build
 import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.R
+import com.pickledgames.stardewvalleyguide.l10n.tr
 
 /**
- * The reminder alarm (declared by ASV-620): posts one notification per stored request and forgets the plan. Without
+ * The reminder alarm (declared by ASV-620): posts one notification per stored request, under a group summary of the
+ * app's own (ASV-705), and forgets the plan. Without
  * permission to notify it posts nothing and still forgets it. The words are written here, from the stored facts.
  */
 class ReminderAlarmReceiver : BroadcastReceiver() {
@@ -24,6 +26,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private const val GROUP = "reminders"
+
+        /** No request's id, so the summary never replaces a reminder. */
+        internal const val SUMMARY_TAG = "reminder.summary"
+
         /** Seam for tests: the scheduler, with a test's clock and zone. */
         @VisibleForTesting
         var scheduler: (Context) -> ReminderScheduler = { ReminderScheduler(it) }
@@ -42,10 +49,29 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                         .setStyle(Notification.BigTextStyle().bigText(text.body))
                         .setContentIntent(openToday(context))
                         .setAutoCancel(true)
+                        .setGroup(GROUP)
+                        .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
                         .build()
                 manager.notify(request.id, 0, notification)
             }
+            if (plan.isNotEmpty()) manager.notify(SUMMARY_TAG, 0, summary(context))
         }
+
+        /**
+         * The group's summary (ASV-705). With none of the app's own, Android bundles the reminders under one whose tap
+         * opens the app where it was left, not Today. It never alerts: its group's children do, one each, as before.
+         * Android counts and shows the children; a single one is shown by itself.
+         */
+        private fun summary(context: Context): Notification =
+                Notification.Builder(context, ReminderScheduler.CHANNEL_ID)
+                        .setSmallIcon(R.drawable.ic_reminder)
+                        .setContentTitle(tr("Reminders"))
+                        .setContentIntent(openToday(context))
+                        .setAutoCancel(true)
+                        .setGroup(GROUP)
+                        .setGroupSummary(true)
+                        .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+                        .build()
 
         private fun mayNotify(context: Context): Boolean {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

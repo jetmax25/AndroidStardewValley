@@ -11,6 +11,7 @@ import android.net.Uri
 import android.view.KeyEvent
 import android.view.View
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +67,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
@@ -292,6 +294,7 @@ fun StardewShell(
     val widthDp = (window.width / density).roundToInt()
     val layout = ShellLayoutChooser.layout(widthDp, (window.height / density).roundToInt())
     val split = layout == ShellLayout.SPLIT
+    if (split) LightStatusBarIcons()
     // ASV-671: the detail columns, one per section.
     val sideBySide = split && DetailRouter.columnAvailable(widthDp)
     detailColumns.layout = layout
@@ -1054,5 +1057,23 @@ class ShellNavigator(
 
     private companion object {
         val PLACEHOLDER = Regex("\\{([^{}]+)\\}")
+    }
+}
+
+/**
+ * ASV-705: beside the sidebar the status bar lies over the sidebar and the sky, both dark in either theme, and Android
+ * has one icon style for the window: light icons read over both. The light theme's dark icons are put back when the
+ * window goes to tabs, where they stay as they were.
+ */
+@Composable
+private fun LightStatusBarIcons() {
+    val view = LocalView.current
+    val window = LocalActivity.current?.window
+    DisposableEffect(view, window) {
+        if (window == null) return@DisposableEffect onDispose {}
+        val bars = WindowCompat.getInsetsController(window, view)
+        val before = bars.isAppearanceLightStatusBars
+        bars.isAppearanceLightStatusBars = false
+        onDispose { bars.isAppearanceLightStatusBars = before }
     }
 }

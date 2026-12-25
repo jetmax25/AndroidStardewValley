@@ -1,6 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
-import androidx.compose.runtime.rememberUpdatedState
+import android.graphics.BitmapFactory
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,35 +17,40 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.unit.constrainHeight
-import androidx.compose.ui.layout.Layout
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.rememberTextMeasurer
-import android.graphics.BitmapFactory
-import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -57,11 +62,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.first
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import java.text.Normalizer
 import java.util.Locale
+import kotlinx.coroutines.flow.first
 
 /**
  * What a list's search field holds, and whether a name matches it: anywhere in the name, ignoring
@@ -199,32 +207,55 @@ private fun SearchFieldBody(
     trailing: (@Composable () -> Unit)?,
 ) {
     val colors = StardewTheme.colors
+    // A [TextFieldState] field, not the `value` one, which shows the keyboard on every focus. [value] stays the
+    // truth: the player's edits are reported as they are made, and a change from outside (Clear) is written back.
+    val state = rememberTextFieldState(value)
+    val report by rememberUpdatedState(onValueChange)
+    // Typing brings the field back into view when the list has moved past it, as the `value` field does by itself:
+    // after a frame, when the page the words ask for has been laid out.
+    val view = remember { BringIntoViewRequester() }
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(value) {
+        if (!state.text.contentEquals(value)) state.setTextAndPlaceCursorAtEnd(value)
+        if (focused) {
+            withFrameNanos {}
+            view.bringIntoView()
+        }
+    }
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        state = state,
+        inputTransformation = InputTransformation {
+            if (!asCharSequence().contentEquals(originalText)) report(asCharSequence().toString())
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = style,
         cursorBrush = SolidColor(colors.textOnFill),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             imeAction = ImeAction.Search,
+            // Only a tap brings the keyboard. Out of touch mode (after a key press) Android hands the page's first
+            // field the focus by itself, as when a dialog over it closes, and the keyboard came up (ASV-705).
+            showKeyboardOnFocus = false,
         ),
-        modifier = modifier.semantics { contentDescription = placeholder },
-        decorationBox = { field ->
+        modifier = modifier
+            .bringIntoViewRequester(view)
+            .onFocusChanged { focused = it.isFocused }
+            .semantics { contentDescription = placeholder },
+        decorator = { field ->
             val surface = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
                 .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
             if (trailing == null) {
                 Box(contentAlignment = Alignment.CenterStart, modifier = surface.padding(horizontal = StardewSpace.s)) {
-                    if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                    if (state.text.isEmpty()) Text(placeholder, style = style, maxLines = 1)
                     field()
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = surface.padding(start = StardewSpace.s)) {
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {
-                        if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                        if (state.text.isEmpty()) Text(placeholder, style = style, maxLines = 1)
                         field()
                     }
                     trailing()
