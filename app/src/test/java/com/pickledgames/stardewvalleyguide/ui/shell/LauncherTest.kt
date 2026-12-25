@@ -5,12 +5,11 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
+import android.net.Uri
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.R
 import com.pickledgames.stardewvalleyguide.StardewApp
-import com.pickledgames.stardewvalleyguide.activities.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -101,14 +100,36 @@ class LauncherTest {
         }
     }
 
+    /**
+     * A `stardewguide` link sent with `NEW_TASK` to a shell that is not the task's root (a launcher duplicate is the
+     * only start that leaves at once): it builds the shell, or the link would be lost.
+     */
     @Test
-    fun theOldScreensCannotBeStartedFromOutside() {
-        val main = packages.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
-        assertFalse(main.exported)
-        val viewers = packages.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).setPackage(context.packageName),
-            PackageManager.MATCH_ALL,
-        )
-        assertFalse(viewers.any { it.activityInfo.name == MainActivity::class.java.name })
+    fun aLinkStartOverARunningShell_isNotSwallowed() {
+        var built = 0
+        ShellActivity.farmStoreProvider = { built++; error("the shell was built") }
+        try {
+            val link = Intent(Intent.ACTION_VIEW, Uri.parse("stardewguide://today"))
+                .setClass(context, ShellActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val second = Robolectric.buildActivity(ShellActivity::class.java, link)
+            shadowOf(second.get()).setIsTaskRoot(false)
+            assertThrows(IllegalStateException::class.java) { second.create() }
+            assertEquals(1, built)
+            assertFalse(second.get().isFinishing)
+        } finally {
+            ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
+        }
+    }
+
+    /**
+     * Version 6.1.2's Recents task is rooted at its `.activities.MainActivity` (ASV-684): the name still resolves, to
+     * the shell, and no other app can start it.
+     */
+    @Test
+    fun theOldMainActivitysName_opensTheShell_andOnlyForThisApp() {
+        val old = packages.getActivityInfo(component("com.pickledgames.stardewvalleyguide.activities.MainActivity"), 0)
+        assertEquals(ShellActivity::class.java.name, old.targetActivity)
+        assertFalse(old.exported)
     }
 }
