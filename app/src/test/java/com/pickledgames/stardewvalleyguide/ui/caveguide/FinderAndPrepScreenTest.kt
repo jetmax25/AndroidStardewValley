@@ -718,6 +718,40 @@ class FinderAndPrepScreenTest {
         assertFalse("the restored page went back to the top", displayed(ResourceFinderTags.SEARCH))
     }
 
+    /** A second pick opens its own page at the top, not where the page before it was left. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aNewPickAfterAScrolledPageOpensAtTheTop() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        val last = finderModels.single().state.value.selection!!.drops.last()
+        compose.onNodeWithTag(ResourceFinderTags.LIST).performScrollToNode(hasTestTag(ResourceFinderTags.drop(last.monsterId)))
+        compose.waitForIdle()
+        assertFalse("the page did not scroll", displayed(ResourceFinderTags.SEARCH))
+        typeInFinder("copper ore")
+        waitFor("no results") { finderModels.single().state.value.showsResults }
+        compose.onNodeWithTag(ResourceFinderTags.result("(O)378")).performClick()
+        waitFor("no page") { finderModels.single().state.value.selection?.itemId == "(O)378" }
+        compose.waitForIdle()
+        assertPageAtTheTop()
+    }
+
+    /** A new search typed on a page shows its results from the top, with the field still there to type in. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aNewSearchTypedOnAPageStartsTheResultsAtTheTop() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        typeInFinder("o")
+        waitFor("no results") { finderModels.single().state.value.showsResults }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ResourceFinderTags.SEARCH).assertIsDisplayed()
+        val first = finderModels.single().state.value.results.first()
+        assertTrue("the results did not start at the top", exists(ResourceFinderTags.result(first.id)))
+    }
+
     /**
      * LANES rule 6: with the tables read but the farm's rows not yet (the model built, not loaded), only the list's header
      * draws: no Reset, no plank, no "Add an item" row.

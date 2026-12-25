@@ -1,7 +1,9 @@
 package com.pickledgames.stardewvalleyguide.caveguide
 
+import android.icu.lang.UScript
 import android.icu.text.Collator
 import android.icu.text.RuleBasedCollator
+import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import java.util.Locale
 
@@ -43,23 +45,28 @@ class ForgeBrowser(enchantments: List<ForgeEnchantment>, itemName: (String) -> S
  * The Cave Guide's one A–Z, for the Forge, the secret areas and the prep checklist: iOS
  * `localizedCaseInsensitiveCompare` on the name, then [id] on a tie (none: rows that tie keep their order).
  *
- * The rule was measured on an iOS 27.0 simulator (ASV-690): case is ignored and accents are kept; spaces and
+ * The rule was measured on iOS and macOS Foundation (ASV-690): case is ignored and accents are kept; spaces and
  * punctuation count and come before digits, which come before letters; digits are compared one by one ("10" before
- * "2"); "ß" is "ss". The language's rules are those of the first preferred language, even one the app is not translated
- * into (a Swedish phone on the English app sorts "ö" after "z"), so this takes [Locale.getDefault].
+ * "2"); "ß" is "ss". The language's rules are those of the player's first language, even one the app is not translated
+ * into (a Swedish phone on the English app sorts "ö" after "z"), so this takes [L10n.playerLocale].
  *
- * The collator is `android.icu`'s, not `java.text`'s, which skips spaces and punctuation: ICU gives iOS's order, on a
- * device and in the Robolectric tests alike (a plain JVM test cannot run it). Two places need help to match: "ß", which
- * ICU sorts after "ss", and Japanese, where ICU moves kana and kanji before Latin and iOS does not. One difference is
- * left: in Chinese, words that differ by a Latin accent can come in the other order. A collator is not thread-safe: one per
- * comparator, and a comparator stays on one thread.
+ * The collator is `android.icu`'s, not `java.text`'s, which skips spaces and punctuation: ICU is far closer to iOS, on
+ * a device and in the Robolectric tests alike (a plain JVM test cannot run it). "ß", which ICU sorts after "ss", is
+ * folded. Japanese puts kana then kanji right after Latin, as iOS does; ICU's own puts them before it.
+ *
+ * It is not iOS's order everywhere. Some pairs still differ, more in Japanese and Chinese than in the Latin languages
+ * (in Chinese, for one, words that differ by a Latin accent can come in the other order). Only a player's own prep
+ * lines are likely to meet them. A collator is not thread-safe: one per comparator, and a comparator stays on one
+ * thread.
  */
 internal object CaveNameOrder {
     fun <T> comparator(name: (T) -> String, id: ((T) -> String)? = null): Comparator<T> {
-        val locale = Locale.getDefault()
+        val locale = L10n.playerLocale()
         val collator = Collator.getInstance(locale) as RuleBasedCollator
         collator.strength = Collator.SECONDARY
-        if (locale.language == Locale.JAPANESE.language) collator.setReorderCodes(Collator.ReorderCodes.NONE)
+        if (locale.language == Locale.JAPANESE.language) {
+            collator.setReorderCodes(UScript.LATIN, UScript.KATAKANA, UScript.HAN)
+        }
         val byName = Comparator<T> { lhs, rhs -> collator.compare(folded(name(lhs)), folded(name(rhs))) }
         return if (id == null) byName else byName.thenBy(id)
     }

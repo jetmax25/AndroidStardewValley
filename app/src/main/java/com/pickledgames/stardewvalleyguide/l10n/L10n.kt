@@ -1,6 +1,9 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import android.app.LocaleManager
 import android.content.Context
+import android.content.res.Resources
+import android.os.Build
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.squareup.moshi.Moshi
@@ -104,12 +107,30 @@ object L10n {
     @VisibleForTesting
     fun clearMisses() = missed.clear()
 
+    @Volatile
+    private var app: Context? = null
+
+    /**
+     * The player's first language, which iOS sorts by (`Locale.preferredLanguages.first`): the app's own language
+     * setting when one is set (Android 13+), else the device's first. [Locale.getDefault] and `LocaleList.getDefault()`
+     * are not it: Android moves the first language the app has words for to the front, so a Swedish then German phone
+     * reads as German. The language of the app's words stays [language].
+     */
+    fun playerLocale(): Locale {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val own = app?.getSystemService(LocaleManager::class.java)?.applicationLocales
+            if (own != null && !own.isEmpty) return own[0]
+        }
+        return Resources.getSystem().configuration.locales[0]
+    }
+
     /**
      * Installs the language of [locale] (default: the configuration's first). Cheap on the caller's thread: it only
      * records the language and starts a background thread that reads the catalog; a lookup made before that thread
      * finishes waits for it. English reads nothing. A language already installed, or still loading, is left alone.
      */
     fun install(context: Context, locale: Locale = context.resources.configuration.locales[0]) {
+        app = context.applicationContext ?: context
         val assets = (context.applicationContext ?: context).assets
         install(
             languageOf(locale),
