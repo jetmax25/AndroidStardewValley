@@ -1,35 +1,10 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
-    </style>
+    <!--
+        The application theme. The shell replaces it with Theme.StardewShell (shell_theme.xml), so it shows only in
+        activities that declare none: the Compose test host and a library's test activity. A platform theme: the app
+        ships no AppCompat or Material View library (ASV-686).
+    -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar" />
 
-    <style name="StardewTextViewStyle" parent="android:Widget.TextView">
-        <item name="android:shadowColor">@android:color/black</item>
-        <item name="android:shadowDx">5</item>
-        <item name="android:shadowDy">5</item>
-        <item name="android:shadowRadius">5</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@android:color/white</item>
-        <item name="android:fontFamily">@font/pixellari</item>
-        <item name="android:gravity">center</item>
-    </style>
-
-    <style name="BundleItemCheckBoxStyle" parent="Theme.AppCompat.Light">
-        <item name="colorControlNormal">@android:color/white</item>
-        <item name="colorControlActivated">@android:color/white</item>
-    </style>
-
-    <style name="TransparentBottomSheetStyle" parent="Theme.AppCompat.Light.Dialog">
-        <item name="android:windowFrame">@null</item>
-        <item name="android:windowBackground">@android:color/transparent</item>
-        <item name="android:windowIsFloating">true</item>
-        <item name="android:windowContentOverlay">@null</item>
-        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
-        <item name="android:windowSoftInputMode">adjustResize</item>
-    </style>
 </resources>

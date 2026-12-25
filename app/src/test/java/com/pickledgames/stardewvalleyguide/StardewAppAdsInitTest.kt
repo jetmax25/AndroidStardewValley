@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide
 
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
@@ -8,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
@@ -23,6 +25,8 @@ class StardewAppAdsInitTest {
     @Test
     fun onCreateAsksTheAdSdkForNothing() {
         val app = ApplicationProvider.getApplicationContext<RecordingStardewApp>()
+        // A start that onCreate posts to the main thread counts too.
+        shadowOf(Looper.getMainLooper()).idle()
         assertEquals(emptyList<String>(), app.sdk.calls)
     }
 

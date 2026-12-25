@@ -71,13 +71,11 @@ abstract class FarmDao {
     protected abstract fun deleteLegacyRows(farmId: Long)
 
     /**
-     * The old screens' edit (name and farm type). It writes neither the old checklist columns nor the farm context, so
-     * an old screen's `Farm` copy, which carries default context values, never resets the context.
+     * Writes a farm's name and type only (`FarmStore.updateFarm`): neither the old checklist columns nor the rest of the
+     * farm context, so a rename never resets the day, season or ticks.
      */
     @Query("UPDATE Farm SET name = :name, farmType = :farmType WHERE id = :id")
     abstract fun updateNameAndType(id: Long, name: String, farmType: String): Int
-
-    open fun updateFarm(farm: Farm): Int = updateNameAndType(farm.id, farm.name, farm.farmType.type)
 
     /**
      * One farm row (ASV-401). Blocking, not suspend, so inside [updateContextAtomically] and

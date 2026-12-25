@@ -14,6 +14,9 @@ class SpriteIndex(
         val drawables: Set<String>
 ) {
 
+    /** Every iOS imageset name the manifest lists. */
+    val names: Set<String> get() = sprites.keys
+
     /**
      * The drawable for an iOS imageset name or `spriteKey`: the exact name first (that is the
      * one collisions are resolved for), then the normalised `sv_` name. Null when the iOS

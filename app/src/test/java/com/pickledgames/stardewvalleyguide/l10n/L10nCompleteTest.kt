@@ -10,8 +10,7 @@ import java.io.File
  * [L10nSourceTest] proves it has no unwrapped text) or is one that draws nothing on the new shell. A new package, or a
  * new file outside every listed path, fails here until a translation group lists it.
  *
- * The packages in [DRAWS_NOTHING] were checked file by file at ASV-669: they hold what is left of the old View app
- * (ASV-684 deleted its screens) and code with no words of its own. The strings the new shell reaches in them are
+ * The packages in [DRAWS_NOTHING] were checked file by file at ASV-669: they hold code with no words of its own. The strings the new shell reaches in them are
  * ids, table, column, file and drawable names, log messages and guide data's own game names (D9, never translated).
  */
 class L10nCompleteTest {
@@ -34,12 +33,8 @@ class L10nCompleteTest {
     /** The files of the excused set that could draw: they would need a translation group. */
     private fun drawing(files: Map<String, String>): List<String> = files.filter { (path, source) ->
         (path.substringBefore('/', "") in DRAWS_NOTHING || path in EXCEPTIONS) &&
-            (DRAWS.containsMatchIn(source) || drawsViews(path, source) || SourceScan.scan(source).keys.any { it.function != "L" })
+            (DRAWS.containsMatchIn(source) || VIEWS.containsMatchIn(source) || SourceScan.scan(source).keys.any { it.function != "L" })
     }.keys.sorted()
-
-    /** A toast, a View widget or a platform notification, outside the old View app (which is made of them). */
-    private fun drawsViews(path: String, source: String): Boolean =
-        path.substringBefore('/', "") !in OLD_VIEW_APP && VIEWS.containsMatchIn(source)
 
     @Test
     fun everySourceFileIsTranslatedOrDrawsNothing() {
@@ -81,21 +76,21 @@ class L10nCompleteTest {
     }
 
     @Test
-    fun aToastAWidgetOrANotificationCounts_outsideTheOldViewApp() {
+    fun aToastAViewOrANotificationCounts() {
         val files = mapOf(
             "utils/A.kt" to "import android.widget.Toast",
             "utils/B.kt" to "fun f() = Toast.makeText(context, \"Hi\", 0)",
             "managers/C.kt" to "import android.app.Notification",
             "models/D.kt" to "import android.app.Notification.Builder",
             "utils/E.kt" to "import android.app.NotificationManager",
-            "views/F.kt" to "import android.widget.TextView",
+            "database/F.kt" to "import android.widget.TextView",
         )
-        assertEquals(listOf("managers/C.kt", "models/D.kt", "utils/A.kt", "utils/B.kt"), drawing(files))
+        assertEquals(listOf("database/F.kt", "managers/C.kt", "models/D.kt", "utils/A.kt", "utils/B.kt"), drawing(files))
     }
 
     private companion object {
         val DRAWS_NOTHING = setOf(
-            "views", "dagger", "database", "models", "managers", "utils", "migration", "guidedata", "l10n",
+            "dagger", "database", "models", "managers", "utils", "migration", "guidedata", "l10n",
         )
 
         /** File by file, outside those packages: path to why it draws nothing. */
@@ -108,8 +103,5 @@ class L10nCompleteTest {
 
         /** Platform UI. `android.app.NotificationManager` and `NotificationChannel` alone draw no words. */
         val VIEWS = Regex("""import android\.widget\.|\bToast\.makeText|android\.app\.Notification\b""")
-
-        /** What is left of the shipped View app: its layouts still use `views/SignTextView.kt` (ASV-686). */
-        val OLD_VIEW_APP = setOf("views")
     }
 }

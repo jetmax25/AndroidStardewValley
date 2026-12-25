@@ -50,8 +50,9 @@ android {
     lint {
         baseline = file("lint-baseline.xml")
         abortOnError true
-        // ASV-660: the old screens' strings.xml is English only and goes at the cut-over; new screens translate
-        // through l10n/L10n.kt, checked by L10nCatalogTest and L10nSourceTest.
+        // ASV-660: strings.xml holds no screen text (the app name and the ad unit id have one value in every
+        // language; the widget names are translated in strings_l10n.xml). Screens translate through l10n/L10n.kt,
+        // checked by L10nCatalogTest and L10nSourceTest.
         disable "MissingTranslation"
         // Network-dependent "newer version available" reminders: they change
         // without any code change, and for files outside app/ lint writes them
@@ -89,7 +90,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding true
         buildConfig true
         compose true
     }
@@ -210,15 +210,6 @@ kotlin {
 }
 
 dependencies {
-    implementation fileTree(dir: "libs", include: ["*.jar"])
-    implementation "androidx.appcompat:appcompat:1.8.0"
-    implementation "com.google.android.material:material:1.14.0"
-    implementation "androidx.vectordrawable:vectordrawable:1.2.0"
-    implementation "androidx.browser:browser:1.10.0"
-    implementation "androidx.media:media:1.8.0"
-    implementation "androidx.constraintlayout:constraintlayout:2.2.2"
-    implementation 'androidx.navigation:navigation-fragment-ktx:2.10.2'
-    implementation 'androidx.navigation:navigation-ui-ktx:2.10.2'
     implementation 'androidx.activity:activity:1.13.0'
     testImplementation "junit:junit:4.13.2"
     testImplementation libs.robolectric
@@ -249,8 +240,6 @@ dependencies {
     testImplementation libs.glance.appwidget.testing
     androidTestImplementation "androidx.test.ext:junit:1.3.0"
     androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
-    implementation "io.reactivex.rxjava2:rxjava:2.2.21"
-    implementation "io.reactivex.rxjava2:rxandroid:2.1.1"
     implementation "com.squareup.moshi:moshi-kotlin:1.15.2"
     // Used directly by the guidedata loader; declared so they do not depend on
     // arriving through other libraries.
@@ -259,29 +248,14 @@ dependencies {
     implementation 'androidx.work:work-runtime-ktx:2.12.0'
     def dagger_version = "2.60.1"
     implementation "com.google.dagger:dagger:$dagger_version"
-    implementation "com.google.dagger:dagger-android:$dagger_version"
-    implementation "com.google.dagger:dagger-android-support:$dagger_version"
     ksp "com.google.dagger:dagger-compiler:$dagger_version"
-    ksp "com.google.dagger:dagger-android-processor:$dagger_version"
-    implementation "com.github.douglasjunior:android-simple-tooltip:1.1.0"
     def room_version = "2.8.5"
     implementation "androidx.room:room-runtime:$room_version"
     ksp "androidx.room:room-compiler:$room_version"
-    implementation "androidx.room:room-rxjava2:$room_version"
     testImplementation "androidx.room:room-testing:$room_version"
     testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0"
     implementation "com.google.android.gms:play-services-ads:25.5.0"
     implementation libs.user.messaging.platform
     implementation "com.android.billingclient:billing:9.1.0"
     implementation libs.play.review.ktx
-    implementation "com.google.firebase:firebase-core:21.1.1"
-    implementation "com.jakewharton.threetenabp:threetenabp:1.4.9"
-    implementation "com.github.Jay-Goo:RangeSeekBar:v2.0.4"
-    implementation 'com.github.ncapdevi:fragnav:3.3.0'
-    implementation 'com.facebook.fresco:fresco:3.9.0'
-    implementation 'com.wajahatkarim:EasyFlipView:3.0.3'
-
-    api fileTree(include: ['*.aar'], dir: 'libs')
-    implementation files('libs/frescoimageviewer-0.5.0.aar')
-
 }
