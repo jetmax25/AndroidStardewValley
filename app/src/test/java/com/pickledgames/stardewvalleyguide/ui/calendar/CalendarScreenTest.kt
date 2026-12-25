@@ -4,6 +4,25 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.input.key.Key
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
+import androidx.core.graphics.Insets
+import android.view.inspector.WindowInspector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -468,7 +487,109 @@ class CalendarScreenTest {
         assertEquals("a dismissal opened something", emptyList<String>(), bed.itemsOpened.toList())
     }
 
+    /** BACKLOG 15.34: the sheet's "Done", scrolled to, stands above a navigation bar. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun theDaySheetsDoneClearsTheNavigationBar() {
+        val model = CalendarTestBed(room, "calendar-screen-nav-bar").model()
+        show(model)
+        openDay(model, 7)
+        handle().performSemanticsAction(SemanticsActions.Expand)
+        waitFor("the sheet did not reach the top (top ${sheetTop()})") { isAtTop() }
+        val bar = 120
+        var height = 0
+        compose.runOnUiThread {
+            val window = WindowInspector.getGlobalWindowViews().last()
+            height = window.height
+            ViewCompat.dispatchApplyWindowInsets(
+                window,
+                WindowInsetsCompat.Builder()
+                    .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, bar))
+                    .build(),
+            )
+        }
+        compose.waitForIdle()
+        val done = button(CalendarDaySheetMetric.DONE_TITLE).performScrollTo().fetchSemanticsNode()
+        val bottom = done.positionInWindow.y + done.size.height
+        assertTrue("\"Done\" ends at $bottom, under the bar at ${height - bar}", bottom <= height - bar)
+        assertEquals("\"Done\" is cut off", done.size.height.toFloat(), done.boundsInRoot.height, 0.5f)
+    }
+
     // A cell
+
+    /**
+     * BACKLOG 15.16: a pressed cell dims, its fill and today's outline with it, and is itself again when the finger
+     * lifts, the press is cancelled or the finger scrolls away (which opens nothing).
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun aPressedCellDimsUntilItIsReleasedCancelledOrScrolledAway() {
+        val today = CalendarCell(4, FarmWeekday.THURSDAY, emptyList(), isToday = true, label = "Spring 4, Thursday")
+        var opened = 0
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                // On white, a pixel at alpha a reads back as its rest value × a + white × (1 − a).
+                Column(Modifier.background(Color.White).height(200.dp).verticalScroll(rememberScrollState())) {
+                    CalendarDayCell(today, onOpen = { opened++ }, Modifier.width(60.dp))
+                    Spacer(Modifier.height(600.dp))
+                }
+            }
+        }
+        fun pixels(): IntArray {
+            compose.mainClock.advanceTimeBy(PRESS_DELAY)
+            compose.waitForIdle()
+            val image = cell(4).captureToImage()
+            return IntArray(image.width * image.height).also { image.readPixels(it) }
+        }
+        fun assertDimmed(rest: IntArray, pressed: IntArray) {
+            for (i in rest.indices) {
+                for (shift in listOf(16, 8, 0)) {
+                    val alpha = CalendarScreenMetric.PRESSED_ALPHA
+                    val expected = ((rest[i] shr shift) and 0xFF) * alpha + 255 * (1 - alpha)
+                    assertEquals("pixel $i while pressed", expected, ((pressed[i] shr shift) and 0xFF).toFloat(), 3f)
+                }
+            }
+        }
+        val rest = pixels()
+        // The middle of the left edge is today's outline, the bottom middle the cell's fill: neither is the white behind.
+        val image = cell(4).fetchSemanticsNode().size
+        for (i in listOf(image.height / 2 * image.width + 1, (image.height - 8) * image.width + image.width / 2)) {
+            assertTrue("pixel $i is not the cell's own at rest", (rest[i] and 0xFFFFFF) != 0xFFFFFF)
+        }
+
+        cell(4).performTouchInput { down(center) }
+        assertDimmed(rest, pixels())
+        cell(4).performTouchInput { up() }
+        assertTrue("released, the cell stayed dim", pixels().contentEquals(rest))
+        assertEquals(1, opened)
+
+        cell(4).performTouchInput { down(center) }
+        assertDimmed(rest, pixels())
+        cell(4).performTouchInput { cancel() }
+        assertTrue("cancelled, the cell stayed dim", pixels().contentEquals(rest))
+
+        cell(4).performTouchInput { down(center) }
+        assertDimmed(rest, pixels())
+        cell(4).performTouchInput { moveBy(Offset(0f, -viewConfiguration.touchSlop - 1f)) }
+        compose.waitForIdle()
+        cell(4).performTouchInput { moveBy(Offset(0f, -10f)) }
+        val scrolled = pixels()
+        val node = cell(4).fetchSemanticsNode()
+        assertTrue("the page did not scroll: ${node.positionInRoot}", node.positionInRoot.y < 0f)
+        // Only part of the cell is on the screen now: its fill, at the bottom, is at full strength.
+        val shown = cell(4).captureToImage()
+        assertEquals("scrolled away, the cell stayed dim", rest[rest.size - 8 * image.width + image.width / 2],
+            scrolled[(shown.height - 8) * shown.width + shown.width / 2])
+        cell(4).performTouchInput { up() }
+        compose.waitForIdle()
+        assertEquals("a scroll opened the day", 1, opened)
+
+        // A keyboard's Enter still opens it.
+        cell(4).performScrollTo().performSemanticsAction(SemanticsActions.RequestFocus)
+        cell(4).performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        assertEquals("Enter did not open the day", 2, opened)
+    }
 
     /** iOS `CalendarScreenTests.swift:92` `testACellIsOneStopNamedForItsEntriesAtLeast44PointsThatOpensItsDay`. */
     @Test
@@ -1030,6 +1151,9 @@ class CalendarScreenTest {
 
     private companion object {
         const val TIMEOUT = 10_000L
+
+        /** Past the delay a press waits in a scrolling parent (`ViewConfiguration.getTapTimeout`). */
+        const val PRESS_DELAY = 200L
 
         /** How far from half the window, or from its top, a sheet may sit: 5 % of the window's height. */
         const val EDGE_SLACK = 0.05f

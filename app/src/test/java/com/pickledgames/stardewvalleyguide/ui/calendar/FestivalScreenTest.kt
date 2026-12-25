@@ -3,6 +3,15 @@ package com.pickledgames.stardewvalleyguide.ui.calendar
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import org.robolectric.util.ReflectionHelpers
+import androidx.compose.ui.test.swipeDown
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.ViewCompat
+import androidx.core.graphics.Insets
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsFocused
 import android.os.Looper
 import android.text.InputType
 import android.view.View
@@ -1246,6 +1255,57 @@ class FestivalScreenTest {
         assertTrue(holderPage(owners.second) !== first)
         pump("the restored page lost I have") { exists(stepperReads(3)) }
         assertEquals("the restored field lost its text", "3", fieldText())
+    }
+
+    /**
+     * BACKLOG 15.33: the player's scroll closes the "I have" field's keyboard and keeps the number; a scroll the app
+     * makes, the keyboard's own arrival and a sideways drag in the field leave it open.
+     */
+    @Test
+    @Config(qualifiers = "w411dp-h640dp")
+    fun aDragOnThePageClosesTheKeyboardAndNothingElseDoes() {
+        val bed = FestivalTestBed(room, "festival-screen-keyboard")
+        showDetail(bed.detail("desert-festival"))
+        field().performScrollTo().performClick()
+        field().performTextInput("120")
+        field().assertIsFocused()
+
+        fun scrolled() = compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG)
+            .fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value()
+        // A scroll the app makes, which moves the page and reaches nested scrolling as user input.
+        val before = scrolled()
+        compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG)
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 40f) }
+        compose.waitForIdle()
+        assertTrue("the app's scroll moved nothing from $before", scrolled() > before)
+        field().assertIsFocused()
+        compose.runOnUiThread {
+            ViewCompat.dispatchApplyWindowInsets(
+                compose.activity.window.decorView,
+                WindowInsetsCompat.Builder().setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, 300)).build(),
+            )
+        }
+        compose.waitForIdle()
+        field().assertIsFocused()
+        field().performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        field().assertIsFocused()
+
+        // A finger on the screen puts the window in touch mode, which Compose's injected touches skip: out of it,
+        // Android hands a cleared focus straight back to the first field.
+        compose.runOnUiThread {
+            ReflectionHelpers.callInstanceMethod<Any>(
+                compose.activity.window.decorView.parent,
+                "ensureTouchMode",
+                ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+            )
+            assertTrue("the window is not in touch mode", compose.activity.window.decorView.isInTouchMode)
+        }
+        compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        field().assertIsNotFocused()
+        assertEquals("120", fieldText())
+        assertTrue("the stepper lost the number", exists(stepperReads(120)))
     }
 
     /**

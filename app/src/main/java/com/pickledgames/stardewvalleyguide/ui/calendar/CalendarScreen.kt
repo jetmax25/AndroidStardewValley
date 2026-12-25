@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,10 +32,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsPropertyKey
@@ -93,6 +96,12 @@ object CalendarScreenMetric {
 
     /** A kind icon's side before the text size grows it (iOS `@ScaledMetric iconSide = 14`). */
     val iconSide = 14.dp
+
+    /**
+     * A pressed cell's opacity, background and outline with it. iOS's cell is a `.buttonStyle(.plain)` button
+     * (`CalendarViews.swift:290`), whose pressed dimming the system draws: no iOS source states the amount.
+     */
+    const val PRESSED_ALPHA: Float = 0.75f
 
     /** The most kind icons a cell draws; past it, "+n" (iOS `CalendarMetric.iconsPerCell`). */
     const val ICONS_PER_CELL: Int = 3
@@ -306,6 +315,7 @@ private fun CalendarMonthGrid(cells: List<CalendarCell>, onSelect: (Int) -> Unit
 /**
  * iOS `CalendarDayCell`: the day's number, up to three kind sprites then "+n", the farm's day outlined. One TalkBack
  * stop named by [CalendarCell.label] (a button, selected on the farm's day), at least 44 dp each way; a tap opens it.
+ * While pressed the whole cell is at [CalendarScreenMetric.PRESSED_ALPHA] (no ripple, D3).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -316,15 +326,19 @@ internal fun CalendarDayCell(cell: CalendarCell, onOpen: () -> Unit, modifier: M
     val sprites = cell.kinds.take(CalendarScreenMetric.ICONS_PER_CELL).map(CalendarKindIcon::assetName)
     val more = cell.kinds.size - CalendarScreenMetric.ICONS_PER_CELL
     val textStyle = StardewTheme.textStyle(StardewTextRole.Body)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(StardewSpace.hairline),
         modifier = modifier
             .defaultMinSize(minWidth = CalendarScreenMetric.target, minHeight = CalendarScreenMetric.cellMinimumHeight)
+            // Before the background: the whole cell dims, as iOS dims the button's whole label.
+            .graphicsLayer { alpha = if (pressed) CalendarScreenMetric.PRESSED_ALPHA else 1f }
             .background(colors.surfaceRow, shape)
             .then(if (cell.isToday) Modifier.border(StardewSpace.xxs, colors.progressFill, shape) else Modifier)
             // The tap and TalkBack's activation (the clickable's own action, kept by the semantics below).
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onOpen)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .testTag(CalendarScreenMetric.dayTag(cell.day))
             .clearAndSetSemantics {
                 contentDescription = cell.label
