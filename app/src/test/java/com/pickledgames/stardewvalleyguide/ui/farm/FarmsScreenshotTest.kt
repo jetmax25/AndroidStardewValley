@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Farms list's and the editor's goldens (ASV-402, decision A4): the list light and dark (`farms_list_{light,dark}`)
- * with three farms in iOS's name order, "Home" current and primary; the editor light (`farm_editor_light`) editing
+ * with three farms in iOS's name order, "Home" current and primary; the editor light and dark (`farm_editor_{light,dark}`) editing
  * "Home", a Four Corners farm. Drawn from fixed rows, with no database. The screens draw no sprite: only the backdrop
  * and the plank's sign, as `QuestsScreenshotTest`'s exact goldens at the same density. Goldens live in
  * `app/src/test/screenshots/`; `./gradlew recordRoborazziDebug` rewrites them. Exact on every platform: no threshold.
@@ -45,7 +45,11 @@ class FarmsScreenshotTest {
 
     @Test fun list_dark() = capture("farms_list_dark", dark = true, waitFor = "Home Farm, Standard Farm · Current") { list() }
 
-    @Test fun editor_light() = capture("farm_editor_light", dark = false, waitFor = "Farm type: Four Corners") {
+    @Test fun editor_light() = editor("farm_editor_light", dark = false)
+
+    @Test fun editor_dark() = editor("farm_editor_dark", dark = true)
+
+    private fun editor(name: String, dark: Boolean) = capture(name, dark, waitFor = "Farm type: Four Corners") {
         FarmEditorContent(
             farmId = HOME,
             editing = row(HOME, "Home", FarmType.FourCorners, isCurrent = true, canDelete = false),

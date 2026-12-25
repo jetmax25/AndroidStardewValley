@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -239,6 +242,21 @@ class BirthdaysScreenTest {
         compose.onNodeWithContentDescription("Haley, Spring 14").performClick()
 
         assertEquals(listOf("Kent", "Haley"), opened)
+    }
+
+    /** ASV-689 (BACKLOG 15.28): a sideways swipe across a birthday row is not a tap. */
+    @Test
+    fun aSwipeOnABirthdayRow_opensNoVillager() {
+        show()
+
+        compose.onNodeWithContentDescription("Kent, Spring 4").performScrollTo().performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.25f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test
