@@ -68,3 +68,5 @@ Tests added, each seen to fail with its behaviour removed:
 Emulator (API 35, airplane mode): the Villagers list, the note editor and global search: a drag hides the keyboard, the text stays, the field loses focus; a tap opens it again (checked on the first two).
 
 Not proven: iOS's behaviour on a device or simulator (read from its source and Apple's documentation); the assistant sheet and the other screens on a device; TalkBack.
+
+Follow-up, the flaky `KeyboardOnScrollTest.theFloorBrowser` (CI run 51795404146, `focusAndType`'s `assertIsFocused`): an app fault. The floor browser and the resource finder drew their loading header and their loaded list from different call sites, so when the farm's rows arrived the list was replaced and the field lost its focus, keeping its text. The test taps as soon as the field exists, so it raced that load. Each screen now has one list. `theFloorBrowsersLoadLeavesIt` and `theResourceFindersLoadLeavesIt` hold Room's thread while the field is focused; both failed with that same assertion before the fix.
