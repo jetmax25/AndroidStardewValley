@@ -78,6 +78,7 @@ class FarmStoreFarmsTest {
     fun updateChangesNameAndTypeOnly() = runBlocking {
         val id = newFarm("A")
         store.updateContext(id) { it.copy(day = 12, season = Season.FALL, year = 3, playerCount = 2) }
+        store.setCompleted(id, TrackerDomains.FISH, "(O)128", true)
 
         store.updateFarm(id, "Renamed", FarmType.Beach)
 
@@ -87,6 +88,7 @@ class FarmStoreFarmsTest {
                 FarmContext.NEW_FARM_DEFAULT.copy(day = 12, season = Season.FALL, year = 3, playerCount = 2, farmType = FarmType.Beach),
                 farm.context
         )
+        assertEquals("a rename keeps the ticks", setOf("(O)128"), store.completedIds(id, TrackerDomains.FISH).first())
     }
 
     @Test
