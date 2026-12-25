@@ -161,6 +161,92 @@ class LoadFailureDatabaseTest {
         }
     }
 
+    /**
+     * Whole tables read, but the query every start makes goes through this index: unreported, it would fail at every
+     * other start and the file would replace the good backup.
+     */
+    @Test
+    fun aDamagedIndexIsReportedAtEveryMarkedStart() = reportedAndKept("index_tracker_progress_farmId_domain_entityId_playerId")
+
+    @Test
+    fun aDamagedRoomTableIsReported() = reportedAndKept("room_master_table")
+
+    /** Read by SQLite only to number a new row, so an unmarked start passes it. */
+    @Test
+    fun aDamagedSequenceTableIsReported() = reportedAndKept("sqlite_sequence")
+
+    /** An entry naming no row: the app's queries through the index fail, though the indexed columns alone would read. */
+    @Test
+    fun anIndexEntryForAMissingRowIsReported() {
+        val file = BrokenDatabases.danglingIndexEntry(context, "dangling")
+        mark("dangling")
+
+        assertEquals(null, opened("dangling"))
+        assertTrue(file.exists())
+    }
+
+    @Test
+    fun aTableAddedLaterIsReadWithoutBeingNamed() {
+        val file = BrokenDatabases.current(context, "added")
+        BrokenDatabases.sql(
+            file,
+            "CREATE TABLE added (x TEXT, y INTEGER)",
+            "INSERT INTO added VALUES ('a', 1)",
+            // Two kinds of index that no query without a WHERE can name: passed over, not failed on.
+            "CREATE INDEX added_partial ON added(x) WHERE y > 0",
+            "CREATE INDEX added_expression ON added(lower(x))",
+        )
+        mark("added")
+        assertEquals(2, opened("added")?.size)
+
+        BrokenDatabases.damage(file, "added")
+        mark("added")
+        assertEquals(null, opened("added"))
+    }
+
+    /** The judgement leaves out partial and expression indexes: the schema has neither. */
+    @Test
+    fun everyIndexOfTheSchemaIsWalked() {
+        val file = BrokenDatabases.current(context, "schema")
+        var indexes = 0
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            fun rows(sql: String) = db.rawQuery(sql, null).use { c ->
+                buildList {
+                    while (c.moveToNext()) add(c.columnNames.indices.associate { c.getColumnName(it) to c.getString(it) })
+                }
+            }
+            rows("SELECT name FROM sqlite_master WHERE type = 'table'").forEach { table ->
+                rows("PRAGMA index_list(`${table["name"]}`)").forEach { index ->
+                    indexes++
+                    assertEquals("whole", "0", index["partial"])
+                    rows("PRAGMA index_info(`${index["name"]}`)").forEach { assertTrue("a column", it["name"] != null) }
+                }
+            }
+        }
+        assertEquals(2, indexes)
+    }
+
+    private fun mark(name: String) {
+        val marker = ProtectedOpenHelperFactory.corruptMarker(context, name)
+        marker.parentFile?.mkdirs()
+        marker.createNewFile()
+    }
+
+    /** [table]'s page damaged: two marked starts report it, and the file and its marker stay. */
+    private fun reportedAndKept(table: String) {
+        val file = BrokenDatabases.current(context, table)
+        BrokenDatabases.damage(file, table)
+        val bytes = file.readBytes().drop(100).toByteArray()
+        mark(table)
+
+        repeat(2) {
+            assertEquals("start ${it + 1}", null, opened(table))
+            assertTrue(ProtectedOpenHelperFactory.corruptMarker(context, table).exists())
+        }
+        // Past the 100-byte header, whose journal-mode bytes an open sets.
+        assertArrayEquals(bytes, file.readBytes().drop(100).toByteArray())
+    }
+
     /** A healthy table of farms over a damaged table of ticks: the open succeeds and a later query meets it. */
     @Test
     fun corruptionMetByALaterQueryKeepsTheFile_andTheNextStartReportsIt() {

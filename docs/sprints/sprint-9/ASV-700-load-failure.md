@@ -24,7 +24,7 @@
 - [x] No failure kind deletes, replaces or writes over the saved data: `LoadFailureDatabaseTest`.
 - [x] The alert shows with iOS's words and closes by its button: `LoadFailureShellTest`.
 - [x] Background work writes nothing and does not crash: `LoadFailureBackgroundTest`.
-- [x] A damaged database is not sent to a backup: `BackupOfADamagedDatabaseTest`.
+- [x] A database with a table or index that cannot be read is not sent to a backup: `BackupOfADamagedDatabaseTest`, `PageDamageTest`. Damage outside those is sent (table below).
 - [x] `UpgradeFrom612Test` and `Migration4To5Test` stay green.
 - [x] Validate command green (`.claude/sprint-config.json`): CI `build` on the head of [PR 446](https://github.com/jetmax25/AndroidStardewValley/pull/446/checks).
 
@@ -50,8 +50,10 @@ A temporary test opened each case with the code at `051c7fe4`.
 | The chosen farm and viewed farmhand are not stored while on it | Its ids are not the player's (iOS uses no farm memory then) |
 | Background work asks `FarmStore.isSaved()`, which never starts the throwaway | A process started by a widget must leave the retry to the screen opened later |
 | No copy of the unreadable file | The file itself is left in place; a full disk would fail the copy; Android already keeps a backup |
-| **Ruling (review round 2): saved progress that can be read is always served.** The throwaway is used only when opening, migrating or reading the saved data fails, never because a pragma answers something other than "ok" | An orphaned page, a wrong freelist count or a stale index entry fail `quick_check` or `integrity_check` while the data reads; deciding on them would shut the player out at every start. iOS runs no check |
-| One judgement, `SavedData.readEveryRow` (every row of every app table, through the table), used by the open of a marked file and by the backup agent | The two cannot disagree. The open pays for it only after corruption was seen; the agent on every backup |
+| **Ruling (review rounds 2 and 3): progress is served when everything the app itself reads can be read: every table, and every index. A pragma never decides.** | An orphaned page, a wrong freelist count or a stale index entry fail `quick_check` or `integrity_check` while the data reads; deciding on them would shut the player out at every start. iOS runs no check |
+| One judgement, `SavedData.readEveryRow`, used by the open of a marked file and by the backup agent: every table `sqlite_master` lists (Room's, Android's and SQLite's own too), through the table and through each index | The same read, so they say the same of the same file (`PageDamageTest` checks it page by page). The open pays for it only after corruption was seen; the agent on every backup |
+| The index walk is `SELECT *`, not only the indexed columns | It follows each entry to its row, as the app's queries do: an entry for a missing row fails them while the indexed columns alone would read. A stale entry whose row exists still reads |
+| Partial and expression indexes are not walked | A query without a `WHERE` cannot name them; the schema has neither (`everyIndexOfTheSchemaIsWalked`) |
 | The agent holds a file back and marks it only on `SQLiteDatabaseCorruptException` from that read | Sending an unreadable file would replace a good earlier copy; the mark makes the next start report it |
 | The alert's "closed" lasts one process, on `StoreHealth` | Saved instance state outlives the process, which hid the alert over an empty farm |
 | The farmhand picked on the throwaway is kept in memory on `FarmStore` | As the chosen farm is |
@@ -77,6 +79,11 @@ A temporary test opened each case with the code at `051c7fe4`.
 | The unsaved farm selection | background and shell tests |
 | The alert | the corrupt-file shell test |
 | The backup agent's read | the corrupt-file, framework-callback and damaged-table backup tests |
+| The walk of the indexes | the damaged-index and dangling-entry tests, the damaged-table-or-index backup test, both `PageDamageTest` cases |
+| The list from `sqlite_master` (three names instead) | the added-table and sequence-table tests, the backup test, both `PageDamageTest` cases |
+| `NOT INDEXED` | `theTableItselfIsReadWhereTheIndexWouldDo` |
+| The walk following entries to rows | `anIndexEntryForAMissingRowIsReported` |
+| Leaving out partial and expression indexes | `aTableAddedLaterIsReadWithoutBeingNamed` |
 | The `onFullBackup` override | `theFrameworksCallbackIsGuarded` |
 | The mark the agent writes | `aCorruptDatabaseIsNotSentAndIsKeptAndMarked` |
 | The acknowledgement kept in the process (saved state instead) | `aClosedAlertShowsAgainInANewProcess` |
@@ -88,10 +95,12 @@ A temporary test opened each case with the code at `051c7fe4`.
 | The shell's farmhand wiring | `aFarmhandCanStillBeViewed_andTheChoiceIsNotStored` |
 | Controls: alert always up, an untranslated button, backup always refused | `anOrdinaryStartShowsNoAlert`, `theAlertIsInTheDevicesLanguage`, `aHealthyOneANewerOneAndNoneAreSent` |
 
+**Every page damaged in turn** (`PageDamageTest`, two small databases, with and without auto-vacuum; each page overwritten with `0x5A`, the app's own DAO reads and writes; it prints the table, which is in the PR body). Every page in a table or index the app reads ends in the alert by the second start and is held back from backup. Served and sent: free pages, the last page of a long value's overflow chain (it reads as wrong text with no error), and, with writes failing at every start, the free-list trunk and the pointer map.
+
 **Emulator** (`Medium_Phone_API_35`, read-only, airplane mode, under the lock; A4 exception as A23), debug APK, database overwritten with 8 KB of random bytes: the alert shows over the app on a throwaway farm; the file's md5 is the same after two starts; no `FATAL EXCEPTION`; with the good file put back the next start shows the farm again.
 
 **Emulator again after review round 2** (same AVD and conditions): a corrupted database shows the alert; "Keep My Data" closes it; after `am kill` the return from Recents starts a new process and the alert is there again; the file's md5 is unchanged; with the good file back the farm returns; no `FATAL EXCEPTION`.
 
 **Backup, local transport only:** a good database backs up and restores. With the damaged one the agent throws before any file is handed over and the local transport rejects the package (Android 15's `BackupAgent` still writes end-of-data and reports the call complete, read from its bytecode); the file on the device is unchanged. The local transport then restores nothing: it deletes its own earlier archive when a backup is cancelled. Whether Google's transport keeps the earlier cloud copy is **not proven**.
 
-**Not proven:** Google's backup transport (above); a real full disk; a zero-length file (SQLite reads it as a new database, so nothing is left to keep); corruption met while running still fails that query, which can end the app once before the next start reports it; SQLite itself discards a side file that is not valid. A file with a stale index entry is served, and a write to that row fails each time until it is repaired (no `REINDEX` here).
+**Not proven:** Google's backup transport (above); a real full disk; a zero-length file (SQLite reads it as a new database, so nothing is left to keep); corruption met while running still fails that query, which can end the app before the next start reports it, and more than once for damage outside every table and index (free-list trunk, pointer map), where writes keep failing; SQLite itself discards a side file that is not valid. A file with a stale index entry is served, and a write to that row fails each time until it is repaired (no repair here).

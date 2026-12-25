@@ -74,7 +74,47 @@ object BrokenDatabases {
         )
     }
 
-    /** Overwrites [table]'s first page: its rows cannot be read. */
+    /** The unique index keeps an entry for a row the table no longer has. */
+    fun danglingIndexEntry(context: Context, name: String): File = current(context, name).also { file ->
+        sql(
+            file,
+            "INSERT INTO tracker_progress (farmId, domain, entityId, completed, playerId, uuid) " +
+                "VALUES (1, 'fish', 'gone', 1, '', 'gone')",
+        )
+        val index = "index_tracker_progress_farmId_domain_entityId_playerId"
+        val (root, definition) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("SELECT rootpage, sql FROM sqlite_master WHERE name = '$index'", null)
+                .use { it.moveToFirst(); it.getInt(0) to it.getString(1) }
+        }
+        sql(file, "PRAGMA writable_schema = ON", "DELETE FROM sqlite_master WHERE name = '$index'")
+        sql(file, "DELETE FROM tracker_progress WHERE entityId = 'gone'")
+        sql(
+            file,
+            "PRAGMA writable_schema = ON",
+            "INSERT INTO sqlite_master VALUES ('index', '$index', 'tracker_progress', $root, " +
+                "'${definition.replace("'", "''")}')",
+        )
+    }
+
+    /**
+     * Statistics that have the planner read all of `legacy_unmapped` from its index, which holds every column, unless a
+     * query says `NOT INDEXED`: the table's pages are then never looked at.
+     */
+    fun preferLegacyIndex(file: File) = sql(
+        file,
+        "ANALYZE",
+        "DELETE FROM sqlite_stat1",
+        "INSERT INTO sqlite_stat1 VALUES ('legacy_unmapped', 'index_legacy_unmapped_farmId_v4Column_v4Id', '60 60 1 1 sz=10')",
+        "INSERT INTO sqlite_stat1 VALUES ('legacy_unmapped', NULL, '60 sz=200')",
+    )
+
+    /** How SQLite would run [query]. */
+    fun plan(file: File, query: String): String =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("EXPLAIN QUERY PLAN $query", null).use { it.moveToFirst(); it.getString(3) }
+        }
+
+    /** Overwrites the first page of [table], a table or an index: it cannot be read. */
     fun damage(file: File, table: String) {
         val (page, size) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }

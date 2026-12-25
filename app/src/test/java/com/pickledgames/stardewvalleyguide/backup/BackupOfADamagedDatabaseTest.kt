@@ -103,15 +103,36 @@ class BackupOfADamagedDatabaseTest {
         }
     }
 
-    /** A page no start reads until a screen asks for it: the agent reads every row. */
+    /** An index that covers its table must not stand in for it. */
     @Test
-    fun aDamagedTableIsHeldBackAndMarked() {
+    fun theTableItselfIsReadWhereTheIndexWouldDo() {
         val file = BrokenDatabases.current(context, StardewDatabase.DATABASE_NAME)
-        BrokenDatabases.damage(file, "tracker_progress")
+        BrokenDatabases.preferLegacyIndex(file)
+        assertTrue("COVERING INDEX" in BrokenDatabases.plan(file, "SELECT * FROM legacy_unmapped"))
+        BrokenDatabases.damage(file, "legacy_unmapped")
 
         assertEquals(0, backUp())
+    }
 
-        assertTrue(marker.exists())
+    /** Pages a start need not read: the agent reads every table and index. */
+    @Test
+    fun anUnreadableTableOrIndexIsHeldBackAndMarked() {
+        listOf(
+            "tracker_progress",
+            "index_tracker_progress_farmId_domain_entityId_playerId",
+            "legacy_unmapped",
+            "index_legacy_unmapped_farmId_v4Column_v4Id",
+            "room_master_table",
+            "sqlite_sequence",
+        ).forEach { page ->
+            marker.delete()
+            val file = BrokenDatabases.current(context, StardewDatabase.DATABASE_NAME)
+            BrokenDatabases.damage(file, page)
+
+            assertEquals(page, 0, backUp())
+
+            assertTrue(page, marker.exists())
+        }
     }
 
     @Test
