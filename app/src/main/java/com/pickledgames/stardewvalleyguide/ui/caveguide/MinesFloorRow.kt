@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 
 /*
  * ASV-569: one floor as the Mines screens draw it, iOS `MinesFloorRowView`, `MinesItemIconButton`, `MinesMonsterNameButton`
@@ -129,14 +131,20 @@ fun MinesFloorRowView(
 
 /**
  * An item's sprite as a button (iOS `MinesItemIconButton`): a 44 dp square target ([CaveGuideMetric.iconTarget], GUIDELINES
- * Accessibility 6), the art inside, nothing drawn inside it (a transparent square, not iOS's glass square) when [sprite] is null or has no art. A button named [name].
+ * Accessibility 6), the art inside, or the card background filling the square when [sprite] is null or has no art (iOS
+ * `StardewPalette.cardBackground`), so the button can be seen. A button named [name].
  */
 @Composable
 fun MinesItemIconButton(name: String, sprite: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    // Whether the export has the art at all, so a sprite still decoding does not flash the square.
+    val hasArt = remember(sprite) { sprite != null && SpriteResolver.find(context, sprite) != null }
+    val blank = StardewTheme.colors.surfaceCard
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(CaveGuideMetric.iconTarget)
+            .then(if (hasArt) Modifier else Modifier.background(blank))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 role = Role.Button

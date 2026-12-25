@@ -39,6 +39,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCenteredRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScrollState
+import com.pickledgames.stardewvalleyguide.ui.design.StardewListSearch
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
@@ -136,7 +137,7 @@ internal fun ResourceFinderScreen(
  * ([rememberKeyedScope], A14, A18). The finder keeps no list choices to reload; its Dangerous mode is read through the
  * progress flow, so a switch made on the Mines home shows with no re-read (iOS `viewWillAppear` calls `reload()`). The
  * openers are set in a [DisposableEffect] and cleared, by identity, when the screen leaves (A22). Back keeps the scroll
- * ([StardewListScrollState.Saver], settled once the rows arrive).
+ * ([rememberFinderScroll]).
  */
 @Composable
 private fun ResourceFinder(
@@ -148,14 +149,12 @@ private fun ResourceFinder(
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
-    // Back keeps the scroll: the rows arrive after the first measure (header only), which a plain list state would clamp.
-    val scroll = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
-    LaunchedEffect(scroll) { scroll.restoreWhenRowsArrive() }
     val farmId by remember(deps.farmStore) { deps.farmStore.currentFarmId() }.collectAsState(initial = null)
     val id = farmId
     val player = rememberChecklistPlayer()
     if (tables == null || id == null) {
-        FinderList(scroll, search, { search = it }, modifier) {}
+        // Only the field draws here: nothing to scroll, and the saved positions wait for the rows.
+        FinderList(remember { StardewListScrollState() }, search, { search = it }, modifier) {}
         return
     }
     val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore)
@@ -188,6 +187,12 @@ private fun ResourceFinder(
         }
     }
     val state by model.state.collectAsState()
+    // Before the farm's rows are read, the saved field and pick say which of the two is on screen.
+    val scroll = rememberFinderScroll(
+        showsResults = if (state.isLoaded) state.showsResults else StardewListSearch(search).isActive && picked == null,
+        search = state.search,
+        picked = state.selectedItemId,
+    )
     FinderList(scroll, search, { text -> search = text; model.setSearch(text) }, modifier) {
         if (!state.isLoaded) return@FinderList
         if (state.showsResults) {
@@ -212,6 +217,23 @@ private fun ResourceFinder(
             state.selection?.let { selection -> detail(selection, tables, model) }
         }
     }
+}
+
+/**
+ * The scroll position of what the finder shows: the result list and the picked item's page (with the chips) each have
+ * their own, so a pick from far down the results opens its page at the top. A new search starts the results at the top
+ * (where the field is) and a new pick starts its page there. Both are kept for Back and a rotation: the rows arrive
+ * after the first measure (header only), which a plain list state would clamp.
+ */
+@Composable
+private fun rememberFinderScroll(showsResults: Boolean, search: String, picked: String?): StardewListScrollState {
+    val results = rememberSaveable(StardewListSearch(search).text, saver = StardewListScrollState.Saver) {
+        StardewListScrollState()
+    }
+    val page = rememberSaveable(picked, saver = StardewListScrollState.Saver) { StardewListScrollState() }
+    LaunchedEffect(results) { results.restoreWhenRowsArrive() }
+    LaunchedEffect(page) { page.restoreWhenRowsArrive() }
+    return if (showsResults) results else page
 }
 
 /** The field above [content]: iOS `CaveGuideSearchField`, CoreUI's list field with no "Sort & filter". */
