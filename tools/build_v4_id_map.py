@@ -3,7 +3,7 @@
 
 The v4 `Farm` row keeps three checklists as comma-joined strings (`database/Converters.kt`):
 
-| Column                 | v4 id                               | Source (`app/src/main/res/raw`)                    |
+| Column                 | v4 id                               | Source (`tools/v4_raw`)                              |
 |------------------------|-------------------------------------|----------------------------------------------------|
 | `communityCenterItems` | item name + bundle name             | `community_center.json`                            |
 | `museumItems`          | item name + collection name         | `artifacts.json`, `minerals.json`, `lost_books.json` |
@@ -41,7 +41,7 @@ Each shape also gets a DB v3 seed, `v4_seed.v3.db`, `v4_seed.v1_0.v3.db`, `v4_se
 `Remix: ` and Joja bundles' ids, which came later), farm 2 a small set with pre-3->4 spellings. The
 last released app is on DB v3, so every real upgrade runs 3 -> 4 -> 5.
 
-Inputs: the `res/raw` files above, `ChecklistIdMigration.kt`, the iOS tables in
+Inputs: the `tools/v4_raw` files above, `ChecklistIdMigration.kt`, the iOS tables in
 `app/src/main/assets/guidedata/` (`Bundles.json`, `JojaProjects.json`, `Museum.json`, `Fish.json`)
 and the hand-written alias table `tools/v4_id_aliases.json` for every name that differs from iOS.
 """
@@ -57,7 +57,7 @@ import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-RAW = REPO_ROOT / "app" / "src" / "main" / "res" / "raw"
+RAW = REPO_ROOT / "tools" / "v4_raw"  # the old app's game data, no longer shipped (ASV-686)
 GUIDEDATA = REPO_ROOT / "app" / "src" / "main" / "assets" / "guidedata"
 MIGRATION_KT = (REPO_ROOT / "app" / "src" / "main" / "java" / "com" / "pickledgames" / "stardewvalleyguide"
                 / "database" / "ChecklistIdMigration.kt")
@@ -159,7 +159,7 @@ def old_spelling(column: str, src: dict, pairs) -> str | None:
 
 
 def current_ids() -> dict[str, list[tuple[str, dict]]]:
-    """Per column, `(v4Id, source)` for every id today's res/raw files produce."""
+    """Per column, `(v4Id, source)` for every id the tools/v4_raw files produce."""
     out: dict[str, list[tuple[str, dict]]] = {c: [] for c in COLUMNS}
     cc = load_json(RAW / "community_center.json")
     for room, room_value in cc.items():

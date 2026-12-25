@@ -131,7 +131,7 @@ class FarmStoreTest {
     }
 
     @Test
-    fun contextUpdatesAndTheCurrentFarmFollowsTheOldScreensChoice() = runBlocking {
+    fun contextUpdatesAndTheCurrentFarmFollowsTheStoredChoice() = runBlocking {
         val a = newFarm("A")
         val b = newFarm("B")
         preferences.edit().clear().commit()
@@ -149,9 +149,8 @@ class FarmStoreTest {
         assertEquals("B", saved.name)
         assertEquals(FarmContext.NEW_FARM_DEFAULT, store.farms().first().single { it.id == a }.context)
 
-        // An old screen's rename writes neither the context nor the checklists.
-        val oldCopy = Farm("Renamed", FarmType.Forest, id = b)
-        farmDao.updateFarm(oldCopy)
+        // A rename writes the name and type only: the rest of the context stays.
+        farmDao.updateNameAndType(b, "Renamed", FarmType.Forest.type)
         val renamed = store.farms().first().single { it.id == b }
         assertEquals("Renamed", renamed.name)
         assertEquals(edited.copy(day = 28, year = 1, playerCount = 8, farmType = FarmType.Forest), renamed.context)
