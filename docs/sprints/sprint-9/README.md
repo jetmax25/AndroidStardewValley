@@ -1,8 +1,8 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: closing** (25 December 2026). 34 of 35 tickets are merged. Open: ASV-705 (#450, in review) and a short repeat of the exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+**Status: closing** (25 December 2026). All 35 tickets are merged. Open: a short repeat of the exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
 
-<!-- TODO close: when ASV-705 and the demo repeat are in, set Status to closed. -->
+<!-- TODO close: when the demo repeat is in, set Status to closed. -->
 
 ## Goal
 
@@ -56,7 +56,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-701](ASV-701-widget-previews-footnote.md) | Widget picker previews and the Pro footnote (added from the audit) | ui | ASV-625, ASV-668, ASV-699 | done | #444 |
 | [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
 | [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
-| ASV-705 | Fix what the exit demo found (added from the demo) | ui | the exit demo | in review <!-- TODO ASV-705 --> | #450 |
+| [ASV-705](ASV-705-demo-findings.md) | Fix what the exit demo found (added from the demo) | ui | the exit demo | done | #450 |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -108,7 +108,7 @@ Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702, 704 and 705 (700, 
 | 4 | Pass |
 | 5 | Pass for the three languages named; the **Ask** label was cut in Spanish, French and Brazilian Portuguese (ASV-705) |
 | 6 | Pass; the status bar icons were unreadable on the tablet size (ASV-705) |
-| 7 | **Fail** for a bundle of reminders: tapping it opened the last screen, not Today (ASV-705) |
+| 7 | **Fail** for a bundle of reminders: tapping it opened the last screen, not Today (ASV-705). Fixed by ASV-705; to be run again <!-- TODO final demo: step 7 --> |
 | 8 | Partly checked: the "Email Not Available" alert showed, with its three buttons stacked (correct, by ruling). The "To" field with a mail app was not checked |
 | 9 | Pass |
 
@@ -118,7 +118,7 @@ Also found, outside the steps: the keyboard came up after **Set kills** → **Se
 |---|---|---|
 | ![Abigail's page](demo/03-link-abigail.png) | ![Today in Japanese](demo/05-ja-JP-today.png) | ![Sidebar, grid and Abigail's page](demo/06-tablet-abigail-detail.png) |
 
-**Repeat still owed:** a short upgrade run (ASV-700 changes how the database opens) and the five points ASV-705 fixes. <!-- TODO final demo: the orchestrator sends the results. Then tick the MATRIX "Cut-over" row. -->
+**Repeat still owed:** a short upgrade run (ASV-700 changes how the database opens) and the five points ASV-705 (#450) fixes, step 7 among them. ASV-705 saw its fixes on an emulator with a debug build, not the release APK. <!-- TODO final demo: the orchestrator sends the results. Then tick the MATRIX "Cut-over" row. -->
 
 Before the exit demo, single tickets saw parts of these steps on an emulator (ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
 
@@ -126,7 +126,7 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 
 | Item | Where | Why |
 |---|---|---|
-| What the exit demo found | ASV-705, #450 <!-- TODO ASV-705 --> | Not merged yet. |
+| Small gaps left by ASV-705 (faint status icons on a landscape tablet in the light theme; API 29 and 30 and a hardware keyboard not run; test gaps) | BACKLOG 19.46 to 19.50 | Found in review, none blocks. |
 | Repair of damage the app can read past | BACKLOG 19.36 | ASV-700 keeps and reports the file; it repairs nothing. |
 | Android 10 to 14 | BACKLOG 19.40 to 19.45 | No device or emulator below API 35 was run. |
 | "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
@@ -137,9 +137,9 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 
 ## Close-out
 
-<!-- TODO close: add ASV-705 and the demo repeat. -->
+<!-- TODO close: add the demo repeat. -->
 
-34 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" waits for the demo repeat. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+35 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" waits for the demo repeat. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
 
 The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
 
@@ -192,5 +192,6 @@ The two decisions under "Owner steps".
 | The old launch purchase sheet is not ported (ASV-684). | iOS has none (D1, D8). |
 | Two alert buttons sit side by side; a tap outside an alert does nothing (ASV-687). | As iOS. |
 | Saved progress that can be read is always served; only a real failure to open, migrate or read it shows the alert, and nothing is repaired (ASV-700). | A check that fails on harmless damage would lock the player out. |
+| The assistant's shown text is cleaned of wiki markup, the **Ask** button has no width cap and its placeholder wraps (ASV-705; DECISIONS A26). | Unreadable answers and cut words. |
 | ASV-674, 675, 700, 701, 702, 704 and 705 were added mid-sprint. | Review findings, a CI failure, the audit and the exit demo. |
 | A4 widened: tickets used the emulator under the lock (DECISIONS A24). | The JVM cannot show these. |

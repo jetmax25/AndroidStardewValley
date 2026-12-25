@@ -22,7 +22,7 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 
 **Sprint 8 close (2026-12-24).** All 29 sprint-8 tickets merged (#380 to #410, without #390 and #407). Done and removed, each checked in the code at `1ad5115c`: 5.9 (ASV-605), 5.10 and 17.2 (ASV-608), 8.3.6 (ASV-603), 10.5.1 (ASV-603, 606), 15.10, 15.24 and 16.4.4 (ASV-634), 15.12 and 15.13 (ASV-633), 15.17 (ASV-605; its rotation note is a cut-over device check, ASV-683), 15.20, 16.4.1 and 16.4.2 (ASV-631), 16.1.1, 16.3.4 and 16.3.7 (ASV-630), 16.4.3 (ASV-632), 17.3 (ASV-601: matches iOS). 17.1 stays open. Other rows still tagged S8 had no sprint-8 ticket ([sprint-8/BACKLOG-TRIAGE.md](sprint-8/BACKLOG-TRIAGE.md)) and carry to the next plan. Section 18 holds the sprint-8 follow-ups; ASV-693 takes them, except 18.1.2 (ASV-682), 18.1.4 (ASV-685) and 18.1.12 (later).
 
-**Sprint 9 close (2026-12-25).** 34 of the 35 sprint-9 tickets are merged (ASV-705, #450, was still in review when this was written). Done and removed, from the tickets' pull requests and checked in the code or the tests at `48184b69`: 2.7, 2.8, 2.11, 3.8, 5.1, 8.1.1, 8.1.2, 8.2.4, 8.3.3, 8.4.6, 8.6.2, 8.7.1 (this close-out), 9.1.5, 9.3.8, 10.5.3, 10.5.4, 11.2.1, 11.2.4, 11.3.2, 11.4.2, 11.6.2, 11.6.3, 11.7.1, 11.8.3, 11.8.6, 11.9.13 (the old screens are gone), 13.1.4, 13.5.6 (the crop page; iOS keeps the fruit-tree name beside its frame), 14.1.11, 14.1.12, 15.4, 15.7, 15.15, 15.16, 15.28, 15.31 to 15.35, 16.1.2 to 16.1.5, 16.1.7 to 16.1.10, 17.1, 18.1.1, 18.1.3 to 18.1.11, 18.2.1 to 18.2.9, 18.2.11 and 18.3.1 to 18.3.3. Narrowed: 4.6, 10.5.2, 11.8.4, 16.2.3, 18.1.2, 18.2.10. Section 19 holds the sprint-9 follow-ups. Rows still tagged S2, S4, S8 or S9 had no ticket and wait for a later plan.
+**Sprint 9 close (2026-12-25).** All 35 sprint-9 tickets are merged (#411 to #450; ASV-705 fixed what the exit demo found). Done and removed, from the tickets' pull requests and checked in the code or the tests at `48184b69`: 2.7, 2.8, 2.11, 3.8, 5.1, 8.1.1, 8.1.2, 8.2.4, 8.3.3, 8.4.6, 8.6.2, 8.7.1 (this close-out), 9.1.5, 9.3.8, 10.5.3, 10.5.4, 11.2.1, 11.2.4, 11.3.2, 11.4.2, 11.6.2, 11.6.3, 11.7.1, 11.8.3, 11.8.6, 11.9.13 (the old screens are gone), 13.1.4, 13.5.6 (the crop page; iOS keeps the fruit-tree name beside its frame), 14.1.11, 14.1.12, 15.4, 15.7, 15.15, 15.16, 15.28, 15.31 to 15.35, 16.1.2 to 16.1.5, 16.1.7 to 16.1.10, 17.1, 18.1.1, 18.1.3 to 18.1.11, 18.2.1 to 18.2.9, 18.2.11 and 18.3.1 to 18.3.3. Narrowed: 4.6, 10.5.2, 11.8.4, 16.2.3, 18.1.2, 18.2.10. Section 19 holds the sprint-9 follow-ups. Rows still tagged S2, S4, S8 or S9 had no ticket and wait for a later plan.
 
 ## 2. Components and art
 
@@ -412,7 +412,7 @@ All rows done at the sprint-9 close (see the note at the top).
 
 ## 19. Sprint 9 follow-ups
 
-From the reviews of #411 to #449, the tickets' close-outs, the parity audit (ASV-699; its gap numbers G1 to G6), an audit of Android 10 to 14 and the orchestrator's ledger. Read, not reproduced, unless a row says otherwise. Rows 19.1 (ASV-700), 19.2, 19.3 and 19.8 of the audit's proposal are done (ASV-701, ASV-704), and it has no 19.6.
+From the reviews of #411 to #450, the tickets' close-outs, the parity audit (ASV-699; its gap numbers G1 to G6), an audit of Android 10 to 14 and the orchestrator's ledger. Read, not reproduced, unless a row says otherwise. Rows 19.1 (ASV-700), 19.2, 19.3 and 19.8 of the audit's proposal are done (ASV-701, ASV-704), and it has no 19.6.
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
@@ -456,3 +456,8 @@ From the reviews of #411 to #449, the tickets' close-outs, the parity audit (ASV
 | 19.43 | Check the ad banner's width near 480 dp of height on API 29 (audit; by reading). | later | A banner could be sized wrong. |
 | 19.44 | The sidebar's display cutout on API 29 is unproven: its `SplitShellTest` case fails there, cause not known. | later | Possible overlap with a cutout. |
 | 19.45 | A CI run at old SDKs: it needs one Gradle configuration per `android-all` jar and fixes to tests that assume API 35. | later | CI runs SDK 35 only. |
+| 19.46 | On a landscape tablet in the light theme the white status icons at the right sit on mid-blue and are faint (2.9:1, measured on a picture; ASV-705). | later | Hard to read. |
+| 19.47 | A hardware keyboard, and API 29 and 30, were not run for the search field, the status icons and the reminder group (ASV-705). | later / device check | Unproven there. |
+| 19.48 | `utils/AndroidRegexSourceTest` gaps: it does not see string templates' contents, `.plus`, `.replace` or `.format` on a literal, `::Regex`, `String::toRegex`, `.toPattern()` or an import alias, and it accepts `\pL`, unbounded look-behind and `(?U)`, which the JVM accepts and API 35 refuses. Its `\p{java…}` rule is stricter than needed (review of #450). | later | A pattern could pass the tests and crash on a device. |
+| 19.49 | No test leaves the sidebar layout in the dark theme (`ShellStatusBarTest`; review of #450). | later | Unpinned. |
+| 19.50 | `ui/assistant/AssistantViewModel.kt` catches only `Exception` around an answer, so an `Error` (as the bad pattern raised) would still close the app (review of #450). | later | One bad answer path can end the app. |

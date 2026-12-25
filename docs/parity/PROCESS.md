@@ -58,6 +58,7 @@ Every `ui` dispatch carries this checklist (sprint 4 reviews; DECISIONS A12–A1
 - Goldens render the same on the Mac and on Linux CI (no smoothed scaling of sprites).
 - A test of focus or scroll position runs in touch mode (`useTouchMode`, `ui/design/OutsideTap.kt`), as a finger's taps do; out of it a cleared focus can scroll a page (ASV-688).
 - New SQL is checked against SQLite 3.22 to 3.32 (`minSdk` 29: Android 10 to 13): CI runs SDK 35 only, whose SQLite accepts more (ASV-700).
+- A regex must hold on Android's ICU engine; JVM tests do not prove it. An unescaped `}` passed every JVM test and CI and was caught only in review, by running the class on an emulator (ASV-705; `AndroidRegexSourceTest` now catches that case, not every one).
 
 ## Shared status files
 
