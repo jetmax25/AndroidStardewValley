@@ -34,6 +34,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import com.pickledgames.stardewvalleyguide.ui.design.tapOutsideTheDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 
 /**
  * ASV-130: the feedback email's contents and the mail app → alert fallback.
@@ -320,6 +322,45 @@ class FeedbackComposerTest {
         compose.onNodeWithText("Email Not Available").assertDoesNotExist()
         assertNull(composer.alertMessage)
         assertTrue(env.copied.isEmpty())
+    }
+
+    /** ASV-687 (BACKLOG 15.7): as iOS's alert, a tap outside keeps it. */
+    @Test
+    fun aTapOutsideKeepsTheAlertOpen() {
+        val composer = composer(FakeEnvironment(hasMailApp = false))
+        composer.present(FeedbackKind.GENERAL)
+        compose.setContent { StardewTheme { FeedbackAlertHost(composer) } }
+        compose.onNodeWithText("Email Not Available").assertIsDisplayed()
+
+        compose.runOnUiThread { tapOutsideTheDialog() }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Email Not Available").assertIsDisplayed()
+        assertEquals(composer.message(FeedbackKind.GENERAL), composer.alertMessage)
+    }
+
+    /** ASV-687: the open alert is saved, so a rotation keeps it, and a closed one stays closed. */
+    @Test
+    fun theOpenAlertSurvivesARestore() {
+        shadowOf(ApplicationProvider.getApplicationContext<Application>()).checkActivities(true)
+        val restoration = StateRestorationTester(compose)
+        lateinit var composer: FeedbackComposer
+        restoration.setContent {
+            composer = rememberFeedbackComposer()
+            StardewTheme { FeedbackAlertHost(composer) }
+        }
+        compose.runOnIdle { composer.present(FeedbackKind.DATA_ISSUE, "Item: Parsnip") }
+        compose.onNodeWithText("Email Not Available").assertIsDisplayed()
+        val first = composer
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        compose.onNodeWithText("Subject: Stardew Guide: Incorrect info — Item: Parsnip", substring = true).assertIsDisplayed()
+        assertTrue("not a new composer", composer !== first)
+
+        compose.onNodeWithText("OK").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Email Not Available").assertDoesNotExist()
     }
 
     /** The real environment on a device with no mail app: the alert shows and "Copy Address" fills the clipboard. */

@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.ui.more
 import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +13,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -27,7 +24,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -38,22 +34,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.more.MoreModel
@@ -67,6 +54,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewHeaderFooter
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
@@ -80,6 +69,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import kotlinx.coroutines.flow.flowOf
 import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /*
  * The More screen (ASV-518). iOS source (`034ccf35`): `Packages/AppShell/Sources/AppShell/AppShellCoordinator.swift`
@@ -129,7 +122,16 @@ fun MoreScreen(model: MoreModel?, feedback: FeedbackComposer, modifier: Modifier
         }
     }
     FeedbackAlertHost(feedback)
-    if (model != null && state?.privacyError == true) PrivacyAlert(onDismiss = model::dismissPrivacyError)
+    // Saved by the screen, as the model is built again after a rotation.
+    var privacyAlert by rememberSaveable { mutableStateOf(false) }
+    val privacyError = state?.privacyError == true
+    LaunchedEffect(privacyError) { if (privacyError) privacyAlert = true }
+    if (privacyAlert) {
+        PrivacyAlert(onDismiss = {
+            privacyAlert = false
+            model?.dismissPrivacyError()
+        })
+    }
 }
 
 /** Every section of [state]: its plank, its rows, then its footer. The Privacy row presents over [activity]. */
@@ -263,66 +265,25 @@ private fun ContactFooter(text: String) {
 }
 
 /**
- * iOS's privacy error alert (`MoreViewController.swift:426-431`) drawn as [FeedbackAlertHost] draws "Email Not
- * Available": a [MoreScreenMetric.ALERT_WIDTH] card, the bold title "Privacy Options Unavailable", the message, then one
- * full-width "OK" under a hairline, which (as a tap outside or Back) calls [onDismiss].
+ * iOS's privacy error alert (`MoreViewController.swift:426-431`), a [StardewAlert]: "Privacy Options Unavailable", the
+ * message and "OK", which (as Back) calls [onDismiss]. A tap outside keeps it.
  */
 @Composable
 private fun PrivacyAlert(onDismiss: () -> Unit) {
-    val colors = StardewTheme.colors
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .testTag(MoreScreenMetric.PRIVACY_ALERT_TAG)
-                .semantics { paneTitle = MoreStrings.PRIVACY_UNAVAILABLE_TITLE }
-                .width(MoreScreenMetric.ALERT_WIDTH)
-                .clip(RoundedCornerShape(StardewRadius.card))
-                .background(colors.surfaceCard),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    MoreStrings.PRIVACY_UNAVAILABLE_TITLE,
-                    style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    MoreStrings.PRIVACY_UNAVAILABLE_MESSAGE,
-                    style = StardewTheme.textStyle(StardewTextRole.Body),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            HorizontalDivider(thickness = (1f / LocalDensity.current.density).dp, color = colors.separator)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
-                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onDismiss)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    MoreStrings.OK,
-                    style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.tint, shadow = null, fontWeight = FontWeight.Bold),
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-    }
+    StardewAlert(
+        title = MoreStrings.PRIVACY_UNAVAILABLE_TITLE,
+        message = MoreStrings.PRIVACY_UNAVAILABLE_MESSAGE,
+        actions = listOf(StardewAlertAction(MoreStrings.OK, isCancel = true, onClick = onDismiss)),
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag(MoreScreenMetric.PRIVACY_ALERT_TAG),
+    )
 }
 
-/** The screen's own tags (the rows carry the model's, iOS's identifiers) and the alert's width. */
+/** The screen's own tags (the rows carry the model's, iOS's identifiers). */
 object MoreScreenMetric {
     /** The Contact footer, the one with the address. */
     const val CONTACT_FOOTER_TAG: String = "more_contact_footer"
 
     /** The "Privacy Options Unavailable" alert. */
     const val PRIVACY_ALERT_TAG: String = "more_privacy_alert"
-
-    /** iOS's alert width (270 pt), as "Email Not Available"'s. */
-    val ALERT_WIDTH = 270.dp
 }

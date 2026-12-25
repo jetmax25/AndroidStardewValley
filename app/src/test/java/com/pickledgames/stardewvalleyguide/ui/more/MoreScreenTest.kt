@@ -97,6 +97,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import com.pickledgames.stardewvalleyguide.ui.design.tapOutsideTheDialog
+import androidx.compose.ui.test.junit4.StateRestorationTester
 
 /**
  * ASV-518: the More screen through its route ([moreDestinations]), over the app's real settings file ([AppSettings] on
@@ -205,9 +207,10 @@ class MoreScreenTest {
         data: GuideData = guideData,
         shellTheme: Boolean = false,
         privacyOptions: PrivacyOptionsPresenting? = null,
+        tester: StateRestorationTester? = null,
     ) {
         val dependencies = deps(feedback, data)
-        compose.setContent {
+        val content: @Composable () -> Unit = {
             val theme: @Composable (@Composable () -> Unit) -> Unit = if (shellTheme) {
                 { content -> ShellTheme(AppSettings.create(context), content) }
             } else {
@@ -223,6 +226,7 @@ class MoreScreenTest {
                 }
             }
         }
+        if (tester != null) tester.setContent(content) else compose.setContent { content() }
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.ROOT)).fetchSemanticsNodes().isNotEmpty() }
     }
 
@@ -586,6 +590,37 @@ class MoreScreenTest {
         compose.onNodeWithTag(MoreScreenMetric.PRIVACY_ALERT_TAG).assertDoesNotExist()
         compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
         assertEquals(1, fake.presenters.size)
+    }
+
+    /** ASV-687 (BACKLOG 15.7): a tap outside keeps the alert; only "OK" or Back closes it. */
+    @Test
+    fun aTapOutsideKeepsThePrivacyAlertOpen() {
+        showMore(privacyOptions = FakePrivacyOptions(required = true, error = IllegalStateException("UMP 1")))
+        row(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.onNodeWithText("Privacy Options Unavailable").assertIsDisplayed()
+
+        compose.runOnUiThread { tapOutsideTheDialog() }
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Privacy Options Unavailable").assertIsDisplayed()
+    }
+
+    /** ASV-687: the screen saves the alert, as the model is built again after a rotation. */
+    @Test
+    fun thePrivacyAlertSurvivesARestore() {
+        val restoration = StateRestorationTester(compose)
+        val privacy = FakePrivacyOptions(required = true, error = IllegalStateException("UMP 1"))
+        showMore(privacyOptions = privacy, tester = restoration)
+        row(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.onNodeWithText("Privacy Options Unavailable").assertIsDisplayed()
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(MoreTags.PRIVACY_OPTIONS)).fetchSemanticsNodes().isNotEmpty() }
+
+        compose.onNodeWithText("Privacy Options Unavailable").assertIsDisplayed()
+        compose.onNodeWithText("OK").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
     }
 
     /** iOS `testFormSuccessShowsNoAlert`. */
