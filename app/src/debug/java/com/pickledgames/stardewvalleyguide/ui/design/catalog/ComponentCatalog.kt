@@ -660,7 +660,7 @@ internal fun MenuButtonSection() {
 }
 
 // ASV-210: the stats block. A fish's three quality rows (legacy's Common, Silver and Gold; the Catfish's figures in
-// `res/raw/fishes.json`), a dish's one row (Fried Egg), and the fish at twice the text size, an accessibility size,
+// `tools/v4_raw/fishes.json`), a dish's one row (Fried Egg), and the fish at twice the text size, an accessibility size,
 // where each row's values stack under its star.
 
 internal val sampleFishStats: List<StardewStatsRow> = listOf(

@@ -79,7 +79,7 @@ class ReviewPromptPolicy(
         const val AD_SUPPRESSION_AFTER_REQUEST_MS = 60_000L
 
         // Persisted keys: never change them.
-        /** `LoginManager`'s keys, written by version 6.1.2's dialog; only read here. */
+        /** Written by version 6.1.2's review dialog; only read here. */
         const val OLD_DECLINED_REVIEW = "DECLINED_REVIEW"
         const val OLD_REVIEWED = "REVIEWED"
         const val LAST_ASKED_VERSION = "reviewPrompt.lastAskedVersion"

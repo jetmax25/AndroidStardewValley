@@ -5,8 +5,6 @@ import androidx.annotation.VisibleForTesting
 import android.app.Application
 import android.content.res.Configuration
 import android.util.Log
-import com.facebook.drawee.backends.pipeline.Fresco
-import com.jakewharton.threetenabp.AndroidThreeTen
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.AdSdkProvider
 import com.pickledgames.stardewvalleyguide.ads.GmsAdSdk
@@ -35,8 +33,6 @@ open class StardewApp : Application(), AdSdkProvider {
         // A process started by a language change keeps the channel's old name until something posts.
         renameReminderChannel()
         registerDailyDomains()
-        AndroidThreeTen.init(this)
-        Fresco.initialize(this)
     }
 
     /** The device or per-app language changed while the process lives. */
