@@ -38,13 +38,11 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
-import kotlinx.coroutines.launch
-import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarDaySheetHandle
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.assistant.AssistantEngine
 import com.pickledgames.stardewvalleyguide.assistant.AssistantLink
+import com.pickledgames.stardewvalleyguide.ui.calendar.CalendarDaySheetHandle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
@@ -67,7 +66,9 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import kotlinx.coroutines.launch
 
 /** The chat's tags. */
 object AssistantTags {
@@ -208,7 +209,8 @@ private fun Conversation(
         if (count > 0) list.animateScrollToItem(count + if (model.sending) 1 else 0, Int.MAX_VALUE / 2)
     }
     LazyColumn(
-        modifier = modifier.testTag(AssistantTags.MESSAGES),
+        // iOS's chat is a SwiftUI `ScrollView`: a drag on the messages closes the keyboard, the sheet stays.
+        modifier = modifier.testTag(AssistantTags.MESSAGES).closesKeyboardOnDrag(list.interactionSource),
         state = list,
         contentPadding = PaddingValues(StardewSpace.l),
         verticalArrangement = Arrangement.spacedBy(StardewSpace.m),

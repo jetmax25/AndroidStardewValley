@@ -46,13 +46,14 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
-import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /*
  * ASV-571: the resource finder, iOS `MinesResourceFinderView`, `CaveGuideSearchField`, `MinesFinderChip`,
@@ -242,7 +243,11 @@ private fun FinderList(
     modifier: Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(modifier = modifier, state = scroll.list, contentPadding = askBubblePadding()) {
+    LazyColumn(
+        modifier = modifier.closesKeyboardOnDrag(scroll.list.interactionSource),
+        state = scroll.list,
+        contentPadding = askBubblePadding(),
+    ) {
         item(key = "caveGuide.finder.field") {
             // The list header's padding (`StardewListHeader`).
             Box(

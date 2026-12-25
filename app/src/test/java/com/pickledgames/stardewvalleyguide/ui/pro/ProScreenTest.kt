@@ -21,6 +21,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.pickledgames.stardewvalleyguide.l10n.L10n
+import com.pickledgames.stardewvalleyguide.l10n.L10nReset
+import com.pickledgames.stardewvalleyguide.l10n.L10nTestAssets
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
 import com.pickledgames.stardewvalleyguide.pro.BillingGateway
@@ -40,6 +43,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
+import java.io.File
 import java.time.Duration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +55,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -90,6 +95,9 @@ class ProScreenTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val store = FakeProPurchases()
     private val isPro = MutableStateFlow(false)
+
+    @get:Rule
+    val l10n = L10nReset()
 
     @After
     fun stop() {
@@ -133,6 +141,18 @@ class ProScreenTest {
         compose.onNodeWithText(ProStrings.GRANDFATHERING).assertIsDisplayed()
         compose.onNodeWithText(ProStrings.FREE_FOOTNOTE).assertIsDisplayed()
         compose.onNodeWithText(ProStrings.YOU_HAVE_PRO).assertDoesNotExist()
+    }
+
+    /** iOS's footnote word for word (ASV-701), the assistant with it, and iOS's translation in each language. */
+    @Test
+    fun theFootnoteIsIosWordsInEveryLanguage() {
+        val english = "Free for everyone: Today dashboard, friendship tracker, notes & to-dos, save import and the assistant."
+        assertEquals(english, ProStrings.FREE_FOOTNOTE)
+        for (language in L10n.LANGUAGES) {
+            L10nTestAssets.use(language)
+            val catalog = JSONObject(File("src/main/assets/i18n/ios/$language.json").readText()).getJSONObject("strings")
+            assertEquals(language, catalog.getString(english), ProStrings.FREE_FOOTNOTE)
+        }
     }
 
     @Test
