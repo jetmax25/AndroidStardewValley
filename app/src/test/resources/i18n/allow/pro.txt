@@ -21,3 +21,5 @@ The reminder plan could not be stored	id: log message
 Pro_Page_Title	id: art asset name
 UTC	id: time zone id
 ${} ${}, Year ${}	id: the English date the widget snapshot stores
+DECLINED_REVIEW	id: preference key the old review dialog wrote
+REVIEWED	id: preference key the old review dialog wrote
