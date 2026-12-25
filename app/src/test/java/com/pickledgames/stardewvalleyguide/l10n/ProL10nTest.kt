@@ -125,6 +125,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -611,15 +612,21 @@ class ProL10nTest {
     private fun GlanceAppWidgetUnitTest.shows(vararg texts: String) =
         texts.forEach { onNode(hasTextEqualTo(it)).assertExists() }
 
-    /** A placed widget's live session draws the new language, with no new write. */
-    @OptIn(ExperimentalGlanceApi::class)
+    /**
+     * A placed widget's live session draws the new language, with no new write.
+     *
+     * The session has one thread, as a placed widget's has the main thread (Glance's `SessionWorker`). Glance draws a
+     * frame only when its watcher of `Recomposer.currentState` sees the recomposer leave idle and come back; on several
+     * threads a whole recomposition can pass before the watcher runs, and its frame is never drawn.
+     */
+    @OptIn(ExperimentalGlanceApi::class, ExperimentalCoroutinesApi::class)
     @Test
     fun aRunningWidgetIsRedrawnInTheNewLanguage() = runBlocking {
         WidgetSnapshotStore.create(context).write(widgetSnapshot(percent = null, isPro = true))
         context.getSharedPreferences(StardewApp.PREFS, Context.MODE_PRIVATE).edit()
             .putBoolean(com.pickledgames.stardewvalleyguide.pro.ProEntitlement.KEY, true).commit()
         val drawn = Channel<List<String>>(Channel.UNLIMITED)
-        val session = launch(Dispatchers.Default) {
+        val session = launch(Dispatchers.Default.limitedParallelism(1)) {
             PerfectionWidget().runComposition(context, sizes = listOf(DpSize(250.dp, 200.dp)))
                 .collect { drawn.send(texts(it.apply(context, FrameLayout(context)))) }
         }
