@@ -25,9 +25,11 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -417,13 +419,14 @@ fun StardewRow(
 internal fun Modifier.noteDrags(dragged: BooleanArray): Modifier = pointerInput(dragged) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var travel = Offset.Zero
         try {
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 val change = event.changes.firstOrNull { it.id == down.id }
-                if (change != null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                    dragged[0] = true
-                }
+                // The finger's own steps, not its place in the row: a row can move under a still finger.
+                if (change != null) travel += change.positionChangeIgnoreConsumed()
+                if (travel.getDistance() > viewConfiguration.touchSlop) dragged[0] = true
                 awaitPointerEvent(PointerEventPass.Final)
             } while (event.changes.any { it.pressed })
         } finally {
