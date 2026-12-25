@@ -148,6 +148,7 @@ import com.pickledgames.stardewvalleyguide.ui.assistant.AskBubble
 import com.pickledgames.stardewvalleyguide.ui.assistant.AskBubbleMetric
 import com.pickledgames.stardewvalleyguide.ui.assistant.AssistantChat
 import com.pickledgames.stardewvalleyguide.ui.design.BubbleClearance
+import com.pickledgames.stardewvalleyguide.ui.design.LocalDeepLinkCount
 import com.pickledgames.stardewvalleyguide.ui.design.LocalBubbleClearance
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import androidx.compose.runtime.rememberCoroutineScope
@@ -409,7 +410,11 @@ fun StardewShell(
         ) {
             // The bubble stands over the screens, so it is above the banner and the strip and never over the sidebar.
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                CompositionLocalProvider(LocalBubbleClearance provides contentClearance) {
+                // ASV-687: the alerts on the screens and in the detail columns close on a deep link.
+                CompositionLocalProvider(
+                    LocalBubbleClearance provides contentClearance,
+                    LocalDeepLinkCount provides detailColumns.deepLinks,
+                ) {
                     DetailArea(
                         open = detailOpen,
                         sideBySide = sideBySide,

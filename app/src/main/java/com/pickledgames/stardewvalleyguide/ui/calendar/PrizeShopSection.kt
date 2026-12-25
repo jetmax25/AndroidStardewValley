@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -53,6 +51,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextField
 
 /** The prize shop's test tags and words (iOS accessibility identifiers and strings, `FestivalViews.swift:209-326`). */
 object PrizeShopMetric {
@@ -215,29 +214,16 @@ internal fun PrizeShopHaveField(
     onChange: (String) -> Unit,
 ) {
     val colors = StardewTheme.colors
-    val style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textPrimary)
-    BasicTextField(
+    StardewTextField(
         value = text,
         onValueChange = onChange,
-        singleLine = true,
-        textStyle = style,
-        cursorBrush = SolidColor(colors.textPrimary),
+        placeholder = PrizeShopMetric.PLACEHOLDER,
+        name = PrizeShopMetric.fieldName(currencyName),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier
-            .testTag(PrizeShopMetric.FIELD_TAG)
-            .semantics { contentDescription = PrizeShopMetric.fieldName(currencyName) },
-        decorationBox = { field ->
-            Box(
-                contentAlignment = Alignment.CenterStart,
-                modifier = Modifier
-                    .defaultMinSize(minWidth = PrizeShopMetric.fieldMinimumWidth, minHeight = FestivalDetailMetric.target)
-                    .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
-                    .padding(horizontal = StardewSpace.s),
-            ) {
-                if (text.isEmpty()) Text(PrizeShopMetric.PLACEHOLDER, style = style.copy(color = colors.textSecondary))
-                field()
-            }
-        },
+        textColor = colors.textPrimary,
+        placeholderColor = colors.textSecondary,
+        minimumWidth = PrizeShopMetric.fieldMinimumWidth,
+        modifier = modifier.testTag(PrizeShopMetric.FIELD_TAG),
     )
 }
 

@@ -6,45 +6,21 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.pickledgames.stardewvalleyguide.l10n.tr
-import com.pickledgames.stardewvalleyguide.ui.design.StardewNamedSize
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.LocalDeepLinkCount
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
 
 /**
  * The platform calls the composer makes, so the fallback can be tested. iOS: `FeedbackEnvironment`.
@@ -94,6 +70,9 @@ class FeedbackComposer(
     var alertMessage: FeedbackMessage? by mutableStateOf(null)
         private set
 
+    /** What [alertMessage] was made from, kept to save it. */
+    private var alertRequest: Pair<FeedbackKind, String?>? = null
+
     /** [context] ("<Screen>: <item>") ties a data-issue report to the item it is about. */
     fun message(kind: FeedbackKind, context: String? = null): FeedbackMessage =
         FeedbackMessage(kind, diagnostics(), context)
@@ -108,6 +87,7 @@ class FeedbackComposer(
             environment.startActivity(intent)
             Route.MAIL_APP
         } catch (_: ActivityNotFoundException) {
+            alertRequest = kind to context
             alertMessage = message
             Route.MANUAL_ALERT
         }
@@ -135,6 +115,21 @@ class FeedbackComposer(
         if (message.reportedItem == null) "" else tr("\n\nSubject: %@", message.subject)
 
     companion object {
+        /** Saves what the open alert reports (nothing when none is up) and opens it again on a composer from [create]. */
+        fun saver(create: () -> FeedbackComposer): Saver<FeedbackComposer, Any> = listSaver<FeedbackComposer, String?>(
+            save = { composer ->
+                val request = composer.alertRequest.takeIf { composer.alertMessage != null }
+                if (request == null) emptyList() else listOf(request.first.name, request.second)
+            },
+            restore = { saved ->
+                val kind = FeedbackKind.valueOf(checkNotNull(saved[0]))
+                create().also {
+                    it.alertRequest = kind to saved[1]
+                    it.alertMessage = it.message(kind, saved[1])
+                }
+            },
+        )
+
         val EMAIL_NOT_AVAILABLE: String get() = tr("Email Not Available")
         val COPY_ADDRESS: String get() = tr("Copy Address")
         val COPY_ADDRESS_AND_DEVICE_INFO: String get() = tr("Copy Address & Device Info")
@@ -145,80 +140,40 @@ class FeedbackComposer(
     }
 }
 
-/** A [FeedbackComposer] over this screen's context, kept across recompositions. */
+/**
+ * A [FeedbackComposer] over this screen's context, kept across recompositions. An open "Email Not Available" alert is
+ * saved, so it survives rotation.
+ */
 @Composable
 fun rememberFeedbackComposer(): FeedbackComposer {
     val context = LocalContext.current
-    return remember(context) { FeedbackComposer(SystemFeedbackEnvironment(context)) }
+    fun composer() = FeedbackComposer(SystemFeedbackEnvironment(context))
+    return rememberSaveable(context, saver = FeedbackComposer.saver(::composer)) { composer() }
 }
 
 /**
- * Draws [composer]'s "Email Not Available" alert while it is up, as iOS's three-action `UIAlertController`
- * draws it (BACKLOG 8.3.2), in Stardew roles: the title bold and centred over the centred message, then the
- * three actions stacked full width in iOS order ("Copy Address", "Copy Address & Device Info", "OK"), each
- * title centred under a one-pixel separator, at least 44 dp tall, "OK" (iOS's `.cancel`) last and bold. 270 dp wide, as iOS's alert.
- * Tapping outside or Back dismisses it. Place it once in the screen that calls [FeedbackComposer.present];
- * it needs a [StardewTheme].
+ * Draws [composer]'s "Email Not Available" alert while it is up, as iOS's three-action `UIAlertController` draws it
+ * (BACKLOG 8.3.2): a [StardewAlert] with the message and "Copy Address", "Copy Address & Device Info" and "OK" in iOS
+ * order, "OK" (iOS's `.cancel`) last and bold. A tap outside keeps it; Back dismisses it; a deep link closes it
+ * (`openDeepLink`), so it never comes up on another page. Place it once in the screen that calls
+ * [FeedbackComposer.present]; it needs a [StardewTheme].
  */
 @Composable
 fun FeedbackAlertHost(composer: FeedbackComposer) {
     val message = composer.alertMessage ?: return
-    val colors = StardewTheme.colors
-    val buttonStyle = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.tint, shadow = null)
-    Dialog(onDismissRequest = composer::dismissAlert, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            modifier = Modifier
-                .testTag(FeedbackComposer.ALERT_TEST_TAG)
-                .semantics { paneTitle = FeedbackComposer.EMAIL_NOT_AVAILABLE }
-                .width(ALERT_WIDTH)
-                .clip(RoundedCornerShape(StardewRadius.card))
-                .background(colors.surfaceCard),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    FeedbackComposer.EMAIL_NOT_AVAILABLE,
-                    style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(fontWeight = FontWeight.Bold),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    composer.alertText(message),
-                    style = StardewTheme.textStyle(StardewTextRole.Body),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            AlertAction(FeedbackComposer.COPY_ADDRESS, buttonStyle) { composer.copyAddress(message) }
-            AlertAction(FeedbackComposer.COPY_ADDRESS_AND_DEVICE_INFO, buttonStyle) { composer.copyAddressAndDeviceInfo(message) }
-            AlertAction(FeedbackComposer.OK, buttonStyle.copy(fontWeight = FontWeight.Bold), composer::dismissAlert)
-        }
+    // The alert is the app's, not a page's, and [openDeepLink] closes it itself. It must not count links as a page's
+    // alert does: a count saved with a page a link left would close that page's next report.
+    CompositionLocalProvider(LocalDeepLinkCount provides null) {
+        StardewAlert(
+            title = FeedbackComposer.EMAIL_NOT_AVAILABLE,
+            message = composer.alertText(message),
+            actions = listOf(
+                StardewAlertAction(FeedbackComposer.COPY_ADDRESS) { composer.copyAddress(message) },
+                StardewAlertAction(FeedbackComposer.COPY_ADDRESS_AND_DEVICE_INFO) { composer.copyAddressAndDeviceInfo(message) },
+                StardewAlertAction(FeedbackComposer.OK, isCancel = true, onClick = composer::dismissAlert),
+            ),
+            onDismissRequest = composer::dismissAlert,
+            modifier = Modifier.testTag(FeedbackComposer.ALERT_TEST_TAG),
+        )
     }
 }
-
-/**
- * One full-width alert action: a one-pixel separator, then its centred title in a button at least
- * [StardewNamedSize.Button.minimumHeight] tall (D3's 44 dp hit target).
- */
-@Composable
-private fun AlertAction(title: String, style: TextStyle, onClick: () -> Unit) {
-    HorizontalDivider(thickness = (1f / LocalDensity.current.density).dp, color = StardewTheme.colors.separator)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 11.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(title, style = style, textAlign = TextAlign.Center)
-    }
-}
-
-/** iOS's alert width (270 pt). */
-private val ALERT_WIDTH = 270.dp

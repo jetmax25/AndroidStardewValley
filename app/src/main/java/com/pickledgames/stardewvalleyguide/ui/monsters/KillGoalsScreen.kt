@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -31,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,12 +41,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -74,6 +74,7 @@ import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsState
 import com.pickledgames.stardewvalleyguide.monsters.MonstersSource
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
+import com.pickledgames.stardewvalleyguide.ui.design.closedByDeepLink
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewCheckbox
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -91,6 +92,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
 import kotlinx.coroutines.CoroutineScope
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextField
+import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewFocusOnOpen
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.MutableState
 
 /** The Kill goals screen's test tags (iOS accessibility identifiers) and fixed values. */
 object KillGoalsTags {
@@ -112,8 +119,11 @@ object KillGoalsTags {
     /** The Set kills prompt's card. */
     const val PROMPT: String = "monsters.setKills"
 
-    /** The scrim behind the Set kills prompt (a tap cancels; never a TalkBack stop). */
+    /** The scrim behind the Set kills prompt (a tap does nothing; never a TalkBack stop). */
     const val SCRIM: String = "monsters.setKills.scrim"
+
+    /** How many taps the scrim has taken: no TalkBack service reads it, the tests do. */
+    val SCRIM_TAPS = SemanticsPropertyKey<Int>("monsters.setKills.scrim.taps")
 
     /** The Set kills prompt's number field. */
     const val KILLS_FIELD: String = "monsters.setKills.field"
@@ -414,7 +424,7 @@ private fun KillGoalBar(fraction: Float) {
 /**
  * "Set kills" (iOS the row's `.alert`): the goal's name, the "Kills" number field prefilled with the kills, **Set**
  * and **Cancel**. Set writes what the field parses ([KillGoalsModel.setKills]); text that is no whole number writes
- * nothing, as iOS's `Int(text)`. A tap on the scrim or Back cancels.
+ * nothing, as iOS's `Int(text)`. Back cancels; a tap on the scrim does nothing, as iOS's alert.
  *
  * A window-level modal (ASV-445, backlog 11.2.1's first half), as iOS's `.alert` is modal over the whole window, tab
  * bar included (`MonstersViews.swift:156-159`): a full-window Compose [Dialog] holding the scrim (an opaque
@@ -432,6 +442,11 @@ private fun SetKillsPrompt(
     onSet: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // Outside the dialog, with the prompt's other state, and before the early return: a re-created activity's saved
+    // "already focused" is taken up here, or the next prompt would find it and not focus.
+    val focus = rememberStardewFocusOnOpen()
+    // A deep link cancels it, as it closes a `StardewAlert` (ASV-687).
+    if (closedByDeepLink(onCancel)) return
     // Back handed to the activity (not the dialog's window) cancels too, never the screen under the prompt.
     BackHandler(onBack = onCancel)
     Dialog(
@@ -446,7 +461,7 @@ private fun SetKillsPrompt(
         // The prompt draws its own scrim: the window's dim would darken twice.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setDimAmount(0f) }
-        SetKillsPromptContent(goalName, text, onTextChange, onSet, onCancel, Modifier.fillMaxSize())
+        SetKillsPromptContent(goalName, text, onTextChange, onSet, onCancel, focus, Modifier.fillMaxSize())
     }
 }
 
@@ -458,27 +473,31 @@ private fun SetKillsPromptContent(
     onTextChange: (String) -> Unit,
     onSet: () -> Unit,
     onCancel: () -> Unit,
+    focus: MutableState<Boolean>,
     modifier: Modifier = Modifier,
 ) {
     val colors = StardewTheme.colors
     val body = StardewTheme.textStyle(StardewTextRole.Body)
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.tint)
     val buttonStyle = body.copy(color = colors.tint, shadow = null)
-    val fieldStyle = body.copy(color = colors.textOnFill)
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        // The scrim: a tap on it cancels; TalkBack never stops on it.
+        // The scrim: it takes a tap and does nothing with it, as iOS's alert keeps until a button is tapped; TalkBack
+        // never stops on it, and nothing on it takes the keyboard's focus.
+        var taps by remember { mutableIntStateOf(0) }
         Box(
             Modifier
                 .matchParentSize()
                 .testTag(KillGoalsTags.SCRIM)
                 .background(KillGoalsMetric.scrim)
-                // Cleared before the tap, so the tap's semantics are cleared too (ASV-304, amendment (c)).
-                .clearAndSetSemantics {}
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCancel),
+                // ASV-304, amendment (c): no semantics of its own for TalkBack.
+                .clearAndSetSemantics { this[KillGoalsTags.SCRIM_TAPS] = taps }
+                .pointerInput(Unit) { detectTapGestures { taps++ } },
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
             modifier = Modifier
+                // Clear of the keyboard, which is up from the start, and scrolling when little height is left.
+                .safeDrawingPadding()
                 .padding(StardewSpace.xl)
                 .widthIn(max = KillGoalsMetric.promptMaxWidth)
                 .fillMaxWidth()
@@ -488,6 +507,7 @@ private fun SetKillsPromptContent(
                 .pointerInput(Unit) { detectTapGestures {} }
                 .semantics { paneTitle = KillGoalsModel.SET_KILLS_TITLE }
                 .testTag(KillGoalsTags.PROMPT)
+                .verticalScroll(rememberScrollState())
                 .padding(StardewSpace.l),
         ) {
             Text(
@@ -496,31 +516,14 @@ private fun SetKillsPromptContent(
                 modifier = Modifier.semantics { heading() },
             )
             Text(goalName, style = body.copy(color = colors.textPrimary))
-            // The search field's look (`StardewSearchField`), with a number keyboard; "Kills" its placeholder.
-            BasicTextField(
+            // A number keyboard, up as the prompt opens (BACKLOG 11.2.1); "Kills" its placeholder.
+            StardewTextField(
                 value = text,
                 onValueChange = onTextChange,
-                singleLine = true,
-                textStyle = fieldStyle,
-                cursorBrush = SolidColor(colors.textOnFill),
+                placeholder = MonstersStrings.KILLS,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag(KillGoalsTags.KILLS_FIELD)
-                    .semantics { contentDescription = MonstersStrings.KILLS },
-                decorationBox = { field ->
-                    Box(
-                        contentAlignment = Alignment.CenterStart,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = KillGoalsMetric.target)
-                            .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
-                            .padding(horizontal = StardewSpace.s),
-                    ) {
-                        if (text.isEmpty()) Text(MonstersStrings.KILLS, style = fieldStyle, maxLines = 1)
-                        field()
-                    }
-                },
+                focusOnOpen = focus,
+                modifier = Modifier.fillMaxWidth().testTag(KillGoalsTags.KILLS_FIELD),
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(StardewSpace.s, Alignment.End),

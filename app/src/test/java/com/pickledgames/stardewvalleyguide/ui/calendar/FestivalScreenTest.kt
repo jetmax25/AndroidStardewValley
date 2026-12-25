@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.ui.calendar
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import org.robolectric.util.ReflectionHelpers
 import androidx.compose.ui.test.swipeDown
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
@@ -83,6 +82,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.FestivalSearchProvider
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptions
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListSort
@@ -125,6 +125,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextRange
 
 /**
  * ASV-508: the Festivals list and a festival's page as drawn, iOS `FestivalScreenTests.swift:16-118`,
@@ -175,19 +177,6 @@ class FestivalScreenTest {
     }
 
     // Helpers
-
-    /**
-     * As under a finger. A real touch puts the window in touch mode; Compose's injected touches skip that, and out of it
-     * (Robolectric's start) Android hands a cleared focus straight back to a focusable, which scrolls into view.
-     */
-    private fun enterTouchMode() = compose.runOnUiThread {
-        ReflectionHelpers.callInstanceMethod<Any>(
-            compose.activity.window.decorView.parent,
-            "ensureTouchMode",
-            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
-        )
-        assertTrue("the window is not in touch mode", compose.activity.window.decorView.isInTouchMode)
-    }
 
     private fun waitFor(message: String, condition: () -> Boolean) {
         try {
@@ -527,6 +516,27 @@ class FestivalScreenTest {
         }
         assertEquals(listOf(FestivalFixtures.CHEAP, FestivalFixtures.MIDDLE, FestivalFixtures.DEAR), bed.itemsOpened)
         compose.onNode(hasContentDescription("Cheap Thing, 10 Calico Eggs, Affordable")).assertExists()
+    }
+
+    /** ASV-687 (BACKLOG 15.32): a − / + step on a focused field leaves the cursor after the new count. */
+    @Test
+    fun steppingAFocusedHaveFieldLeavesTheCursorAtTheEnd() {
+        val bed = FestivalTestBed(room, "festival-screen-prize-cursor")
+        showDetail(bed.detail("desert-festival"), prizeShopHave = 20)
+        field().performScrollTo().performClick()
+        field().assertIsFocused()
+        field().performTextInputSelection(TextRange(1))
+
+        compose.onNodeWithTag(PrizeShopMetric.PLUS_TAG, useUnmergedTree = true).performTouchInput { click() }
+        compose.waitForIdle()
+        assertEquals("21", fieldText())
+        assertEquals(TextRange(2), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
+
+        // A TalkBack step too.
+        field().performTextInputSelection(TextRange(0))
+        setProgress(stepper(), 20f)
+        assertEquals("20", fieldText())
+        assertEquals(TextRange(2), field().fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange])
     }
 
     private fun boundsOf(tag: String): Rect = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
@@ -1133,8 +1143,8 @@ class FestivalScreenTest {
         push(CalendarRoutes.festivals(ShellTab.Explore))
         val list = listModel(CalendarRoutes.festivals(ShellTab.Explore))
         val field = hasSetTextAction() and hasAnyAncestor(hasTestTag(FestivalsListMetric.LIST_TAG))
-        // A player's taps: see [enterTouchMode]. Without it the page's scroll was lost now and then (770 to 725).
-        enterTouchMode()
+        // A player's taps: see [useTouchMode]. Without it the page's scroll was lost now and then (770 to 725).
+        compose.runOnUiThread { useTouchMode(compose.activity) }
         compose.onNode(field).performTextInput("egg")
         waitFor("the search did not reach the model") { list.state.value.rows.map { it.festivalId } == listOf("egg-festival") }
         fun assertSearchKept(after: String) {
@@ -1282,7 +1292,7 @@ class FestivalScreenTest {
         val bed = FestivalTestBed(room, "festival-screen-keyboard")
         showDetail(bed.detail("desert-festival"))
         // From the start, or a focus wrongly cleared below would come straight back and go unseen.
-        enterTouchMode()
+        compose.runOnUiThread { useTouchMode(compose.activity) }
         field().performScrollTo().performClick()
         field().performTextInput("120")
         field().assertIsFocused()
