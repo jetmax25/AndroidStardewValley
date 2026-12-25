@@ -93,7 +93,8 @@ class StardewAlertAction(
  * - TalkBack: the card's pane title is [title]; [title] and [message] are one stop, so both are read together.
  * - The card keeps clear of the system bars and the keyboard, and scrolls as a whole when it is taller than what is
  *   left (large text, landscape).
- * - It holds no state: the caller says when it is up, and saves that so it survives rotation.
+ * - The caller says when it is up, and saves that so it survives rotation; the alert itself saves only the count of
+ *   deep links it opened at ([closedByDeepLink]).
  *
  * [modifier] applies to the card (for a test tag). Needs a [StardewTheme].
  */

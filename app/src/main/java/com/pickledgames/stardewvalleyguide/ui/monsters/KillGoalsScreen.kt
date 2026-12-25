@@ -442,12 +442,13 @@ private fun SetKillsPrompt(
     onSet: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    // Outside the dialog, with the prompt's other state, and before the early return: a re-created activity's saved
+    // "already focused" is taken up here, or the next prompt would find it and not focus.
+    val focus = rememberStardewFocusOnOpen()
     // A deep link cancels it, as it closes a `StardewAlert` (ASV-687).
     if (closedByDeepLink(onCancel)) return
     // Back handed to the activity (not the dialog's window) cancels too, never the screen under the prompt.
     BackHandler(onBack = onCancel)
-    // Outside the dialog, with the prompt's other state.
-    val focus = rememberStardewFocusOnOpen()
     Dialog(
         onDismissRequest = onCancel,
         properties = DialogProperties(

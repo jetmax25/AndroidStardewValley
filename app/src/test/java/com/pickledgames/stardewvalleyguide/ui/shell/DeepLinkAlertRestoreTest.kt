@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Parcel
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -26,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.caveguide.PrepChecklistTags
 import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.monsters.KillGoalsTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.more.MoreRoutes
@@ -255,6 +257,13 @@ class DeepLinkAlertRestoreTest {
         }
         settle()
         assertGone(KillGoalsTags.PROMPT)
+
+        // The next prompt still focuses its field.
+        compose.runOnUiThread { useTouchMode(controller.get()) }
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        settle()
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsFocused()
     }
 
     private fun launch() {
