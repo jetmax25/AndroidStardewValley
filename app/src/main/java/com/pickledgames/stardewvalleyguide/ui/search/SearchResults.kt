@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.search
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -30,10 +30,11 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.villagers.ProvideVillagerArt
 import com.pickledgames.stardewvalleyguide.ui.villagers.rememberVillagerArt
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The results under the global search field for a [SearchState]: the prompt before anything is typed, the
@@ -65,10 +66,26 @@ fun SearchResults(
     }
 }
 
+/** The results' tags. */
+internal object SearchResultsTags {
+    /** The prompt or "No results" message, in the list's place. */
+    const val MESSAGE = "search.message"
+}
+
 /** iOS `contentUnavailableConfiguration` (`stardewMessage`): centred in the list's place. */
 @Composable
 private fun Message(title: String, detail: String, modifier: Modifier, contentPadding: PaddingValues) {
-    Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize().padding(contentPadding)) {
+    // Nothing to scroll, but iOS draws the message in its table, whose drag closes the keyboard all the same.
+    val drags = remember { MutableInteractionSource() }
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(SearchResultsTags.MESSAGE)
+            .closesKeyboardOnDrag(drags)
+            .scrollable(rememberScrollableState { 0f }, Orientation.Vertical, interactionSource = drags)
+            .padding(contentPadding),
+    ) {
         StardewMessage(title, detail = detail)
     }
 }
@@ -89,20 +106,10 @@ private fun ResultList(
     )
     // iOS `render`: new results start at the top. Keyed on the state, so the same results keep the place.
     LaunchedEffect(state) { listState.scrollToItem(0) }
-    val keyboard = LocalSoftwareKeyboardController.current
-    // iOS `keyboardDismissMode = .onDrag`: the user's own drag, not the scroll back to the top.
-    val hideOnDrag = remember(keyboard) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput) keyboard?.hide()
-                return Offset.Zero
-            }
-        }
-    }
     LazyColumn(
         state = listState,
         contentPadding = contentPadding.clearOfAskBubble(),
-        modifier = modifier.fillMaxSize().nestedScroll(hideOnDrag),
+        modifier = modifier.fillMaxSize().closesKeyboardOnDrag(listState.interactionSource),
     ) {
         state.results.groups.forEach { group ->
             // A plain table's section header: it sticks to the top while its rows scroll.
