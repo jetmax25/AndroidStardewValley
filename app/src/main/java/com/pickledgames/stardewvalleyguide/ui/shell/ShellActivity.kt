@@ -51,9 +51,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The new Compose app (ASV-007), reachable only in debug builds (decision D11): this file and its
- * manifest entry live in the `debug` source set, so a release build has neither. The debug
- * launcher shows it as "Try the new app" beside the old app's own entry.
+ * The app (ASV-007, the launcher in every build since ASV-683): the manifest's `.activities.SplashActivity` alias, the
+ * old launcher's name, starts it, so a shortcut made for an earlier version still opens the app.
  *
  * On start it warms the sprite manifest off the main thread ([SpriteResolver.warmUp]), so the
  * hubs' first icons do not parse it on the main thread, starts the Stardew backdrop for the window

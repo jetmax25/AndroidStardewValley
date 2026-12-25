@@ -278,6 +278,29 @@ class AssistantScreenTest {
         assertTrue("the newest message survives, cut", restored.messages.single().text.isNotEmpty())
     }
 
+    /** ASV-683: a cut at a cap never ends in half of a surrogate pair. */
+    @Test
+    fun theCuts_neverSplitAnEmoji() {
+        val emoji = "\uD83E\uDD5A"
+        model.edit("a".repeat(AssistantViewModel.DRAFT_CHARS - 1) + emoji)
+        assertEquals("a".repeat(AssistantViewModel.DRAFT_CHARS - 1), saved.get<String>("assistant.draft"))
+        model.edit("a".repeat(AssistantViewModel.DRAFT_CHARS - 2) + emoji + "b")
+        assertEquals("a".repeat(AssistantViewModel.DRAFT_CHARS - 2) + emoji, saved.get<String>("assistant.draft"))
+
+        // One reply over the cap on its own, all emoji: every cut point but every second one is mid-pair.
+        engine.reply = { AssistantReplyPayload(emoji.repeat(AssistantViewModel.SAVED_CHARS)) }
+        for (padding in 0..1) {
+            model.close()
+            model.edit("x".repeat(padding) + "q")
+            engine.reply = { AssistantReplyPayload("x".repeat(padding) + emoji.repeat(AssistantViewModel.SAVED_CHARS)) }
+            model.send(engine)
+            compose.waitForIdle()
+            val kept = AssistantViewModel(restoredHandle()).messages.single().text
+            assertTrue(kept.length > AssistantViewModel.SAVED_CHARS / 2)
+            assertEquals("padding $padding", emoji, kept.takeLast(2))
+        }
+    }
+
     @Test
     fun closing_dropsTheConversation_theDraft_andTheAnswerOnItsWay() {
         val answer = CompletableDeferred<AssistantReplyPayload>()
@@ -348,6 +371,7 @@ class AssistantRestoreTest {
         compose.onNodeWithText("kept question").assertExists()
         compose.onNodeWithText("half typed").assertExists()
         compose.onNodeWithText("ok").assertExists()
+        assertEquals("the answered question is not asked again", listOf("kept question"), engine.questions)
         second.pause().stop().destroy()
     }
 }

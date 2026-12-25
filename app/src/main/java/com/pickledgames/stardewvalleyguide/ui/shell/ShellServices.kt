@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 /**
  * What runs beside the shell for as long as its activity does, and the one place a later service is added.
  *
- * Contract for the activity that hosts the shell (the debug build's, and the release activity of the cut-over):
+ * Contract for the activity that hosts the shell (`ShellActivity`):
  * - Construct one in `onCreate`, one per activity instance, and call [Provide] around the shell.
  * - The first one in a process counts the launch ([session]).
  * - [FarmStore.writes] is collected while the activity is at least `STARTED`. It has no replay, so a write reported

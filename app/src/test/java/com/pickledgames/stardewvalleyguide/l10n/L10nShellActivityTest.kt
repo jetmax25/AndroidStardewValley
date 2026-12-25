@@ -189,10 +189,9 @@ class L10nShellActivityTest {
     }
 
     @Test
-    fun onlyTheDebugManifestOffersTheLanguages() {
-        assertTrue("localeConfig" !in File("src/main/AndroidManifest.xml").readText())
-        assertTrue("android:localeConfig=\"@xml/locales_config\"" in File("src/debug/AndroidManifest.xml").readText())
-        val listed = Regex("<locale android:name=\"([^\"]+)\"").findAll(File("src/debug/res/xml/locales_config.xml").readText())
+    fun everyBuildOffersTheLanguages() {
+        assertTrue("android:localeConfig=\"@xml/locales_config\"" in File("src/main/AndroidManifest.xml").readText())
+        val listed = Regex("<locale android:name=\"([^\"]+)\"").findAll(File("src/main/res/xml/locales_config.xml").readText())
             .map { it.groupValues[1] }.toList()
         assertEquals(listOf("en") + L10n.LANGUAGES, listed)
     }

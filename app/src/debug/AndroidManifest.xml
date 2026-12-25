@@ -5,7 +5,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <application android:localeConfig="@xml/locales_config">
+    <application>
         <!--
             The design-system catalog. No launcher entry; open it with
             adb shell am start -n com.pickledgames.stardewvalleyguide.debug/com.pickledgames.stardewvalleyguide.ui.design.catalog.DesignSystemCatalogActivity
@@ -16,27 +16,5 @@
             android:exported="true"
             android:label="@string/design_system_catalog_title"
             android:theme="@android:style/Theme.Material.NoActionBar" />
-        <!--
-            The new Compose app shell (ASV-007, decision D11): debug builds only. Its own launcher
-            entry, "Try the new app", beside the old app's. Also:
-            adb shell am start -n com.pickledgames.stardewvalleyguide.debug/com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity
-        -->
-        <activity
-            android:name="com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity"
-            android:exported="true"
-            android:label="@string/shell_launcher_label"
-            android:taskAffinity="com.pickledgames.stardewvalleyguide.shell"
-            android:theme="@android:style/Theme.Material.NoActionBar">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Widget taps (ASV-620; ASV-625 handles the intent). Not BROWSABLE: web pages cannot launch it. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="stardewguide" />
-            </intent-filter>
-        </activity>
     </application>
 </manifest>

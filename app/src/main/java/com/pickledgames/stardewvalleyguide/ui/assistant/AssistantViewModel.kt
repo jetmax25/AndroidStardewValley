@@ -57,7 +57,7 @@ class AssistantViewModel(private val saved: SavedStateHandle) : ViewModel() {
 
     fun edit(text: String) {
         draft = text
-        saved[DRAFT] = text.take(DRAFT_CHARS)
+        saved[DRAFT] = text.takeWhole(DRAFT_CHARS)
     }
 
     /** Sends the trimmed draft, unless it is blank or an answer is on its way. */
@@ -130,11 +130,17 @@ class AssistantViewModel(private val saved: SavedStateHandle) : ViewModel() {
             val only = kept.single()
             // A character takes up to six in JSON: a sixth of the excess never cuts too much.
             val cut = ((json.length - SAVED_CHARS) / 6).coerceAtLeast(1)
-            kept = listOf(only.copy(text = only.text.dropLast(cut)))
+            kept = listOf(only.copy(text = only.text.takeWhole((only.text.length - cut).coerceAtLeast(0))))
             json = adapter.toJson(kept)
         }
         saved[LANGUAGE] = L10n.language
         saved[MESSAGES] = json
+    }
+
+    /** At most [length] chars, never ending in half of a surrogate pair (an emoji or a rare ideograph). */
+    private fun String.takeWhole(length: Int): String {
+        val cut = take(length)
+        return if (cut.length < this.length && cut.lastOrNull()?.isHighSurrogate() == true) cut.dropLast(1) else cut
     }
 
     private fun decode(json: String): List<AssistantMessage>? = runCatching { adapter.fromJson(json) }.getOrNull()

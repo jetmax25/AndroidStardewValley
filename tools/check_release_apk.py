@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Checks the built release APK (ASV-683): what only the merged, packaged manifest and resources can show.
+
+Run from the repository root after `./gradlew assembleRelease`:
+    python3 tools/check_release_apk.py [path/to.apk]
+
+Uses `aapt2` from the newest build tools under $ANDROID_HOME.
+"""
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "app/build/outputs/apk/release"
+PACKAGE = "com.pickledgames.stardewvalleyguide"
+VERSION_CODE = "615"
+VERSION_NAME = "7.0.0"
+
+ALIAS = f"{PACKAGE}.activities.SplashActivity"
+SHELL = f"{PACKAGE}.ui.shell.ShellActivity"
+RECEIVERS = [f"{PACKAGE}.widgets.{name}WidgetReceiver" for name in ("Birthdays", "Locator", "Perfection")]
+# The app's own components another app may start: the launcher, the shell (its `stardewguide` links) and the three
+# widget receivers, which the home screen's widget host updates.
+EXPORTED = {ALIAS, SHELL, *RECEIVERS}
+
+
+class Element:
+    def __init__(self, tag):
+        self.tag = tag
+        self.attributes = {}
+        self.children = []
+
+    def find(self, tag):
+        return [child for child in self.children if child.tag == tag]
+
+    @property
+    def name(self):
+        return self.attributes.get("name", "")
+
+
+def aapt2():
+    home = os.environ.get("ANDROID_HOME")
+    if not home:
+        sys.exit("ANDROID_HOME is not set")
+    versions = sorted(
+        Path(home, "build-tools").glob("*/aapt2"),
+        key=lambda tool: [int(part) for part in re.findall(r"\d+", tool.parent.name)],
+    )
+    if not versions:
+        sys.exit(f"no aapt2 under {home}/build-tools")
+    return str(versions[-1])
+
+
+def dump(*arguments):
+    return subprocess.run([aapt2(), "dump", *arguments], check=True, capture_output=True, text=True).stdout
+
+
+def parse_manifest(text):
+    """The tree of `aapt2 dump xmltree`: `E:` lines are elements and `A:` lines their attributes, nested by indent."""
+    root = Element("")
+    stack = [(-1, root)]
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        body = line.strip()
+        if body.startswith("E: "):
+            element = Element(body[3:].split(" ")[0])
+            while stack[-1][0] >= indent:
+                stack.pop()
+            stack[-1][1].children.append(element)
+            stack.append((indent, element))
+        elif body.startswith("A: "):
+            match = re.match(r"A: (?:\S*:)?([A-Za-z]+)(?:\(0x[0-9a-f]+\))?=(.*)", body)
+            if match:
+                value = match.group(2)
+                quoted = re.match(r'"([^"]*)"', value)
+                stack[-1][1].attributes[match.group(1)] = quoted.group(1) if quoted else value.split(" ")[0]
+    return root
+
+
+def bool_resources(text):
+    """Resource id to the default configuration's value, for every boolean in `aapt2 dump resources`."""
+    values = {}
+    current = None
+    for line in text.splitlines():
+        header = re.match(r"\s*resource (0x[0-9a-f]+) (\S+)", line)
+        if header:
+            current = header.group(1) if re.search(r"(^|:)bool/", header.group(2)) else None
+            continue
+        value = re.match(r"\s*\(\) (true|false)\b", line)
+        if current and value:
+            values[current] = value.group(1)
+    return values
+
+
+def resolve(value, booleans):
+    return booleans.get(value[1:], value) if value.startswith("@") else value
+
+
+def filters(component):
+    """Each intent filter as (actions, categories, schemes)."""
+    return [
+        (
+            {action.name for action in intent.find("action")},
+            {category.name for category in intent.find("category")},
+            {data.attributes["scheme"] for data in intent.find("data") if "scheme" in data.attributes},
+        )
+        for intent in component.find("intent-filter")
+    ]
+
+
+def main():
+    if len(sys.argv) > 1:
+        apk = Path(sys.argv[1])
+    else:
+        built = sorted(OUTPUT.glob("*.apk"), key=lambda path: path.stat().st_mtime)
+        if not built:
+            sys.exit(f"no APK under {OUTPUT}: run ./gradlew assembleRelease")
+        apk = built[-1]
+
+    tree = parse_manifest(dump("xmltree", "--file", "AndroidManifest.xml", str(apk)))
+    booleans = bool_resources(dump("resources", str(apk)))
+    manifest = tree.find("manifest")[0]
+    application = manifest.find("application")[0]
+    components = [
+        child for child in application.children
+        if child.tag in ("activity", "activity-alias", "receiver", "service", "provider")
+    ]
+    by_name = {component.name: component for component in components}
+    errors = []
+
+    def check(condition, message):
+        if not condition:
+            errors.append(message)
+
+    check(manifest.attributes.get("package") == PACKAGE, f"package is {manifest.attributes.get('package')}")
+    check(
+        manifest.attributes.get("versionCode") == VERSION_CODE,
+        f"versionCode is {manifest.attributes.get('versionCode')}, not {VERSION_CODE}",
+    )
+    check(
+        manifest.attributes.get("versionName") == VERSION_NAME,
+        f"versionName is {manifest.attributes.get('versionName')}, not {VERSION_NAME}",
+    )
+    check(application.attributes.get("debuggable") != "true", "the release APK is debuggable")
+    check("localeConfig" in application.attributes, "the application declares no localeConfig")
+
+    launchers = [
+        component.name for component in components
+        if any("android.intent.category.LAUNCHER" in categories for _, categories, _ in filters(component))
+    ]
+    check(launchers == [ALIAS], f"the launcher entries are {launchers}, not only {ALIAS}")
+    alias = by_name.get(ALIAS)
+    check(alias is not None and alias.tag == "activity-alias", f"{ALIAS} is not an activity alias")
+    if alias is not None:
+        check(alias.attributes.get("targetActivity") == SHELL, f"the alias does not target {SHELL}")
+        check(alias.attributes.get("exported") == "true", "the launcher alias is not exported")
+
+    shell = by_name.get(SHELL)
+    check(shell is not None, f"{SHELL} is not declared")
+    if shell is not None:
+        check(
+            any(
+                "android.intent.action.VIEW" in actions
+                and "android.intent.category.DEFAULT" in categories
+                and "android.intent.category.BROWSABLE" not in categories
+                and "stardewguide" in schemes
+                for actions, categories, schemes in filters(shell)
+            ),
+            "the shell has no stardewguide VIEW filter (DEFAULT, not BROWSABLE)",
+        )
+
+    for name in RECEIVERS:
+        receiver = by_name.get(name)
+        check(receiver is not None, f"{name} is not declared")
+        if receiver is not None:
+            enabled = resolve(receiver.attributes.get("enabled", "true"), booleans)
+            check(enabled in ("true", "0xffffffff"), f"{name} is not enabled ({enabled})")
+
+    check(
+        not [component.name for component in components if "DesignSystemCatalog" in component.name],
+        "the debug design-system catalog is in the release APK",
+    )
+    exported = {
+        component.name for component in components
+        if component.name.startswith(PACKAGE + ".") and component.attributes.get("exported") == "true"
+    }
+    check(
+        exported == EXPORTED,
+        f"the app's exported components differ: extra {sorted(exported - EXPORTED)}, "
+        f"missing {sorted(EXPORTED - exported)}",
+    )
+
+    if errors:
+        print(f"{apk}: {len(errors)} problem(s)")
+        for error in errors:
+            print(f"  - {error}")
+        sys.exit(1)
+    print(f"{apk}: release checks passed")
+
+
+if __name__ == "__main__":
+    main()

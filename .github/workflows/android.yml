@@ -37,6 +37,14 @@ jobs:
       - name: Build, unit test, screenshot check and lint
         run: ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug --stacktrace
 
+      # The app as it ships (ASV-683): release is the only build type with Play billing and no debug-only entries. It is
+      # left unsigned here (no key in CI); the script reads its manifest and resources with aapt2.
+      - name: Build the release APK
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Check the release APK
+        run: python3 tools/check_release_apk.py
+
       # Timing tests run alone so the rest of the suite cannot slow them (ASV-109).
       - name: Performance tests
         run: ./gradlew performanceTest --stacktrace
