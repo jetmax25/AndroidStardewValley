@@ -3,7 +3,13 @@ package com.pickledgames.stardewvalleyguide.ui.caveguide
 import android.app.Application
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -67,6 +73,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * ASV-569: the Cave Guide root and the Mines home as drawn. Ports iOS `MinesScreenTests` (`Packages/CaveGuideFeature/
@@ -233,6 +240,40 @@ class MinesHomeScreenTest {
         compose.onNodeWithTag("icon").performClick()
         assertEquals(1, taps)
         assertTrue(compose.onNodeWithTag("icon").fetchSemanticsNode().config.contains(SemanticsProperties.ContentDescription))
+    }
+
+    /**
+     * ASV-690: an item button with no art (no sprite name, or one the export lacks) fills its square with the card
+     * background, as iOS's `MinesItemIconButton`; one with art draws no square behind it.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun anItemButtonWithNoArtDrawsTheCardBackgroundSquare() {
+        var card = Color.Unspecified
+        compose.setContent {
+            StardewTheme(darkTheme = false, language = "en") {
+                card = StardewTheme.colors.surfaceCard
+                Column(Modifier.background(Color.Red)) {
+                    listOf("none" to null, "unknown" to "No Such Art", "art" to "Gold").forEach { (tag, sprite) ->
+                        MinesItemIconButton(tag, sprite, onClick = {}, modifier = Modifier.testTag(tag))
+                    }
+                }
+            }
+        }
+        val square = card.compositeOver(Color.Red)
+        // Near the corner and in the middle: the whole square is filled.
+        for (tag in listOf("none", "unknown")) {
+            val pixels = compose.onNodeWithTag(tag).captureToImage().toPixelMap()
+            assertColor(tag, square, pixels[1, 1])
+            assertColor(tag, square, pixels[pixels.width / 2, pixels.height / 2])
+        }
+        assertColor("art", Color.Red, compose.onNodeWithTag("art").captureToImage().toPixelMap()[1, 1])
+    }
+
+    private fun assertColor(what: String, expected: Color, actual: Color) {
+        assertEquals("$what red", expected.red, actual.red, 0.01f)
+        assertEquals("$what green", expected.green, actual.green, 0.01f)
+        assertEquals("$what blue", expected.blue, actual.blue, 0.01f)
     }
 
     /**
