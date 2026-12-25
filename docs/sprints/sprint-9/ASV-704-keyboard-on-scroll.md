@@ -51,4 +51,20 @@
 
 ## Close-out
 
-Close-out figures are in the PR body.
+Run locally:
+- `testDebugUnitTest -Proborazzi.test.verify=true` for `ui.{design,search,assistant,calendar,caveguide,crafting,island,machines,notes,animals,villagers,checklists}` and `l10n`, with `assembleDebug lintDebug`: `BUILD SUCCESSFUL`. No golden changed.
+- `sync_ios_content.py --check`, `build_v4_id_map.py --check`: ok.
+- The full validate command was not run locally; CI runs it.
+
+Tests added, each seen to fail with its behaviour removed:
+| Broken by | Failed |
+|---|---|
+| the modifier does nothing | the drag test, the walk of every screen, the stopped-scroll test (13) |
+| closing on `DragInteraction.Start` alone | the stopped-scroll test |
+| closing on any touch | the sideways swipe and tap test, the stopped-scroll test |
+| the test hosts also closing on any scroll of the list | the app-scrolls, restored-position and stopped-scroll tests |
+| the modifier taken off the floor browser | its walk, and `KeyboardOnScrollSourceTest` |
+
+Emulator (API 35, airplane mode): the Villagers list, the note editor and global search: a drag hides the keyboard, the text stays, the field loses focus; a tap opens it again (checked on the first two).
+
+Not proven: iOS's behaviour on a device or simulator (read from its source and Apple's documentation); the assistant sheet and the other screens on a device; TalkBack.
