@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 
 /**
  * The session number (iOS `AppDelegate.updateLogins`): how many processes have opened the app. It is the count the
- * shipped app already keeps under [NUMBER_OF_LOGINS] (`managers/LoginManager.kt`), so an upgrading user keeps theirs.
+ * shipped app already keeps under [NUMBER_OF_LOGINS], so an upgrading user keeps theirs.
  * One instance adds one, on its first [session]; the app uses [process].
  */
 class LaunchCounter {
@@ -20,7 +20,7 @@ class LaunchCounter {
     }
 
     companion object {
-        /** `LoginManager`'s key. Persisted: never change it. */
+        /** The key version 6.1.2 wrote. Persisted: never change it. */
         const val NUMBER_OF_LOGINS = "NUMBER_OF_LOGINS"
 
         /** The process's one counter. */

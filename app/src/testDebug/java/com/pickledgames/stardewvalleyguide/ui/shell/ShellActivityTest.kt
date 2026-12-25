@@ -545,7 +545,7 @@ class ShellActivityTest {
         compose.waitUntil(10_000) {
             compose.onAllNodes(descriptionContains(" Bundle, 0 of ")).fetchSemanticsNodes().isNotEmpty()
         }
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
@@ -599,7 +599,7 @@ class ShellActivityTest {
             ShellActivity.firstFarmTimeoutMillis = bound
         }
         waitForText("Today, Unnamed Farm")
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }
@@ -620,9 +620,9 @@ class ShellActivityTest {
     @FarmlessDatabase
     fun aShellRecreatedOnAFarmlessDatabase_makesTheFirstFarm_andDrawsItsLineInItsFirstFrame() {
         waitForText("Today, Unnamed Farm")
-        db.getFarmDao().deleteFarm(db.getFarmDao().getAllFarms().blockingGet().single())
+        db.getFarmDao().deleteFarm(runBlocking { db.getFarmDao().observeFarms().first() }.single())
         preferences.edit().remove(FarmStore.SELECTED_FARM_ID).commit()
-        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+        assertEquals(emptyList<Farm>(), runBlocking { db.getFarmDao().observeFarms().first() })
         compose.waitForIdle()
 
         val bound = ShellActivity.firstFarmTimeoutMillis
@@ -632,7 +632,7 @@ class ShellActivityTest {
         } finally {
             ShellActivity.firstFarmTimeoutMillis = bound
         }
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
         waitForText("Today, Unnamed Farm")
@@ -651,7 +651,7 @@ class ShellActivityTest {
     fun aShellDestroyedDuringTheFirstFarmInsert_stillCommitsIt() {
         val held = checkNotNull(heldWrites)
         assertTrue("the first-farm insert was handed to the store", held.handed.await(5, TimeUnit.SECONDS))
-        assertEquals(emptyList<Farm>(), db.getFarmDao().getAllFarms().blockingGet())
+        assertEquals(emptyList<Farm>(), runBlocking { db.getFarmDao().observeFarms().first() })
 
         compose.activityRule.scenario.moveToState(Lifecycle.State.DESTROYED)
         held.open()
@@ -663,7 +663,7 @@ class ShellActivityTest {
             Thread.sleep(10)
         }
         shadowOf(Looper.getMainLooper()).idle()
-        val rows = db.getFarmDao().getAllFarms().blockingGet()
+        val rows = runBlocking { db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), rows.map { it.name })
         assertEquals(rows.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }

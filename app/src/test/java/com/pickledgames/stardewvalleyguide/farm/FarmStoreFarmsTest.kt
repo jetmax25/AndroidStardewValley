@@ -231,7 +231,7 @@ class FarmStoreFarmsTest {
 
             assertEquals(listOf(false, true), results.sorted())
             assertEquals(primary, selected())
-            assertEquals(listOf(primary), racing.getFarmDao().getAllFarms().blockingGet().map { it.id })
+            assertEquals(listOf(primary), runBlocking { racing.getFarmDao().observeFarms().first() }.map { it.id })
         } finally {
             pool.shutdownNow()
             racing.close()

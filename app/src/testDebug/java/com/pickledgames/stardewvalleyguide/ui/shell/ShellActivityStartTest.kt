@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import android.content.Context
 import android.os.Bundle
@@ -198,7 +199,7 @@ class ShellActivityStartTest {
     }
 
     private fun assertOneUnnamedFarmSelected() {
-        val farms = room.db.getFarmDao().getAllFarms().blockingGet()
+        val farms = runBlocking { room.db.getFarmDao().observeFarms().first() }
         assertEquals(listOf("Unnamed"), farms.map { it.name })
         assertEquals(farms.single().id, preferences.getLong(FarmStore.SELECTED_FARM_ID, -1))
     }

@@ -47,8 +47,6 @@ class UpgradeFrom612Test(private val seed: SeedDatabases.Seed) {
 
         override fun adSdk(): AdSdk = ads
 
-        override fun initializeAds() = error("the old screens' ads start")
-
         override fun reviewRequester(): ReviewRequester = NoReviewRequester
     }
 

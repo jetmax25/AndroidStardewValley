@@ -5,13 +5,8 @@ import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.guidedata.AssetGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.managers.AnalyticsManager
-import com.pickledgames.stardewvalleyguide.managers.LoginManager
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
 import com.pickledgames.stardewvalleyguide.pro.BillingGatewayFactory
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import javax.inject.Singleton
@@ -27,34 +22,14 @@ class AppModule(private val stardewApp: StardewApp) {
 
     @Provides
     @Singleton
-    fun providesMoshi(): Moshi {
-        return Moshi.Builder()
-            .addLast(KotlinJsonAdapterFactory())
-            .build()
-    }
-
-    @Provides
-    @Singleton
     fun providesSharedPreferences(): SharedPreferences {
         return stardewApp.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)
     }
 
     @Provides
     @Singleton
-    fun providesPurchasesManager(stardewApp: StardewApp, analyticsManager: Lazy<AnalyticsManager>, sharedPreferences: SharedPreferences): PurchasesManager {
-        return PurchasesManager(stardewApp, analyticsManager, sharedPreferences, BillingGatewayFactory.create(stardewApp))
-    }
-
-    @Provides
-    @Singleton
-    fun providesAnalyticsManager(stardewApp: StardewApp, loginManager: LoginManager, purchasesManager: PurchasesManager): AnalyticsManager {
-        return AnalyticsManager(stardewApp, loginManager, purchasesManager)
-    }
-
-    @Provides
-    @Singleton
-    fun providesLoginManager(sharedPreferences: SharedPreferences): LoginManager {
-        return LoginManager(sharedPreferences)
+    fun providesPurchasesManager(stardewApp: StardewApp, sharedPreferences: SharedPreferences): PurchasesManager {
+        return PurchasesManager(stardewApp, sharedPreferences, BillingGatewayFactory.create(stardewApp))
     }
 
     /** The app's one copy of the game tables (ASV-131): each table is parsed once and shared by every screen. */

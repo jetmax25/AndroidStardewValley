@@ -35,7 +35,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowToast
 
 /** A scripted Play. Nothing here reaches Google. */
 class ScriptedGateway : BillingGateway {
@@ -103,20 +102,12 @@ fun owned(vararg purchases: BillingGateway.OwnedPurchase) =
 class ManagerHarness(private val test: TestScope, val gateway: ScriptedGateway = ScriptedGateway()) {
     private val app: Application = ApplicationProvider.getApplicationContext()
     val preferences: SharedPreferences = app.getSharedPreferences("purchases_test", Context.MODE_PRIVATE)
-    val logged = mutableListOf<String>()
     val events = mutableListOf<PurchaseEvent>()
     val activity: Activity = Robolectric.buildActivity(Activity::class.java).get()
 
-    fun manager(): PurchasesManager {
+    fun manager(store: SharedPreferences = preferences): PurchasesManager {
         val scope = CoroutineScope(test.backgroundScope.coroutineContext + UnconfinedTestDispatcher(test.testScheduler))
-        val manager = PurchasesManager(
-            app as StardewApp,
-            { error("No analytics here") },
-            preferences,
-            gateway,
-            scope,
-            { logged += it },
-        )
+        val manager = PurchasesManager(app as StardewApp, store, gateway, scope)
         scope.launch { manager.events.collect { events += it } }
         return manager
     }
@@ -255,7 +246,6 @@ class PurchasesManagerTest {
         harness.gateway.update(BillingResponseCode.OK, purchase())
         assertFalse(manager.busy.value)
         assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Purchased), harness.events)
-        assertEquals(listOf("Purchase Clicked", "Purchase Succeeded"), harness.logged)
     }
 
     @Test
@@ -315,37 +305,12 @@ class PurchasesManagerTest {
     }
 
     @Test
-    fun theOldScreensRestoreGrantsAndLogs() = runTest {
-        val harness = ManagerHarness(this)
-        val manager = harness.manager()
-        harness.gateway.owned = owned(purchase("pro"))
-        manager.restorePurchases()
-        assertTrue(manager.isPro)
-        assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Restored), harness.events)
-        assertEquals(listOf("Restore Clicked", "Restore Succeeded"), harness.logged)
-    }
-
-    @Test
-    fun theOldScreensRestoreSaysBillingIsUnavailable() = runTest {
-        val harness = ManagerHarness(this)
-        harness.gateway.connects = false
-        harness.gateway.owned = owned(purchase("pro"))
-        val manager = harness.manager()
-        manager.restorePurchases()
-        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Sorry, billing"))
-        assertTrue(harness.events.isEmpty())
-        assertFalse(manager.isPro)
-    }
-
-    @Test
     fun refreshFromAnotherDispatcherRunsOnTheManagersOwn() {
         val main = Executors.newSingleThreadExecutor { Thread(it, "billing-main") }.asCoroutineDispatcher()
         main.use {
             val gateway = ScriptedGateway()
             val app = ApplicationProvider.getApplicationContext<StardewApp>()
-            val manager = PurchasesManager(
-                app, { error("No analytics here") }, preferences, gateway, CoroutineScope(main), {},
-            )
+            val manager = PurchasesManager(app, preferences, gateway, CoroutineScope(main))
             // Runs after the queued init query, not merely after the dispatcher takes a task.
             runBlocking(main) { yield() }
             gateway.queryThreads.clear()
@@ -362,7 +327,6 @@ class PurchasesManagerTest {
         manager.buy(harness.activity)
         harness.gateway.update(BillingResponseCode.USER_CANCELED)
         assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Cancelled), harness.events)
-        assertEquals(listOf("Purchase Clicked", "Purchase Canceled"), harness.logged)
         assertFalse(manager.busy.value)
     }
 
@@ -407,28 +371,17 @@ class PurchasesManagerTest {
     }
 
     @Test
-    fun theOldScreenSaysBillingIsUnavailableAndTriesAgain() = runTest {
+    fun aBuyWhilePlayCannotBeReachedFailsAndTheNextTapOpensTheSheet() = runTest {
         val harness = ManagerHarness(this)
         harness.gateway.connects = false
         val manager = harness.manager()
-        harness.gateway.connects = true
-        harness.gateway.isReady = false
-        manager.purchaseProVersion(harness.activity)
-        assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Sorry, billing"))
+        manager.buy(harness.activity)
+        assertEquals(listOf<PurchaseEvent>(PurchaseEvent.Failed(null)), harness.events)
         assertTrue(harness.gateway.launched.isEmpty())
-        assertTrue("reconnected for the next tap", harness.gateway.isReady)
-        manager.purchaseProVersion(harness.activity)
+        assertFalse(manager.busy.value)
+        harness.gateway.connects = true
+        manager.buy(harness.activity)
         assertEquals(listOf("pro_update"), harness.gateway.launched)
-    }
-
-    @Test
-    fun theDebugToggleIsTheOnlyThingThatClearsPro() = runTest {
-        preferences.edit().putBoolean("is_pro", true).commit()
-        val harness = ManagerHarness(this)
-        val manager = harness.manager()
-        manager.toggleProState()
-        assertFalse(manager.isPro)
-        assertFalse(preferences.getBoolean("is_pro", true))
     }
 
     @Test
@@ -451,8 +404,6 @@ class PurchasesManagerTest {
     /** The real app without starting the Mobile Ads SDK. */
     class NoAdsSdkApp : StardewApp() {
         override fun reviewRequester(): ReviewRequester = NoReviewRequester
-
-        override fun initializeAds() = Unit
 
         override fun adSdk(): AdSdk = NoAdSdk
     }

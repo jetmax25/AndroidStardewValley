@@ -589,8 +589,6 @@ class WidgetRefreshTest {
     class NoAdsStardewApp : StardewApp() {
         override fun reviewRequester(): ReviewRequester = NoReviewRequester
 
-        override fun initializeAds() = Unit
-
         override fun adSdk(): AdSdk = NoAdSdk
     }
 }

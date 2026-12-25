@@ -186,7 +186,7 @@ class ProScreenTest {
     private val entitlement by lazy { ProEntitlement(preferences) }
 
     private fun showOverTheManager() {
-        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        val manager = PurchasesManager(app, preferences, gateway, scope)
         show(ProModel(manager, entitlement.isPro, scope))
     }
 
@@ -367,7 +367,7 @@ class ProScreenTest {
 
     @Test
     fun aSheetPlayDroppedLeavesBuyUsableAfterResume() {
-        val manager = PurchasesManager(app, { error("No analytics here") }, preferences, gateway, scope, {})
+        val manager = PurchasesManager(app, preferences, gateway, scope)
         showShell(ProServices(manager, entitlement.isPro))
         openPro()
         compose.waitForIdle()

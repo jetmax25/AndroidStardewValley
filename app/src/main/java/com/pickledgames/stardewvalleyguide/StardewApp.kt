@@ -6,7 +6,6 @@ import android.app.Application
 import android.content.res.Configuration
 import android.util.Log
 import com.facebook.drawee.backends.pipeline.Fresco
-import com.google.android.gms.ads.MobileAds
 import com.jakewharton.threetenabp.AndroidThreeTen
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.AdSdkProvider
@@ -26,7 +25,6 @@ open class StardewApp : Application(), AdSdkProvider {
                 .builder()
                 .appModule(AppModule(this))
                 .databaseModule(DatabaseModule())
-                .repositoryModule(RepositoryModule())
                 .build()
     }
 
@@ -67,19 +65,6 @@ open class StardewApp : Application(), AdSdkProvider {
                 Log.w("StardewApp", "channel rename", e)
             }
         }
-    }
-
-    /**
-     * Starts the Google Mobile Ads SDK at once. Nothing in the app calls it since the old screens went (ASV-684):
-     * the shell starts the SDK behind consent (`ads/AdHost.kt`, ASV-605). Kept for `StardewAppAdsInitTest`.
-     */
-    fun startAdsSdk() {
-        initializeAds()
-    }
-
-    /** What [startAdsSdk] does. Open so a Robolectric test application can record the call without the real SDK. */
-    protected open fun initializeAds() {
-        MobileAds.initialize(this) {}
     }
 
     private val gmsAdSdk by lazy { GmsAdSdk(this) }

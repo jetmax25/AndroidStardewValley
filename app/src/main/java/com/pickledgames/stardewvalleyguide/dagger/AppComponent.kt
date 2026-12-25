@@ -8,8 +8,7 @@ import javax.inject.Singleton
 
 @Component(modules = [
     AppModule::class,
-    DatabaseModule::class,
-    RepositoryModule::class
+    DatabaseModule::class
 ])
 @Singleton
 interface AppComponent {

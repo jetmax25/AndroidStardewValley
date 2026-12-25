@@ -2,7 +2,7 @@ package com.pickledgames.stardewvalleyguide
 
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
-import com.pickledgames.stardewvalleyguide.ads.NoAdSdk
+import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
 import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import org.junit.Assert.assertEquals
@@ -10,36 +10,38 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
- * The Mobile Ads SDK is started only when asked (ASV-605, BACKLOG 5.9): not from [StardewApp.onCreate], so the new
- * shell starts it behind consent and a Pro player not at all.
+ * The Mobile Ads SDK is never started by [StardewApp] itself (ASV-605, BACKLOG 5.9): the shell starts it behind
+ * consent, and a Pro player not at all (`ads/AdHostTest`).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = StardewAppAdsInitTest.RecordingStardewApp::class, sdk = [35])
 class StardewAppAdsInitTest {
 
     @Test
-    fun onCreate_startsNoAdsSdk_andStartAdsSdkDoes() {
+    fun onCreateAsksTheAdSdkForNothing() {
         val app = ApplicationProvider.getApplicationContext<RecordingStardewApp>()
-        assertEquals(0, app.adsInitializations)
-
-        app.startAdsSdk()
-
-        assertEquals(1, app.adsInitializations)
+        assertEquals(emptyList<String>(), app.sdk.calls)
     }
 
-    /** The real app, with the SDK call replaced by a counter. */
+    /** A call to the real SDK goes past the fake, so the source is read: only the [AdSdk] seam may make it. */
+    @Test
+    fun onlyTheAdSdkSeamStartsTheMobileAdsSdk() {
+        val starts = listOf("src/main/java", "src/release/java", "src/debug/java").flatMap { root ->
+            File(root).walk().filter { it.isFile && "MobileAds.initialize" in it.readText() }
+                .map { it.invariantSeparatorsPath }.toList()
+        }
+        assertEquals(listOf("src/main/java/com/pickledgames/stardewvalleyguide/ads/AdSdk.kt"), starts)
+    }
+
+    /** The real app, with the consent and ads SDKs replaced by a recorder. */
     class RecordingStardewApp : StardewApp() {
         override fun reviewRequester(): ReviewRequester = NoReviewRequester
 
-        var adsInitializations = 0
-            private set
+        val sdk = FakeAdSdk()
 
-        override fun initializeAds() {
-            adsInitializations++
-        }
-
-        override fun adSdk(): AdSdk = NoAdSdk
+        override fun adSdk(): AdSdk = sdk
     }
 }

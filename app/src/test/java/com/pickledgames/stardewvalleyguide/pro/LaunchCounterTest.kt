@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.core.app.ApplicationProvider
-import com.pickledgames.stardewvalleyguide.managers.LoginManager
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
@@ -38,10 +37,11 @@ class LaunchCounterTest {
     }
 
     @Test
-    fun theShippedAppsCountIsKeptAndItReadsTheNewOne() {
-        LoginManager(preferences).numberOfLogins = 41
+    fun theShippedAppsCountIsKept() {
+        // The key version 6.1.2 wrote, spelled out: a renamed key would restart the count.
+        preferences.edit().putInt("NUMBER_OF_LOGINS", 41).commit()
 
         assertEquals(42, LaunchCounter().session(preferences))
-        assertEquals(42, LoginManager(preferences).numberOfLogins)
+        assertEquals(42, preferences.getInt("NUMBER_OF_LOGINS", 0))
     }
 }

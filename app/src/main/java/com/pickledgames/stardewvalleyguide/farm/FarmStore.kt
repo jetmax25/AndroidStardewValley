@@ -102,7 +102,7 @@ class FarmStore(
     /**
      * Makes the first farm when there is none (ASV-333; iOS `SDFarmService.ensureDefaultFarm`, called at launch): the
      * old app's default, "Unnamed" and [FarmType.Standard], inserted by [FarmDao.insertFirstFarmIfEmpty] (one
-     * transaction, so the old screens' first load cannot make a second), then made the current farm. A database that
+     * transaction, so two first-launch callers make one farm), then made the current farm. A database that
      * already holds a farm is left unchanged.
      */
     suspend fun ensureFirstFarm() {
