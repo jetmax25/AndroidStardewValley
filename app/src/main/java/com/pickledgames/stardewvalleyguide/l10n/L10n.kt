@@ -1,6 +1,7 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
 import android.content.Context
+import android.util.Log
 import androidx.annotation.VisibleForTesting
 import com.squareup.moshi.Moshi
 import java.io.IOException
@@ -62,12 +63,24 @@ object L10n {
     /** One installed language. The catalog is read once, on first use or by [install]'s background thread. */
     private class Installed(val language: String, source: Source?, val fromApp: Boolean = false) {
         val catalog: Lazy<Catalog?> = lazy {
-            if (source == null || language == ENGLISH) null else Catalog.load(source, language)
+            if (source == null || language == ENGLISH) null else loadOrEnglish(source, language)
         }
     }
 
     @Volatile
     private var installed = Installed(ENGLISH, null)
+
+    /**
+     * [language]'s catalog, or null (English) when its files are broken: the load runs on a thread of its own, where an
+     * uncaught error would close the app, and a lookup that loads it runs on the screen's thread.
+     */
+    private fun loadOrEnglish(source: Source, language: String): Catalog? = try {
+        Catalog.load(source, language)
+    } catch (e: Exception) {
+        // `Log` is not there in a plain JVM test.
+        runCatching { Log.e("L10n", "the $language catalog cannot be read", e) }
+        null
+    }
 
     private val missed: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
 

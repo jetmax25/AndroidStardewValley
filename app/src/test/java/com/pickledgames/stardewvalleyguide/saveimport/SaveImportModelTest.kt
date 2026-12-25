@@ -699,7 +699,7 @@ class SaveImportModelTest {
                 "Mac: ~/.config/StardewValley/Saves",
                 "Android: Android/data/com.chucklefish.stardewvalley/files/Saves (on Android 11 and later you may need a " +
                     "computer to reach this folder)",
-                "iPhone and iPad: Files → On My iPhone → Stardew Valley",
+                "iOS and iPadOS: Files → On My Device → Stardew Valley",
             ),
             SaveImportHelp.lines,
         )

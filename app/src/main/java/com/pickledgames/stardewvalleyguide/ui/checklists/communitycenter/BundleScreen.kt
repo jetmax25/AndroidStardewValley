@@ -234,7 +234,13 @@ internal fun BundleContent(
 
     Box(modifier.fillMaxSize().stardewBackground()) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
-            StardewBarTitle(name, Modifier.padding(vertical = StardewSpace.s), farm = farmName, onReport = onReport)
+            StardewBarTitle(
+                name,
+                Modifier.padding(vertical = StardewSpace.s),
+                farm = farmName,
+                onReport = onReport,
+                clipsTitle = true,
+            )
             StardewListScreen(
                 placeholder = CommunityCenterStrings.SEARCH_PLACEHOLDER,
                 search = search,

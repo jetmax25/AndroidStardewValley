@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -346,6 +348,32 @@ class VillagerDetailScreenTest {
         assertEquals(listOf("Loves +80", "Likes +45"), planks().take(2))
         // The bar: the name over the farm's display name.
         compose.onNode(hasContentDescription("Abigail, Test Farm") and isHeading()).assertExists()
+    }
+
+    /** BACKLOG 10.5.2: at the accessibility text sizes Schedule and Events stand one under the other. */
+    @Test
+    @Config(qualifiers = "w360dp-h4000dp-xhdpi", fontScale = 2f)
+    fun atTheAccessibilityTextSizesScheduleAndEventsStack() {
+        farm()
+        show("Abigail")
+        fun bounds(text: String) = compose.onNode(hasText(text, substring = true) and hasClickAction()).getUnclippedBoundsInRoot()
+        val schedule = compose.onNode(hasContentDescription(VillagerDetailStrings.SCHEDULE) and hasClickAction())
+            .getUnclippedBoundsInRoot()
+        val events = bounds("Events (")
+        assertTrue("$events under $schedule", events.top >= schedule.bottom)
+        assertEquals(events.left, schedule.left)
+    }
+
+    /** BACKLOG 10.5.2: the reaction pills never leave one alone on a line. */
+    @Test
+    @Config(qualifiers = "w360dp-h4000dp-xhdpi", fontScale = 2f)
+    fun atLargeTextNoGiftPillStandsAlone() {
+        farm()
+        show("Abigail")
+        val pills = compose.onAllNodes(hasClickAction() and hasAnyAncestor(hasContentDescription(VillagerDetailStrings.GIFTS)) and isSelectable())
+            .fetchSemanticsNodes()
+        val lines = pills.groupBy { it.boundsInRoot.top }.toSortedMap().values.map { it.size }
+        assertTrue("$lines", lines.size > 1 && lines.last() > 1)
     }
 
     /** ASV-345: a marriage candidate's header carries the heart badge (iOS `VillagerDetailViewController.swift:86`). */

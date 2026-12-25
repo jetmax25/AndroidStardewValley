@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.design.LocalBackdropRaise
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.CompositionLocalProvider
 import android.annotation.SuppressLint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -281,21 +286,26 @@ internal fun DetailColumnHost(columns: DetailColumns, tab: ShellTab, graph: NavG
         val entry by controller.currentBackStackEntryAsState()
         val atRoot = entry != null && entry?.destination?.route != DetailColumns.EMPTY &&
             controller.previousBackStackEntry?.destination?.route == DetailColumns.EMPTY
+        var closeRow by remember { mutableIntStateOf(0) }
         Column(Modifier.fillMaxSize()) {
             if (atRoot) {
-                Box(Modifier.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth()) {
+                // Measured outside the status bar's padding: everything above the page.
+                Box(Modifier.onSizeChanged { closeRow = it.height }.windowInsetsPadding(WindowInsets.statusBars).fillMaxWidth()) {
                     CloseButton(Modifier.align(Alignment.CenterStart)) { columns.close(tab, userLeft = true) }
                 }
             }
-            NavHost(
-                navController = controller,
-                graph = graph,
-                // The Close row already stands under the status bar.
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .then(if (atRoot) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
-            )
+            // The page under "Close" goes on with the column's backdrop.
+            CompositionLocalProvider(LocalBackdropRaise provides if (atRoot) closeRow else 0) {
+                NavHost(
+                    navController = controller,
+                    graph = graph,
+                    // The Close row already stands under the status bar.
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .then(if (atRoot) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier),
+                )
+            }
         }
     }
 }

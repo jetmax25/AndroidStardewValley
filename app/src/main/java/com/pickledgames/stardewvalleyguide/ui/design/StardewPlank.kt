@@ -115,10 +115,9 @@ fun StardewPlank(
             is StardewPlankForm.Progress -> if (form.icon != null) StardewArtImage(form.icon, Modifier.size(iconSide))
             else -> Unit
         }
-        Text(
+        StardewWholeWordsText(
             form.title,
-            style = textStyle,
-            textAlign = if (leading) TextAlign.Start else TextAlign.Center,
+            style = textStyle.copy(textAlign = if (leading) TextAlign.Start else TextAlign.Center),
             modifier = if (leading) Modifier.weight(1f) else Modifier.weight(1f, fill = false),
         )
         when (form) {

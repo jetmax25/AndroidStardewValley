@@ -332,7 +332,7 @@ fun StardewRow(
             verticalArrangement = Arrangement.spacedBy(StardewRowMetric.lineSpacing),
             modifier = Modifier.weight(1f),
         ) {
-            Text(title, style = StardewTheme.textStyle(StardewTextRole.RowTitle))
+            StardewWholeWordsText(title, StardewTheme.textStyle(StardewTextRole.RowTitle))
             if (subtitle != null) {
                 Text(
                     subtitle,

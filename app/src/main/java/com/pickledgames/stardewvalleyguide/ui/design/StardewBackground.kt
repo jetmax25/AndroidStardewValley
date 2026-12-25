@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.design
 
+import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.runtime.compositionLocalOf
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
@@ -72,15 +74,23 @@ fun StardewBackground(
  * [StardewBackground]).
  */
 fun Modifier.stardewBackground(): Modifier = composed {
+    val raise = LocalBackdropRaise.current
     val dark = StardewTheme.isDark
     val screen = StardewTheme.colors.surfaceScreen
     val density = LocalDensity.current.density
     var drawn by remember { mutableStateOf<IntSize?>(null) }
-    val art = drawn?.let { rememberBackdropArt(it, density, dark) }
+    val art = drawn?.let { rememberBackdropArt(IntSize(it.width, it.height + raise), density, dark) }
     this
         .onSizeChanged { drawn = it }
-        .drawBehind { drawBackdrop(screen, art) }
+        // Drawn as for an element [raise] px taller that ends where this one does, and cut to this one.
+        .drawBehind { clipRect { inset(left = 0f, top = -raise.toFloat(), right = 0f, bottom = 0f) { drawBackdrop(screen, art) } } }
 }
+
+/**
+ * How far above a page its backdrop starts, in px: a page under a row that shows the backdrop of their shared place (the
+ * detail column's "Close") continues that picture instead of starting it again (ASV-673).
+ */
+internal val LocalBackdropRaise = compositionLocalOf { 0 }
 
 /**
  * How Android draws iOS's `UIBlurEffect(style: .regular)`, which iOS does not publish: the values the
