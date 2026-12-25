@@ -72,9 +72,12 @@ fun StardewTextField(
         mutableStateOf(TextFieldValue(value, TextRange(value.length)))
     }
     // Runs only when the caller's text changes: a text the field does not already hold was set from outside.
-    remember(value) { if (field.text != value) field = TextFieldValue(value, TextRange(value.length)) }
+    val callers = remember(value) {
+        if (field.text != value) field = TextFieldValue(value, TextRange(value.length))
+        value
+    }
     // An edit the caller did not take shows the caller's text again.
-    val shown = if (field.text == value) field else field.copy(text = value)
+    val shown = if (field.text == callers) field else field.copy(text = callers)
     SideEffect { if (shown != field) field = shown }
 
     val requester = remember { FocusRequester() }
