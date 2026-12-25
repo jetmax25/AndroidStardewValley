@@ -143,89 +143,95 @@ private fun FloorBrowser(
     val farmId by remember(deps.farmStore) { deps.farmStore.currentFarmId() }.collectAsState(initial = null)
     val id = farmId
     val player = rememberChecklistPlayer()
-    if (tables == null || id == null) {
-        FloorList(scroll, search, { search = it }, 0, {}, null, {}, modifier) {}
-        return
-    }
-    val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore, deps.listDisplayOptions)
-    val openers = remember(id) { FloorBrowserOpeners() }
-    val model = remember(tables, id, player, deps.farmStore, deps.listDisplayOptions) {
-        FloorBrowserModel(
-            tables = tables,
-            store = deps.farmStore,
-            farmId = id,
-            displayOptions = deps.listDisplayOptions,
-            scope = modelScope,
-            player = player,
-            openItem = { itemId -> openers.openItem?.invoke(itemId) },
-            showMonster = { monsterId -> openers.showMonster?.invoke(monsterId) },
-        ).also { built ->
-            built.search.value = search
-            if (focusFloor != null) built.focus(focusFloor)
-            if (focusScrolled) {
-                // A rebuilt model (Back, rotation) keeps the page as left: no second scroll, the floors still open.
-                built.scrollTarget.value = null
-                (built.expanded.value - openFloors.toSet()).forEach(built::toggleExpanded)
-                (openFloors.toSet() - built.expanded.value).forEach(built::toggleExpanded)
-            } else if (openFloors.isNotEmpty()) {
-                (openFloors.toSet() - built.expanded.value).forEach(built::toggleExpanded)
+    // One [FloorList] for the loading header and the rows: a second call would be a second list, and the field the
+    // player is typing in would lose its focus as the rows arrive. So the model is null until it can be built.
+    val model = if (tables != null && id != null) {
+        val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore, deps.listDisplayOptions)
+        val openers = remember(id) { FloorBrowserOpeners() }
+        val model = remember(tables, id, player, deps.farmStore, deps.listDisplayOptions) {
+            FloorBrowserModel(
+                tables = tables,
+                store = deps.farmStore,
+                farmId = id,
+                displayOptions = deps.listDisplayOptions,
+                scope = modelScope,
+                player = player,
+                openItem = { itemId -> openers.openItem?.invoke(itemId) },
+                showMonster = { monsterId -> openers.showMonster?.invoke(monsterId) },
+            ).also { built ->
+                built.search.value = search
+                if (focusFloor != null) built.focus(focusFloor)
+                if (focusScrolled) {
+                    // A rebuilt model (Back, rotation) keeps the page as left: no second scroll, the floors still open.
+                    built.scrollTarget.value = null
+                    (built.expanded.value - openFloors.toSet()).forEach(built::toggleExpanded)
+                    (openFloors.toSet() - built.expanded.value).forEach(built::toggleExpanded)
+                } else if (openFloors.isNotEmpty()) {
+                    (openFloors.toSet() - built.expanded.value).forEach(built::toggleExpanded)
+                }
+                onModelBuilt(built)
             }
-            onModelBuilt(built)
         }
-    }
-    LaunchedEffect(model, search) { model.search.value = search }
-    LaunchedEffect(model) { model.expanded.collect { openFloors = ArrayList(it) } }
-    LifecycleResumeEffect(model) {
-        model.menu.reload()
-        onPauseOrDispose { }
-    }
-    val currentDeps by rememberUpdatedState(deps)
-    DisposableEffect(model, tab, tables) {
-        val openItem: (String) -> Unit = { itemId -> currentDeps.openItem(itemId) }
-        val showMonster: (String) -> Unit = { monsterId ->
-            pushMonster(tables, tab, monsterId) { route -> currentDeps.push(route) }
+        LaunchedEffect(model, search) { model.search.value = search }
+        LaunchedEffect(model) { model.expanded.collect { openFloors = ArrayList(it) } }
+        LifecycleResumeEffect(model) {
+            model.menu.reload()
+            onPauseOrDispose { }
         }
-        openers.openItem = openItem
-        openers.showMonster = showMonster
-        onDispose {
-            if (openers.openItem === openItem) openers.openItem = null
-            if (openers.showMonster === showMonster) openers.showMonster = null
+        val currentDeps by rememberUpdatedState(deps)
+        DisposableEffect(model, tab, tables) {
+            val openItem: (String) -> Unit = { itemId -> currentDeps.openItem(itemId) }
+            val showMonster: (String) -> Unit = { monsterId ->
+                pushMonster(tables, tab, monsterId) { route -> currentDeps.push(route) }
+            }
+            openers.openItem = openItem
+            openers.showMonster = showMonster
+            onDispose {
+                if (openers.openItem === openItem) openers.openItem = null
+                if (openers.showMonster === showMonster) openers.showMonster = null
+            }
         }
+        model
+    } else {
+        null
     }
-    val state by model.state.collectAsState()
-    val expanded by model.expanded.collectAsState()
-    val target by model.scrollTarget.collectAsState()
+    val state = model?.state?.collectAsState()?.value
+    val expanded = model?.expanded?.collectAsState()?.value.orEmpty()
+    val target = model?.scrollTarget?.collectAsState()?.value
     // iOS `scroll(_:)`: once the rows are drawn, the screen goes to the focused floor's row and clears the target; a
     // floor the search hides has no row to go to, and the target is cleared as iOS's `scrollTo` finds nothing.
     LaunchedEffect(model, target, state) {
-        val floor = target
-        if (floor != null && state.isLoaded) {
-            floorItemIndex(state.sections, floor)?.let { scroll.list.scrollToItem(it) }
+        if (model != null && target != null && state != null && state.isLoaded) {
+            floorItemIndex(state.sections, target)?.let { scroll.list.scrollToItem(it) }
             model.scrollTarget.value = null
             focusScrolled = true
         }
     }
-    if (!state.isLoaded) {
-        FloorList(scroll, search, { search = it }, 0, {}, null, {}, modifier) {}
-        return
+    val loaded = state?.takeIf { it.isLoaded }
+    val layout = if (model != null && loaded != null) {
+        val options by model.menu.options.collectAsState()
+        remember(model, options) { model.menu.layout() }
+    } else {
+        null
     }
-    val options by model.menu.options.collectAsState()
-    val layout = remember(model, options) { model.menu.layout() }
     FloorList(
         scroll = scroll,
         search = search,
         onSearchChange = { search = it },
-        changedCount = layout.changedCount,
-        onOpenSheet = { sheetOpen = true },
-        emptyState = state.emptyState,
+        changedCount = layout?.changedCount ?: 0,
+        onOpenSheet = { if (loaded != null) sheetOpen = true },
+        emptyState = loaded?.emptyState,
         onEmptyState = { empty ->
-            model.resolve(empty)
-            // The no-matches way out clears the model's search: the saved field follows (iOS binds one).
-            search = model.search.value
+            if (model != null) {
+                model.resolve(empty)
+                // The no-matches way out clears the model's search: the saved field follows (iOS binds one).
+                search = model.search.value
+            }
         },
         modifier = modifier,
     ) {
-        state.sections.forEach { section ->
+        if (tables == null || model == null || loaded == null) return@FloorList
+        loaded.sections.forEach { section ->
             item(key = "caveGuide.plank.${section.id}") { StardewPlank(StardewPlankForm.Plain(section.title)) }
             items(section.rows, key = { "caveGuide.floor.${it.floor}" }) { row ->
                 val open = row.floor in expanded
@@ -251,7 +257,7 @@ private fun FloorBrowser(
             }
         }
     }
-    if (sheetOpen) StardewFilterSheet(model.menu, onDismiss = { sheetOpen = false })
+    if (sheetOpen && model != null && loaded != null) StardewFilterSheet(model.menu, onDismiss = { sheetOpen = false })
 }
 
 /**
