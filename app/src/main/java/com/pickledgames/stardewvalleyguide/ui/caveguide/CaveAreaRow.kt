@@ -53,7 +53,7 @@ object CaveAreaTags {
  * [chips], on the row's glass.
  *
  * One TalkBack stop (R2), as iOS's `accessibilityElement(children: .ignore)`: named [label], its state [stateText]
- * ("Reached" / "Not reached", "Done" / "Not done"; spoken only, never drawn), selected while checked, and every action in
+ * ("Reached" / "Not reached", "Done" / "Not done"; spoken only, never drawn), selected only while checked (iOS adds `.isSelected` only then), and every action in
  * [actions] a named custom action running [perform], in drawn order. A checkable row's own click is the box's toggle
  * ([onToggle]): iOS's activation and its "Mark done" / "Mark not done" action are one thing on Android (a checkbox row's
  * click, which TalkBack announces as the row's action), so the custom actions are the chips only (ASV-578's Decisions).
@@ -89,7 +89,7 @@ fun CaveAreaRow(
                 stateText?.let { stateDescription = it }
                 if (isChecked != null) {
                     role = Role.Button
-                    selected = isChecked
+                    if (isChecked) selected = true
                     if (onToggle != null) onClick { onToggle(); true }
                 }
                 if (actions.isNotEmpty()) {

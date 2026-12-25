@@ -14,7 +14,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -221,7 +221,7 @@ class FishDetailScreenTest {
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).assertIsSelected()
         toggle().assertTextEquals(FishingStrings.MARK_CAUGHT)
         assertEquals("Caught, not checked", toggleState())
-        toggle().assertIsNotSelected()
+        toggle().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
 
         toggle().performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { db.getTrackerProgressDao().allRows(farmId).isNotEmpty() }
