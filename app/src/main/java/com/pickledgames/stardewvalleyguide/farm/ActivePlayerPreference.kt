@@ -8,7 +8,11 @@ import android.content.SharedPreferences
  * devices may view different players of one farm. Stored in [preferences] under [key] (`coop.activePlayerId.<farmId>`);
  * absent = the host.
  */
-class ActivePlayerPreference(private val preferences: SharedPreferences) {
+class ActivePlayerPreference(
+    private val preferences: SharedPreferences,
+    /** False while the saved data cannot be opened (ASV-700): the ids it would be keyed on are throwaway ones. */
+    private val canWrite: () -> Boolean = { true },
+) {
 
     /** The stored player when it is in [roster], else the host ([roster]'s host, or the derived one). */
     fun activePlayerId(farmId: Long, roster: List<PlayerRecord>): String {
@@ -22,6 +26,7 @@ class ActivePlayerPreference(private val preferences: SharedPreferences) {
 
     /** Stores [id] as the viewed player of farm [farmId]; null clears it (back to the host). */
     fun set(farmId: Long, id: String?) {
+        if (!canWrite()) return
         val editor = preferences.edit()
         if (id != null) editor.putString(key(farmId), id) else editor.remove(key(farmId))
         editor.apply()

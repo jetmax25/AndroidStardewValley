@@ -124,7 +124,10 @@ class ShellActivity : ComponentActivity() {
         // lives). Its viewed player is read in the same step as the farm name, so the first frame (a re-creation's
         // too) views the farmhand the device views, not a host placeholder.
         val coop = CoopPlayers(
-            store, ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)),
+            store,
+            ActivePlayerPreference(applicationContext.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)) {
+                !store.loadFailed.value
+            },
             lifecycleScope,
         )
         // ASV-409: the farm's content packs are merged in the same step, after the name and the viewed player (ASV-544:
@@ -169,6 +172,8 @@ class ShellActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // ASV-700: over the shell, which runs on a throwaway database meanwhile.
+                    LoadFailureAlert(store.loadFailed)
                 }
             }
         }

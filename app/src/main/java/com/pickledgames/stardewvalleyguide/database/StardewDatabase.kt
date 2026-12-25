@@ -28,13 +28,23 @@ abstract class StardewDatabase : RoomDatabase() {
     companion object {
         const val DATABASE_NAME = "STARDEW"
 
-        fun buildDatabase(stardewApp: StardewApp): StardewDatabase = build(stardewApp.applicationContext)
+        fun buildDatabase(stardewApp: StardewApp, health: StoreHealth): StardewDatabase =
+                build(stardewApp.applicationContext, health = health)
 
-        /** The app's database: [name] is only changed by tests. */
-        fun build(context: Context, name: String = DATABASE_NAME): StardewDatabase {
+        /**
+         * The app's database. A file that cannot be opened or migrated is kept and reported through [health] (ASV-700,
+         * [ProtectedOpenHelper]). [name] and [idMap] are only changed by tests.
+         */
+        fun build(
+                context: Context,
+                name: String = DATABASE_NAME,
+                health: StoreHealth = StoreHealth(),
+                idMap: () -> V4IdMap = { V4IdMap.fromAssets(context.applicationContext) },
+        ): StardewDatabase {
             val appContext = context.applicationContext
             return Room.databaseBuilder(appContext, StardewDatabase::class.java, name)
-                    .addMigrations(*Migrations.all { V4IdMap.fromAssets(appContext) })
+                    .openHelperFactory(ProtectedOpenHelperFactory(appContext, health))
+                    .addMigrations(*Migrations.all(idMap))
                     .build()
         }
     }

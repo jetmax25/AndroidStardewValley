@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.farm
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
 import com.pickledgames.stardewvalleyguide.database.FarmDao
+import com.pickledgames.stardewvalleyguide.database.StoreHealth
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -12,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -63,6 +66,34 @@ class FarmStore(
         private val io: CoroutineDispatcher = Dispatchers.IO,
         private val clock: () -> Long = System::currentTimeMillis
 ) {
+    private var health = StoreHealth()
+
+    /** The app's store: [health] says whether its database is the saved one. */
+    constructor(farmDao: FarmDao, trackerDao: TrackerProgressDao, preferences: SharedPreferences, health: StoreHealth) :
+            this(farmDao, trackerDao, preferences) {
+        this.health = health
+    }
+
+    /** True when the saved data could not be opened and this store is a throwaway one (ASV-700). */
+    val loadFailed: StateFlow<Boolean> get() = health.failed
+
+    /** The current farm chosen while [loadFailed]: [SELECTED_FARM_ID] keeps naming the player's own. */
+    private val unsavedSelection = MutableStateFlow(-1L)
+
+    /**
+     * Whether what is read now is the player's saved data ([StoreHealth.canUseSaved]). Work with no screen asks before
+     * it writes anything made from this store.
+     */
+    suspend fun isSaved(): Boolean = withContext(io) { health.canUseSaved() }
+
+    private fun selectedId(): Long =
+            if (health.failed.value) unsavedSelection.value else preferences.getLong(SELECTED_FARM_ID, -1)
+
+    private fun select(id: Long) {
+        if (health.failed.value) unsavedSelection.value = id
+        else preferences.edit().putLong(SELECTED_FARM_ID, id).apply()
+    }
+
     private val reported = MutableSharedFlow<FarmWrite>(
             extraBufferCapacity = REPORT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
@@ -85,7 +116,9 @@ class FarmStore(
     }
 
     /** The current farm: the one [SELECTED_FARM_ID] names, else the first; null with no farm. */
-    fun currentFarm(): Flow<StoredFarm?> = combine(farms(), selectedFarmId()) { list, id ->
+    fun currentFarm(): Flow<StoredFarm?> = combine(farms(), selectedFarmId(), unsavedSelection) { list, saved, unsaved ->
+        // The farms have been read, so the database has opened or failed by now.
+        val id = if (health.failed.value) unsaved else saved
         list.firstOrNull { it.id == id } ?: list.firstOrNull()
     }.distinctUntilChanged()
 
@@ -107,7 +140,7 @@ class FarmStore(
      */
     suspend fun ensureFirstFarm() {
         val id = withContext(io) { farmDao.insertFirstFarmIfEmpty(Farm(FIRST_FARM_NAME, FarmType.Standard)) } ?: return
-        preferences.edit().putLong(SELECTED_FARM_ID, id).apply()
+        select(id)
     }
 
     /**
@@ -147,9 +180,9 @@ class FarmStore(
     suspend fun deleteFarm(id: Long): Boolean = withContext(io) {
         val primary = farmDao.deleteFarmUnlessPrimary(id) ?: return@withContext false
         selectionLock.withLock {
-            if (preferences.getLong(SELECTED_FARM_ID, -1) == id) {
+            if (selectedId() == id) {
                 val first = farms().first().minWithOrNull(FarmsListModel.ORDER)?.id ?: primary
-                preferences.edit().putLong(SELECTED_FARM_ID, first).apply()
+                select(first)
             }
         }
         true
@@ -163,12 +196,12 @@ class FarmStore(
     suspend fun selectFarm(id: Long) {
         withContext(io) {
             selectionLock.withLock {
-                val selected = preferences.getLong(SELECTED_FARM_ID, -1)
+                val selected = selectedId()
                 if (id == selected || farmDao.farmById(id) == null) return@withLock
                 // No choice, or a choice that names no farm: the first farm is current (currentFarm()).
                 val current = selected.takeIf { farmDao.farmById(it) != null } ?: farmDao.primaryFarmId()
                 if (id == current) return@withLock
-                preferences.edit().putLong(SELECTED_FARM_ID, id).apply()
+                select(id)
             }
         }
     }

@@ -3,9 +3,14 @@ package com.pickledgames.stardewvalleyguide.backup
 import android.app.backup.BackupAgent
 import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
+import android.app.backup.FullBackupDataOutput
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
+import android.database.sqlite.SQLiteException
 import android.os.ParcelFileDescriptor
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import java.io.File
+import java.io.IOException
 
 /**
  * Auto Backup only (`fullBackupOnly`, ASV-620): which files travel is set by `res/xml/backup_rules.xml` and
@@ -22,6 +27,30 @@ open class StardewBackupAgent : BackupAgent() {
 
     /** One agent instance serves one restore of this app, so this clears once per restore. */
     private var liveDatabaseCleared = false
+
+    /**
+     * ASV-700: a damaged database is not sent, so it does not replace the good copy of an earlier backup: the backup
+     * fails, and the transport drops it. A database the app cannot migrate, or one from a newer app, is whole and is
+     * backed up as it is.
+     */
+    override fun onFullBackup(data: FullBackupDataOutput) = sendUnlessDamaged { super.onFullBackup(data) }
+
+    /** [send] is the framework's own backup of the files the XML rules name. */
+    internal fun sendUnlessDamaged(send: () -> Unit) {
+        if (isDamaged(getDatabasePath(StardewDatabase.DATABASE_NAME))) throw IOException("damaged")
+        send()
+    }
+
+    private fun isDamaged(database: File): Boolean = database.exists() && try {
+        // Its own error handler: the framework's default one deletes a corrupt file.
+        SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) {}.use { db ->
+            db.rawQuery("PRAGMA quick_check", null).use { !it.moveToFirst() || it.getString(0) != "ok" }
+        }
+    } catch (e: SQLiteDatabaseCorruptException) {
+        true
+    } catch (e: SQLiteException) {
+        false
+    }
 
     override fun onBackup(oldState: ParcelFileDescriptor?, data: BackupDataOutput?, newState: ParcelFileDescriptor?) = Unit
 
