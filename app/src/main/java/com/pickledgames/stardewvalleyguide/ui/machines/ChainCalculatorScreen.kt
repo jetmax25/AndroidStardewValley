@@ -42,13 +42,14 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSwitch
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * The chain calculator, `machines/calculator?input={itemId}` on any tab (ASV-464): iOS `ChainCalculatorHostingController`
@@ -160,7 +161,8 @@ internal fun ChainCalculator(
             LazyColumn(
                 state = scroll.list,
                 contentPadding = PaddingValues(bottom = StardewSpace.l).clearOfAskBubble(),
-                modifier = Modifier.weight(1f).fillMaxWidth().testTag(ChainCalculatorMetric.SCREEN_TAG),
+                modifier = Modifier.weight(1f).fillMaxWidth().testTag(ChainCalculatorMetric.SCREEN_TAG)
+                    .closesKeyboardOnDrag(scroll.list.interactionSource),
             ) {
                 item(key = "artisan.calculator.search") {
                     // The list header's field alone, with its insets (iOS `ArtisanSearchField`: no "Sort & filter").

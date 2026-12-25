@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -63,11 +64,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewStepperCard
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
-import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /** The Island Trader's test tags (iOS `accessibilityIdentifier("island.trader.…")`). */
 object IslandTraderTags {
@@ -154,7 +156,8 @@ private fun IslandTrader(source: IslandSource, deps: ExploreDependencies, onMode
 @Composable
 internal fun TraderRows(model: IslandTraderModel, state: IslandTraderModel.State, onPicks: (Picks) -> Unit, modifier: Modifier = Modifier) {
     val picks = state.picks
-    LazyColumn(modifier, contentPadding = askBubblePadding()) {
+    val list = rememberLazyListState()
+    LazyColumn(modifier.closesKeyboardOnDrag(list.interactionSource), state = list, contentPadding = askBubblePadding()) {
         item(key = "island.trader.forwardPlank") { StardewPlank(StardewPlankForm.Plain(IslandTraderModel.FORWARD_TITLE)) }
         item(key = "island.trader.forwardBody") {
             Column(Modifier.stardewRowInset().padding(bottom = StardewSpace.m)) {

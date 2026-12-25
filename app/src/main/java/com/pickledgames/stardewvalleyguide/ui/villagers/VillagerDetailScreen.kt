@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.villagers
 
-import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -41,7 +40,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.ListEmptyState
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtImage
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBarTitle
-import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.StardewButton
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailArt
 import com.pickledgames.stardewvalleyguide.ui.design.StardewDetailBadge
@@ -62,11 +60,15 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.isAccessibilityTextSize
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
+import com.pickledgames.stardewvalleyguide.ui.design.rememberLateRowsScrollState
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
+import com.pickledgames.stardewvalleyguide.ui.design.stardewReport
 import com.pickledgames.stardewvalleyguide.ui.design.stardewTileItems
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipProgress
 import com.pickledgames.stardewvalleyguide.villagers.FriendshipRules
@@ -78,7 +80,6 @@ import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipModel
 import com.pickledgames.stardewvalleyguide.villagers.VillagerRelationshipState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * A villager's page (ASV-169), iOS `VillagerDetailViewController` (`Packages/VillagersFeature/Sources/VillagersFeature/
@@ -278,7 +279,11 @@ private fun VillagerDetailBody(
     )
     BoxWithConstraints(modifier) {
         val columns = rememberStardewTileColumns(measure, maxWidth)
-        LazyColumn(Modifier.fillMaxSize(), state = scroll.list, contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble()) {
+        LazyColumn(
+            Modifier.fillMaxSize().closesKeyboardOnDrag(scroll.list.interactionSource),
+            state = scroll.list,
+            contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble(),
+        ) {
             item(key = "villager.header") {
                 // ASV-410: a pack villager (no portrait art) draws its initials avatar in the frame.
                 ProvideVillagerArt(villagerArt) {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,11 +36,12 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSearchField
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
-import com.pickledgames.stardewvalleyguide.ui.design.clearOfAskBubble
 
 /**
  * "Ingredients I have" (ASV-247), iOS `MaterialsPickerView` / `MaterialsPickerContent` (`Packages/CraftingFeature/
@@ -82,8 +84,11 @@ fun MaterialsPickerScreen(deps: ChecklistsDependencies, modifier: Modifier = Mod
                 farm = rememberShellFarmName(),
             )
             if (current != null && loadedGraph != null && state.isLoaded) {
+                val list = rememberLazyListState()
                 LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().testTag(MaterialsPickerMetric.LIST_TAG),
+                    Modifier.weight(1f).fillMaxWidth().testTag(MaterialsPickerMetric.LIST_TAG)
+                        .closesKeyboardOnDrag(list.interactionSource),
+                    state = list,
                     contentPadding = PaddingValues(bottom = StardewSpace.xl).clearOfAskBubble(),
                 ) {
                     item(key = "crafting.materials.search") {

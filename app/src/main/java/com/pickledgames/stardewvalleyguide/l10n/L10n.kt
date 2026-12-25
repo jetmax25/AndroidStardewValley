@@ -112,9 +112,9 @@ object L10n {
 
     /**
      * The player's first language, which iOS sorts by (`Locale.preferredLanguages.first`): the app's own language
-     * setting when one is set (Android 13+), else the device's first. [Locale.getDefault] and `LocaleList.getDefault()`
-     * are not it: Android moves the first language the app has words for to the front, so a Swedish then German phone
-     * reads as German. The language of the app's words stays [language].
+     * setting when one is set (Android 13+), else the device's first. [Locale.getDefault] is not it: Android makes the
+     * default the first of those languages that the process has resources for, which need not be the player's first.
+     * The language of the app's words stays [language].
      */
     fun playerLocale(): Locale {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
