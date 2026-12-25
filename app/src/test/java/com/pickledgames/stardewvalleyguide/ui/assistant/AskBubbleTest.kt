@@ -98,6 +98,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.openDeepLink
+import androidx.lifecycle.Lifecycle
 import com.pickledgames.stardewvalleyguide.assistant.KnowledgeBundle
 import com.pickledgames.stardewvalleyguide.assistant.KnowledgeSource
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberDetailColumns
@@ -708,8 +709,9 @@ class AskBubbleTest {
     }
 
     /**
-     * ASV-683 (iOS `show(on:)`'s `dwell.forget`): a deep link takes a timed page off the stack. Without forgetting it
-     * the page would be reported when the screen under it is next shown, here by Back from Perfection.
+     * ASV-683 (iOS `show(on:)`'s `dwell.forget`): a deep link takes a timed page off the stack, so it forgets the page.
+     * The link is opened with the activity below STARTED: there the screen under the page gets no ON_STOP to drop the
+     * pending report, so only the forgetting keeps Back from Perfection from reporting it.
      */
     @Test
     fun aDeepLinkThatTakesATimedPageOff_isNotThePlayerLeavingIt() {
@@ -717,8 +719,11 @@ class AskBubbleTest {
         push(ShellRoutes.villager(ShellTab.Checklists, "Leah"))
         ShadowSystemClock.advanceBy(Duration.ofSeconds(10))
         adClock += 10_000
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.runOnUiThread { nav.openDeepLink(WidgetDeepLink.Host.PERFECTION, columns) }
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         compose.waitForIdle()
+        assertEquals(ChecklistsHubRoute.Perfection.route, route())
         back()
         assertEquals(ShellTab.Checklists.rootRoute, route())
         assertEquals(0, shows())

@@ -9,12 +9,16 @@ import android.content.pm.PackageManager
 import android.view.WindowManager
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.R
+import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.activities.MainActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -64,6 +68,37 @@ class LauncherTest {
             shell.softInputMode and WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST,
         )
         assertEquals("the launch look", R.style.Theme_StardewShell, shell.themeResource)
+    }
+
+    /**
+     * The second shell Android adds when the icon is tapped over a task a link started, with the file picker up: it
+     * finishes before it builds anything. A launch at the task's root, or one with no `NEW_TASK`, builds the shell.
+     */
+    @Test
+    fun aLauncherStartOverARunningShell_finishesAtOnce() {
+        var built = 0
+        ShellActivity.farmStoreProvider = { built++; error("the shell was built") }
+        try {
+            val launch = checkNotNull(packages.getLaunchIntentForPackage(context.packageName))
+                .setClass(context, ShellActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val duplicate = Robolectric.buildActivity(ShellActivity::class.java, launch)
+            shadowOf(duplicate.get()).setIsTaskRoot(false)
+            duplicate.create()
+            assertTrue(duplicate.get().isFinishing)
+            assertEquals(0, built)
+            duplicate.destroy()
+
+            val inAnotherTask = Intent(launch).apply { flags = 0 }
+            listOf(launch to true, inAnotherTask to false).forEach { (intent, root) ->
+                val first = Robolectric.buildActivity(ShellActivity::class.java, intent)
+                shadowOf(first.get()).setIsTaskRoot(root)
+                assertThrows(IllegalStateException::class.java) { first.create() }
+            }
+            assertEquals(2, built)
+        } finally {
+            ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
+        }
     }
 
     @Test

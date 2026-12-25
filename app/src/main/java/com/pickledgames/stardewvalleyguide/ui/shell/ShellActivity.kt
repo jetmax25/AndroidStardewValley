@@ -101,6 +101,11 @@ class ShellActivity : ComponentActivity() {
         // saved into. The new screens restore from a copy of their own, or what was typed in a form is lost.
         super.onCreate(if (languageChanged) savedInstanceState?.parcelCopy() else savedInstanceState)
         if (languageChanged) viewModelStore.clear()
+        // ASV-683: nothing below runs for a second shell the launcher put over the first one.
+        if (isLauncherDuplicate()) {
+            finish()
+            return
+        }
         // A re-created activity (rotation, process death) has already opened its intent's link.
         if (savedInstanceState == null) pendingLink = deepLinkOf(intent)
         spriteWarmUp(applicationContext)
@@ -168,6 +173,16 @@ class ShellActivity : ComponentActivity() {
             }
         }
     }
+
+    /**
+     * A cold start by a widget or notification link roots the task on that intent, not the launcher's. A tap on the icon
+     * then, with the file picker or Play's sheet over the shell, does not only bring the task forward: singleTop is not
+     * on top, so Android adds a second shell. It leaves at once, and what stood over the first one is there again.
+     * Without `NEW_TASK` (never a launcher) it stays: there is no shell below in a task of another app.
+     */
+    private fun isLauncherDuplicate(): Boolean = !isTaskRoot &&
+        intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+        intent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
