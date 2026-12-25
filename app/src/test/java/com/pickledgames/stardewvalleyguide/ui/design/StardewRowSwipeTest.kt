@@ -96,11 +96,16 @@ class StardewRowSwipeTest {
         assertEquals(1, opens)
     }
 
+    /** Outside a scrolling parent nothing else takes the drag, so only the row can drop the tap. */
     @Test
-    fun aVerticalDragTheListCannotScroll_doesNotOpenIt() {
-        show()
+    fun aVerticalDragOnARowThatNothingScrolls_doesNotOpenIt() {
+        compose.setContent {
+            StardewTheme(language = "en") {
+                StardewRow(title = "Row", onOpen = { opens++ }, modifier = Modifier.width(400.dp).testTag("row0"))
+            }
+        }
+        compose.waitForIdle()
 
-        // At the top, a downward drag scrolls nothing.
         touch { drag(listOf(Offset(0f, height * 0.4f))) }
 
         assertEquals(0, opens)

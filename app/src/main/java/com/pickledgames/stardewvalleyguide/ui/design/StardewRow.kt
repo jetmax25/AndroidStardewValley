@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -168,9 +170,13 @@ class StardewRowControl(
     }
 }
 
+/** The enclosing row's drag flag ([noteDrags]), for a control drawn inside it. */
+private val LocalStardewRowDragged = compositionLocalOf { BooleanArray(1) }
+
 /** The plain button of [StardewRowControl.button]: no fill, `body` text, a 44 dp minimum target, `s` insets. */
 @Composable
 private fun StardewRowPlainButton(title: String, onClick: () -> Unit) {
+    val dragged = LocalStardewRowDragged.current
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = Modifier
@@ -179,7 +185,7 @@ private fun StardewRowPlainButton(title: String, onClick: () -> Unit) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = { if (!dragged[0]) onClick() },
             )
             .padding(StardewSpace.s),
     ) {
@@ -249,7 +255,7 @@ fun StardewCheckbox(
  *   name has no sprite (a blank frame, never a stand-in). By default the frame shows when a name is given.
  * - [isChecked]: null draws no box (the check-off row is a row with a box).
  * - [onOpen]: the row's own tap. The box keeps its own tap, [onToggle]. A finger that has moved past touch slop
- *   opens and toggles nothing when it lifts, as iOS (BACKLOG 15.28): a swipe is not a tap.
+ *   opens, toggles and presses [control]'s button for nothing when it lifts, as iOS (BACKLOG 15.28): a swipe is not a tap.
  * - [leading]: the `leading` variant (Birthdays rows): [StardewRowLeading] before the sprite.
  * - [hearts]: the `hearts` variant (Heart Events rows, ASV-166): heart, the number, heart
  *   ([heartIcon]) at the trailing end, before the mark; under the title at the accessibility
@@ -298,7 +304,7 @@ fun StardewRow(
         ?: (accessory as? StardewRowAccessory.Value)?.text
     // Whether the finger now down has moved past touch slop; read by the taps that end its gesture.
     val dragged = remember { BooleanArray(1) }
-    val drags = if (onOpen != null || onToggle != null) Modifier.noteDrags(dragged) else Modifier
+    val drags = if (onOpen != null || onToggle != null || control != null) Modifier.noteDrags(dragged) else Modifier
     val open = if (onOpen != null) {
         Modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
@@ -308,6 +314,9 @@ fun StardewRow(
         )
     } else {
         Modifier
+    }
+    val controlContent: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalStardewRowDragged provides dragged) { control?.content?.invoke() }
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -376,13 +385,13 @@ fun StardewRow(
             }
             if (hearts != null && accessibilitySize) HeartsFigure(hearts, heartIcon)
             if (tags.isNotEmpty()) TagsLine(tags, oneToALine = accessibilitySize)
-            if (control != null && controlUnderTitle) control.content()
+            if (control != null && controlUnderTitle) controlContent()
         }
         if (hearts != null && !accessibilitySize) HeartsFigure(hearts, heartIcon)
         listOfNotNull(detail, (accessory as? StardewRowAccessory.Value)?.text).forEach { trailing ->
             Text(trailing, style = StardewTheme.textStyle(StardewTextRole.RowTitleCompact), textAlign = TextAlign.End)
         }
-        if (control != null && !controlUnderTitle) control.content()
+        if (control != null && !controlUnderTitle) controlContent()
         when (accessory) {
             StardewRowAccessory.Opens -> StardewArtImage(
                 if (arrowPointsDown) StardewArt.DOWN else StardewArtTokens.ARROW,
@@ -402,9 +411,10 @@ fun StardewRow(
 /**
  * Sets [dragged] once the first finger down has moved past touch slop, until that gesture ends. It only watches:
  * nothing is consumed, so a list still scrolls and a swipe-to-remove row still swipes. The flag is read on the Main
- * pass, by the tap, and cleared after it, so a later keyboard or accessibility click is never dropped.
+ * pass, by the tap, and cleared after it, so a later keyboard or accessibility click is never dropped. A caller that
+ * puts its own tap on a [StardewRow] (no `onOpen`) puts this before it and drops the tap while `dragged[0]`.
  */
-private fun Modifier.noteDrags(dragged: BooleanArray): Modifier = pointerInput(dragged) {
+internal fun Modifier.noteDrags(dragged: BooleanArray): Modifier = pointerInput(dragged) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         try {
