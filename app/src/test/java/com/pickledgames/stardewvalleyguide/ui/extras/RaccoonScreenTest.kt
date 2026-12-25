@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.extras
 
+import androidx.compose.ui.geometry.Offset
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -324,6 +328,29 @@ class RaccoonScreenTest {
     private object NoNewHolder : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
             throw IllegalStateException("no raccoon holder in this store")
+    }
+
+    /** ASV-702: request 1's box on the list itself, which hands the next request its box. */
+    @Test
+    fun request1sBox_onTheList_marksItDone_andRequest2GetsTheBox() {
+        tickTheStump()
+        openFromTheHub()
+        waitForTag(rowTag("1"))
+
+        tapRowBox(rowTag("1"))
+
+        compose.waitUntil(TIMEOUT) { isDone("1") }
+        compose.waitUntil(TIMEOUT) { hasTag(rowTag("2")) && state(rowTag("2")) == NOT_DONE }
+        assertFalse(isDone("2"))
+        assertEquals("tab/Checklists/raccoon", route())
+    }
+
+    /** Taps a row's box, at its leading end (the row's inset, its padding, then the 44 dp box). */
+    private fun tapRowBox(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performTouchInput {
+            val x = (StardewRowMetric.glassInset + StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx()
+            click(Offset(x, centerY))
+        }
     }
 
     private companion object {

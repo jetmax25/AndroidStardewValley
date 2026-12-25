@@ -45,7 +45,9 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
 import com.pickledgames.stardewvalleyguide.ui.checklists.rememberTestShellEnvironment
+import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
+import com.pickledgames.stardewvalleyguide.ui.design.ListSort
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
@@ -59,9 +61,11 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.ui.today.todayDependencies
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,7 +74,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.util.Locale
 
 /**
  * ASV-217: the Fishing list ([FishingScreen]) over the real `Fish.json`, the item graph and an in-memory Room, on a
@@ -430,6 +433,20 @@ class FishingScreenTest {
 
         season("Spring").assertIsSelected()
         assertEquals(spring, rows())
+    }
+
+    /** ASV-702: A–Z, chosen in the sheet, redraws the fish by name and is saved. */
+    @Test
+    fun choosingAToZ_inTheSheet_reordersTheFish_andIsSaved() {
+        show()
+        val byName = rows().sortedBy { it.lowercase() }
+        assertNotEquals(byName, rows())
+
+        openSheet()
+        sheetChoice(ListDisplayOptionsMenu.ALPHABETICAL_TITLE)
+
+        compose.waitUntil(TIMEOUT) { rows() == byName }
+        assertEquals(ListSort.ALPHABETICAL, listOptions.options(FishingModel.LIST_ID).sort)
     }
 
     private companion object {

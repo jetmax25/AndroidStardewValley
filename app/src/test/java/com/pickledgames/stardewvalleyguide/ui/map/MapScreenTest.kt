@@ -617,6 +617,46 @@ class MapScreenTest {
         assertEquals("nothing on screen", null, scaledWindow(source, 7, 5, IntRect(30, 0, 40, 5), viewport))
     }
 
+    /**
+     * ASV-702: zoomed in, a drag pans the map the way the finger went, carrying its pins with it; a drag far past an
+     * edge stops at the edge.
+     */
+    @Test
+    fun aDragPansTheZoomedMapAndItsPins_andStopsAtTheEdge() {
+        val viewport = showScreen(inputs())
+        pill("Villagers").performClick()
+        compose.runOnUiThread { viewport.zoomTo(3f) }
+        compose.waitForIdle()
+        fun drag(by: Offset) {
+            scroll().performTouchInput {
+                down(center)
+                moveBy(by / 2f)
+                moveBy(by / 2f)
+                up()
+            }
+            compose.waitForIdle()
+        }
+        // Start from the top left corner, so there is content to the right and below.
+        repeat(3) { drag(Offset(2000f, 2000f)) }
+        val corner = info().pan
+        val pinTag = pinTags().first()
+        val pinBefore = compose.onNodeWithTag(pinTag).fetchSemanticsNode().positionInRoot
+
+        drag(Offset(-100f, -60f))
+
+        // The finger's own distance, on each axis, against the way it went; the pin moves with the map.
+        assertClose("panned by the drag", corner + Offset(100f, 60f), info().pan)
+        val pinMoved = compose.onNodeWithTag(pinTag).fetchSemanticsNode().positionInRoot - pinBefore
+        assertClose("the pin moved with the map", Offset(-100f, -60f), pinMoved)
+
+        repeat(3) { drag(Offset(2000f, 2000f)) }
+        assertClose("back at the corner, no further", corner, info().pan)
+        repeat(6) { drag(Offset(-2000f, -2000f)) }
+        val size = info().size
+        val far = Offset(size.width * 2f, size.height * 2f)
+        assertClose("stops at the far corner", far, info().pan)
+    }
+
     private companion object {
         const val TIMEOUT = 10_000L
 
