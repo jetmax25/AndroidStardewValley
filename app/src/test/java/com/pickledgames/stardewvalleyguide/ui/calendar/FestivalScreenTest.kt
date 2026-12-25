@@ -176,6 +176,19 @@ class FestivalScreenTest {
 
     // Helpers
 
+    /**
+     * As under a finger. A real touch puts the window in touch mode; Compose's injected touches skip that, and out of it
+     * (Robolectric's start) Android hands a cleared focus straight back to a focusable, which scrolls into view.
+     */
+    private fun enterTouchMode() = compose.runOnUiThread {
+        ReflectionHelpers.callInstanceMethod<Any>(
+            compose.activity.window.decorView.parent,
+            "ensureTouchMode",
+            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
+        )
+        assertTrue("the window is not in touch mode", compose.activity.window.decorView.isInTouchMode)
+    }
+
     private fun waitFor(message: String, condition: () -> Boolean) {
         try {
             compose.waitUntil(TIMEOUT) { condition() }
@@ -1120,6 +1133,8 @@ class FestivalScreenTest {
         push(CalendarRoutes.festivals(ShellTab.Explore))
         val list = listModel(CalendarRoutes.festivals(ShellTab.Explore))
         val field = hasSetTextAction() and hasAnyAncestor(hasTestTag(FestivalsListMetric.LIST_TAG))
+        // A player's taps: see [enterTouchMode]. Without it the page's scroll was lost now and then (770 to 725).
+        enterTouchMode()
         compose.onNode(field).performTextInput("egg")
         waitFor("the search did not reach the model") { list.state.value.rows.map { it.festivalId } == listOf("egg-festival") }
         fun assertSearchKept(after: String) {
@@ -1266,6 +1281,8 @@ class FestivalScreenTest {
     fun aDragOnThePageClosesTheKeyboardAndNothingElseDoes() {
         val bed = FestivalTestBed(room, "festival-screen-keyboard")
         showDetail(bed.detail("desert-festival"))
+        // From the start, or a focus wrongly cleared below would come straight back and go unseen.
+        enterTouchMode()
         field().performScrollTo().performClick()
         field().performTextInput("120")
         field().assertIsFocused()
@@ -1291,16 +1308,6 @@ class FestivalScreenTest {
         compose.waitForIdle()
         field().assertIsFocused()
 
-        // A finger on the screen puts the window in touch mode, which Compose's injected touches skip: out of it,
-        // Android hands a cleared focus straight back to the first field.
-        compose.runOnUiThread {
-            ReflectionHelpers.callInstanceMethod<Any>(
-                compose.activity.window.decorView.parent,
-                "ensureTouchMode",
-                ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true),
-            )
-            assertTrue("the window is not in touch mode", compose.activity.window.decorView.isInTouchMode)
-        }
         compose.onNodeWithTag(FestivalDetailMetric.ROOT_TAG).performTouchInput { swipeDown() }
         compose.waitForIdle()
         field().assertIsNotFocused()
