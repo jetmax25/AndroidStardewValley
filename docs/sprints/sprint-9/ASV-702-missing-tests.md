@@ -28,7 +28,8 @@ A bug found on the way: a one or two line fix with its test; anything larger is 
 - [x] Every row of the scope has a test, or Close-out says why not.
 - [x] Each new test is seen failing with its behaviour broken.
 - [x] No existing test is weakened; no wait on wall-clock time is added.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`), by CI on `cbe118c5`:
+      [run 51789110977](https://github.com/jetmax25/AndroidStardewValley/actions/runs/51789110977), passed in 20m33s.
 
 ## Decisions taken by agents
 | Decision | Why |
@@ -70,7 +71,7 @@ and `skill_page_four_cards_light` fail (`verifyRoborazziDebug`).
 - `lintDebug`: `BUILD SUCCESSFUL in 2m 6s`; `assembleDebug` (first round): `BUILD SUCCESSFUL`
 - `tools/sync_ios_content.py --check`, `tools/build_v4_id_map.py --check`, `tools/sync_ios_strings.py --check`,
   `scripts/check_sprites.py`: all passed
-- The full validate command was not run here; CI runs on the PR.
+- The full validate command was not run here; CI ran its Gradle tasks and checks (run above).
 
 **Each new test seen failing**
 | Test | Broken by |
