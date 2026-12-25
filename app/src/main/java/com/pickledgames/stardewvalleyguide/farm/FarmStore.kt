@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /** A farm as the new UI sees it. */
 data class StoredFarm(val id: Long, val name: String, val context: FarmContext)
@@ -76,6 +77,16 @@ class FarmStore(
 
     /** True when the saved data could not be opened and this store is a throwaway one (ASV-700). */
     val loadFailed: StateFlow<Boolean> get() = health.failed
+
+    /** True once the player has closed the alert about [loadFailed], in this process. */
+    val loadFailureClosed: StateFlow<Boolean> get() = health.reportClosed
+
+    fun closeLoadFailure() = health.closeReport()
+
+    private val unsavedPlayerIds = ConcurrentHashMap<Long, String>()
+
+    /** Where [ActivePlayerPreference] keeps the viewed player while [loadFailed]; null when the data is saved. */
+    val unsavedPlayers: MutableMap<Long, String>? get() = unsavedPlayerIds.takeIf { health.failed.value }
 
     /** The current farm chosen while [loadFailed]: [SELECTED_FARM_ID] keeps naming the player's own. */
     private val unsavedSelection = MutableStateFlow(-1L)

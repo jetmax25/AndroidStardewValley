@@ -15,6 +15,15 @@ class StoreHealth {
     /** True once this process serves the throwaway database. It never goes back. */
     val failed: StateFlow<Boolean> = fallenBack.asStateFlow()
 
+    private val closed = MutableStateFlow(false)
+
+    /** True once the player has closed the report of [failed]. Held here, not in saved state: a new process asks again. */
+    val reportClosed: StateFlow<Boolean> = closed.asStateFlow()
+
+    fun closeReport() {
+        closed.value = true
+    }
+
     /** Set by the database's open helper: whether the saved file opens now. */
     internal var probe: () -> Boolean = { true }
 

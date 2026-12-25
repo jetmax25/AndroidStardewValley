@@ -29,6 +29,35 @@ object BrokenDatabases {
     fun newer(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
         .also { sql(it, "PRAGMA user_version = 9") }
 
+    /** An index that no longer agrees with its table: `quick_check` passes it, `integrity_check` does not. */
+    fun mismatchedIndex(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
+        .also(::mismatchIndex)
+
+    fun mismatchIndex(file: File) = sql(
+        file,
+        "CREATE INDEX probe ON Farm(name)",
+        "PRAGMA writable_schema = ON",
+        "UPDATE sqlite_master SET sql = 'CREATE INDEX probe ON Farm(id)' WHERE name = 'probe'",
+    )
+
+    /** A NULL where the column says NOT NULL: nothing throws, `quick_check` answers with a row that is not "ok". */
+    fun nullWhereNotNull(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
+        .also {
+            sql(
+                it,
+                "CREATE TABLE probe (x INTEGER)",
+                "INSERT INTO probe VALUES (NULL)",
+                "PRAGMA writable_schema = ON",
+                "UPDATE sqlite_master SET sql = 'CREATE TABLE probe (x INTEGER NOT NULL)' WHERE name = 'probe'",
+            )
+        }
+
+    /** The first row a check such as `quick_check` answers with. */
+    fun pragma(file: File, check: String): String =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            db.rawQuery("PRAGMA $check", null).use { it.moveToFirst(); it.getString(0) }
+        }
+
     fun sql(file: File, vararg statements: String) =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
             statements.forEach(db::execSQL)

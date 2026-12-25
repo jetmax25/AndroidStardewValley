@@ -101,8 +101,9 @@ private class ProtectedOpenHelper(
 
     @Synchronized
     private fun opensSaved(): Boolean = try {
-        openSaved()
-        true
+        // Read again under the lock: a screen may have fallen back while this waited for it, and from then on
+        // everything read is the throwaway's, even if the file would open now.
+        !health.failed.value && openSaved().isOpen
     } catch (e: Exception) {
         Log.e(TAG, "The saved database could not be opened", e)
         false
@@ -113,8 +114,10 @@ private class ProtectedOpenHelper(
         if (checked) return database
         try {
             if (marker.exists()) {
-                database.query("PRAGMA quick_check").use {
-                    check(it.moveToFirst() && it.getString(0) == "ok") { "quick_check failed" }
+                // Not quick_check, which passes an index that disagrees with its table: the write that met it would
+                // fail again at every start.
+                database.query("PRAGMA integrity_check").use {
+                    check(it.moveToFirst() && it.getString(0) == "ok") { "integrity_check failed" }
                 }
                 marker.delete()
             }

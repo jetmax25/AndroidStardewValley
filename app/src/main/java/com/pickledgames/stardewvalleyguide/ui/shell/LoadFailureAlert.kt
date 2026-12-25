@@ -18,9 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,16 +54,18 @@ object LoadFailureText {
 
 /**
  * ASV-700: the alert once [failed] is true, over the shell. A tap outside leaves it up, as on iOS; its button, or Back,
- * closes it for this screen (a rotation keeps it closed, the next start shows it again). Drawn as More's alert, on the opaque surface so it reads over the shell.
+ * calls [onClose]. [closed] lasts as long as the process (a rotation keeps the alert closed; a new process, the
+ * return from Recents after Android ended the old one included, shows it again). Drawn as More's alert, on the opaque
+ * surface so it reads over the shell.
  */
 @Composable
-internal fun LoadFailureAlert(failed: StateFlow<Boolean>) {
+internal fun LoadFailureAlert(failed: StateFlow<Boolean>, closed: StateFlow<Boolean>, onClose: () -> Unit) {
     val hasFailed by failed.collectAsState()
-    var closed by rememberSaveable { mutableStateOf(false) }
-    if (!hasFailed || closed) return
+    val isClosed by closed.collectAsState()
+    if (!hasFailed || isClosed) return
     val colors = StardewTheme.colors
     Dialog(
-        onDismissRequest = { closed = true },
+        onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
         Column(
@@ -108,7 +107,7 @@ internal fun LoadFailureAlert(failed: StateFlow<Boolean>) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = StardewNamedSize.Button.minimumHeight)
-                    .clickable(interactionSource = null, indication = null, role = Role.Button) { closed = true }
+                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClose)
                     .padding(horizontal = 16.dp, vertical = 11.dp),
             ) {
                 Text(

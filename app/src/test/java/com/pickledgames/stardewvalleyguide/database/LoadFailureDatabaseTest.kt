@@ -117,6 +117,46 @@ class LoadFailureDatabaseTest {
         assertFalse(health.failed.value)
     }
 
+    /** The open a screen failed on stays failed, so background work must not take a later, working open for it. */
+    @Test
+    fun onceAScreenHasFallenBack_theFileOpeningAgainDoesNotCountAsSaved() {
+        val file = BrokenDatabases.newer(context, "cleared")
+        val health = StoreHealth()
+        val database = StardewDatabase.build(context, "cleared", health)
+        SeedDatabases.offMain { names(database) }
+        assertTrue(health.failed.value)
+
+        BrokenDatabases.sql(file, "PRAGMA user_version = 4")
+
+        // As a probe that was already waiting for the open helper's lock when the screen fell back.
+        assertFalse(SeedDatabases.offMain { health.probe().also { database.close() } })
+    }
+
+    @Test
+    fun anIndexThatDisagreesWithItsTableIsReportedOnceCorruptionWasSeen() {
+        val file = SeedDatabases.install(context, "seed.db", "index")
+        // Migrated first: the migration's own schema check would refuse the extra index.
+        val first = StardewDatabase.build(context, "index")
+        SeedDatabases.offMain { names(first).also { first.close() } }
+        BrokenDatabases.mismatchIndex(file)
+        assertEquals("quick_check does not see it", "ok", BrokenDatabases.pragma(file, "quick_check"))
+        val marker = ProtectedOpenHelperFactory.corruptMarker(context, "index")
+        marker.parentFile?.mkdirs()
+        marker.createNewFile()
+        assertFalse(opens("index"))
+        assertTrue("still marked", marker.exists())
+
+        // Unmarked, the same file opens: the whole check is paid only after corruption was seen.
+        marker.delete()
+        assertTrue(opens("index"))
+    }
+
+    private fun opens(name: String): Boolean {
+        val health = StoreHealth()
+        val database = StardewDatabase.build(context, name, health)
+        return SeedDatabases.offMain { health.canUseSaved().also { database.close() } }
+    }
+
     /** A healthy table of farms over a damaged table of ticks: the open succeeds and a later query meets it. */
     @Test
     fun corruptionMetByALaterQueryKeepsTheFile_andTheNextStartReportsIt() {

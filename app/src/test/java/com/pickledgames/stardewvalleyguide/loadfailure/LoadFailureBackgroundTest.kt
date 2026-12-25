@@ -159,7 +159,11 @@ class LoadFailureBackgroundTest {
     @Test
     fun theViewedPlayerIsNotStoredWhileTheDataCannotBeOpened() {
         screenOpened()
-        ActivePlayerPreference(preferences) { !store.loadFailed.value }.set(1, "farmhand")
+        val preference = ActivePlayerPreference(preferences) { store.unsavedPlayers }
+        preference.set(1, "farmhand")
         assertNull(preferences.getString(ActivePlayerPreference.key(1), null))
+        assertEquals("kept for this run", "farmhand", preference.storedPlayerId(1))
+        preference.set(1, null)
+        assertNull(preference.storedPlayerId(1))
     }
 }

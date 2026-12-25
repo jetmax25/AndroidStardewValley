@@ -14,6 +14,9 @@ import com.pickledgames.stardewvalleyguide.ads.AdStartup
 import com.pickledgames.stardewvalleyguide.ads.FakeAdSdk
 import com.pickledgames.stardewvalleyguide.database.BrokenDatabases
 import com.pickledgames.stardewvalleyguide.database.SeedDatabases
+import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.database.StoreHealth
+import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.l10n.L10nReset
 import com.pickledgames.stardewvalleyguide.l10n.L10nTestAssets
@@ -24,6 +27,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.shell.LoadFailureText
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -117,6 +121,59 @@ class LoadFailureShellTest {
         }
         shadowOf(Looper.getMainLooper()).idle()
         assertArrayEquals(bytes, file.readBytes())
+    }
+
+    /** Android ends the process and restores the activity from its saved state: nothing is saved, so it asks again. */
+    @Test
+    fun aClosedAlertShowsAgainInANewProcess() {
+        BrokenDatabases.garbage(app, DATABASE)
+        val provider = ShellActivity.farmStoreProvider
+        var database: StardewDatabase? = null
+        try {
+            ActivityScenario.launch(ShellActivity::class.java).use { scenario ->
+                waitForAlert()
+                compose.onNode(hasText("Keep My Data")).performClick()
+                compose.waitUntil(TIMEOUT) { !alertShows() }
+
+                // What a new process has: its own store and health.
+                val health = StoreHealth()
+                val fresh = StardewDatabase.build(app, DATABASE, health).also { database = it }
+                val store = FarmStore(fresh.getFarmDao(), fresh.getTrackerProgressDao(), preferences, health)
+                ShellActivity.farmStoreProvider = { store }
+                scenario.recreate()
+
+                waitForAlert()
+            }
+        } finally {
+            ShellActivity.farmStoreProvider = provider
+            database?.close()
+        }
+    }
+
+    @Test
+    fun aFarmhandCanStillBeViewed_andTheChoiceIsNotStored() {
+        BrokenDatabases.garbage(app, DATABASE)
+
+        ActivityScenario.launch(ShellActivity::class.java).use { scenario ->
+            waitForAlert()
+            lateinit var coop: CoopPlayers
+            lateinit var viewed: StateFlow<String>
+            scenario.onActivity {
+                coop = it.coopPlayers!!
+                viewed = it.shellViewedPlayer!!
+            }
+            val before = preferences.all.toMap()
+            val farmhand = runBlocking {
+                val farm = app.component.farmStore().currentFarm().first()!!.id
+                val added = coop.addPlayer(farm, "Robin")
+                assertTrue(coop.setViewedPlayer(farm, added.id))
+                assertEquals(added.id, coop.viewedPlayerId(farm))
+                added.id
+            }
+
+            compose.waitUntil(TIMEOUT) { viewed.value == farmhand }
+            assertEquals(before.keys, preferences.all.keys)
+        }
     }
 
     @Test
