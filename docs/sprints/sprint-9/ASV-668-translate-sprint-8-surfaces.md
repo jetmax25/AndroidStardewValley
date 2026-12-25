@@ -73,3 +73,6 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 **Run locally:** the test classes of the touched packages, `assembleDebug lintDebug` and the five Python checks. The full Validate command was not run locally; CI runs it.
 
 **Left:** longer-German layouts were not checked on a device (ASV-673).
+
+**Follow-up, `aRunningWidgetIsRedrawnInTheNewLanguage` timed out on CI (run 51804976532, first attempt):** a test fault. The test ran the widget's session on several threads. Glance 1.2.0 draws a frame only when its watcher of `Recomposer.currentState`, a `StateFlow`, sees the recomposer leave idle and come back; a recomposition that finishes before the watcher runs is never drawn. A placed widget's session runs on the main thread (`SessionWorker`), where the watcher runs first, so the test's session now has one thread too. The CI failure was reproduced with a last-in-first-out dispatcher and a 400 ms gap before the language change (the gap lets Glance's frame clock send the frame at once).
+
