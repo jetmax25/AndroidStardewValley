@@ -17,11 +17,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -651,6 +654,104 @@ class FinderAndPrepScreenTest {
         assertFalse("the restored list went back to the top", exists(ResourceFinderTags.result(first.id)))
     }
 
+    // ASV-690: the result list and the picked item's page keep separate scroll positions.
+
+    /** Scrolls the "e" results down to Solar Essence, past the field, and picks it: its page runs past a short screen. */
+    private fun pickFromFarDown() {
+        typeInFinder("e")
+        waitFor("no results") { finderModels.last().state.value.results.size > 20 }
+        compose.onNodeWithTag(ResourceFinderTags.LIST).performScrollToNode(hasTestTag(ResourceFinderTags.result(SOLAR_ESSENCE)))
+        compose.waitForIdle()
+        // The focused field stays composed off screen, so ask whether it shows.
+        compose.onNodeWithTag(ResourceFinderTags.SEARCH).assertIsNotDisplayed()
+        compose.onNodeWithTag(ResourceFinderTags.result(SOLAR_ESSENCE)).performClick()
+        waitFor("no page") { finderModels.last().state.value.selection?.itemId == SOLAR_ESSENCE }
+        compose.waitForIdle()
+    }
+
+    private fun displayed(tag: String): Boolean = exists(tag) && compose.onNodeWithTag(tag).isDisplayed()
+
+    private fun assertPageAtTheTop() {
+        compose.onNodeWithTag(ResourceFinderTags.SEARCH).assertIsDisplayed()
+        compose.onNodeWithTag(ResourceFinderTags.HEADER).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aPickFromFarDownTheResultsOpensItsPageAtTheTop() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        assertPageAtTheTop()
+    }
+
+    /** The same on a wide window, where the shell lays out side by side. */
+    @Test
+    @Config(qualifiers = "w1280dp-h400dp-land")
+    fun aPickFromFarDownTheResultsOpensItsPageAtTheTopOnAWideWindow() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        assertPageAtTheTop()
+    }
+
+    /** A restore (a rotation) keeps the page's own place, not the result list's and not the top. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aRestoredPageKeepsItsOwnScroll() {
+        val restoration = StateRestorationTester(compose)
+        hostFinder(tables = MinesFixtures.REAL, tester = restoration)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        val last = finderModels.single().state.value.selection!!.drops.last()
+        compose.onNodeWithTag(ResourceFinderTags.LIST).performScrollToNode(hasTestTag(ResourceFinderTags.drop(last.monsterId)))
+        compose.waitForIdle()
+        assertFalse("the page did not scroll", displayed(ResourceFinderTags.SEARCH))
+        fun top() = compose.onNodeWithTag(ResourceFinderTags.drop(last.monsterId)).fetchSemanticsNode().boundsInRoot.top
+        val before = top()
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitFor("no second model") { finderModels.size == 2 }
+        waitFor("the restored page lost its place") { exists(ResourceFinderTags.drop(last.monsterId)) }
+        compose.waitForIdle()
+        assertEquals("the restored page is elsewhere", before, top(), 1f)
+        assertFalse("the restored page went back to the top", displayed(ResourceFinderTags.SEARCH))
+    }
+
+    /** A second pick opens its own page at the top, not where the page before it was left. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aNewPickAfterAScrolledPageOpensAtTheTop() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        val last = finderModels.single().state.value.selection!!.drops.last()
+        compose.onNodeWithTag(ResourceFinderTags.LIST).performScrollToNode(hasTestTag(ResourceFinderTags.drop(last.monsterId)))
+        compose.waitForIdle()
+        assertFalse("the page did not scroll", displayed(ResourceFinderTags.SEARCH))
+        typeInFinder("copper ore")
+        waitFor("no results") { finderModels.single().state.value.showsResults }
+        compose.onNodeWithTag(ResourceFinderTags.result("(O)378")).performClick()
+        waitFor("no page") { finderModels.single().state.value.selection?.itemId == "(O)378" }
+        compose.waitForIdle()
+        assertPageAtTheTop()
+    }
+
+    /** A new search typed on a page shows its results from the top, with the field still there to type in. */
+    @Test
+    @Config(qualifiers = "w411dp-h400dp")
+    fun aNewSearchTypedOnAPageStartsTheResultsAtTheTop() {
+        hostFinder(tables = MinesFixtures.REAL)
+        waitFor("no chips") { exists(ResourceFinderTags.chip("(O)378")) }
+        pickFromFarDown()
+        typeInFinder("o")
+        waitFor("no results") { finderModels.single().state.value.showsResults }
+        compose.waitForIdle()
+        compose.onNodeWithTag(ResourceFinderTags.SEARCH).assertIsDisplayed()
+        val first = finderModels.single().state.value.results.first()
+        assertTrue("the results did not start at the top", exists(ResourceFinderTags.result(first.id)))
+    }
+
     /**
      * LANES rule 6: with the tables read but the farm's rows not yet (the model built, not loaded), only the list's header
      * draws: no Reset, no plank, no "Add an item" row.
@@ -868,6 +969,9 @@ class FinderAndPrepScreenTest {
         const val TIMEOUT = 10_000L
         const val SCREEN_WIDTH = 402
         const val SLIME = "(O)766"
+
+        /** The bundled tables' Solar Essence: no floor holds it, several monsters drop it. */
+        const val SOLAR_ESSENCE = "(O)768"
 
         /** iOS `MinesFinderPrepScreenTests.names` beyond [MinesFixtures.NAMES]. */
         val EXTRA_NAMES: List<Pair<String, String>> = listOf(

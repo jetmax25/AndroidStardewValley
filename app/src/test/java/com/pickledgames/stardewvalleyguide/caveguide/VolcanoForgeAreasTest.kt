@@ -219,6 +219,19 @@ class VolcanoForgeAreasTest {
         )
     }
 
+    /** ASV-690: the secret areas' A–Z is [CaveNameOrder]: spaces and hyphens count, as on iOS. */
+    @Test
+    fun alphabeticalCountsSpacesAndPunctuation() {
+        val areas = listOf("Sewerage", "Sewer-Pipe", "Sewer Grate", "Séwer").mapIndexed { index, name ->
+            CaveAreaFixtures.area("area-$index", name, order = index + 1)
+        }
+        val checklist = CaveSecretAreasChecklist(areas, store, farm1)
+        assertEquals(
+            listOf("Séwer", "Sewer Grate", "Sewer-Pipe", "Sewerage"),
+            rows(checklist, showCompleted = true, sortAlphabetically = true).map { it.area.name },
+        )
+    }
+
     @Test
     fun realAreasInGameOrder() {
         val real = CaveSecretAreasChecklist(tables.caveSecretAreas, store, farm1)
