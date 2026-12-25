@@ -73,3 +73,13 @@
   - **Process note 2 (A4 exception):** ASV-620 used the emulator (`Medium_Phone_API_35`, read-only, local backup transport) for its backup and restore check, outside an exit demo (DECISIONS A23).
   - **Decisions:** Pro is only granted, never revoked (ASV-601); exact reminder alarms below API 31 only (ASV-622); a narrow Glance exemption in `NoRippleSourceTest` (ASV-625).
   - **Follow-ups:** `docs/sprints/BACKLOG.md` section 18 (26 rows); the new sprint-9 ticket ASV-693 takes 23 of them.
+- 2026-12-25: **Sprint 9 (languages, wide screens, assistant, cut-over, catch-up): close-out.** 33 of 34 tickets merged, one PR each (#411 to #445, mapped in the sprint README); ASV-700 (#446) was still open. ASV-674, 675, 700, 701, 702 and 704 were added mid-sprint. `MATRIX.md` ticks the two S8 rows left open and four S9 rows; "Cut-over" waits for the exit demo. <!-- TODO close: ASV-700 and the final demo. -->
+  - **Shipped:** six languages from the iOS catalogs (ASV-660 to 669, 674); sidebar, detail column and list columns on wide windows, and the layout rows (670 to 673); the offline Guide Assistant over the wiki passages (680 to 682); the new shell as the release app, version 7.0.0, with the old screens, data layer, resources and unused libraries deleted (683 to 686; release APK 77.1 to 62.2 MB); one alert and one text field, Calendar, swipe and Cave Guide fixes (687 to 690); Sprint 8's follow-ups (693).
+  - **ASV-675:** the widget refresh test failed now and then because one test broadcast reached all three receivers under Robolectric; a test fault, fixed.
+  - **ASV-692:** iOS catch-up pass: two commits after the pin, no Android change (`docs/parity/CATCHUP.md`).
+  - **Audit (ASV-699):** at `051c7fe4`, 396 rows: 370 done, 9 skipped, 17 missing. Fixes: ASV-701, 702, 704 merged; 700 open; "Open with" and crash reporting wait for the owner.
+  - **Owner decision (2026-12-24):** the assistant leaves out the three player-written guides (DECISIONS D13); ASV-680 was built without them.
+  - **Exit demo:** step 1 (6.1.2 updated to 7.0.0) passed at `39bdfd68` on an API 35 emulator; the rest is not yet recorded.
+  - **Incident:** agents stopped once on the weekly usage limit (during ASV-673) and were resumed.
+  - **Follow-ups:** `docs/sprints/BACKLOG.md` section 19.
+

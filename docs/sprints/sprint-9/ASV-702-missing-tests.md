@@ -2,14 +2,14 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | test | ASV-699 (its Close-out lists the rows) |
+| done | test | ASV-699 (its Close-out lists the rows) |
 
 **Parity row:** `docs/parity/MATRIX.md` → rows ASV-699 marks without a test, or partly tested (BACKLOG 19.5)
 **iOS reference (at `034ccf35`):** `Packages/FarmCreationFeature/Sources/FarmCreationFeature/{FarmSettingsView,FarmSettingsViewModel}.swift`; `Packages/{ExtrasFeature,PerfectionFeature,QuestsFeature,SecretNotesFeature,CraftingFeature}` view models; `Packages/NotesFeature/Sources/NotesFeature/NotesEditorModels.swift`; `Packages/GiftsFeature/Sources/GiftsFeature/GiftsViewModel.swift`; `Packages/CoreUI/Sources/CoreUI/Patterns/List/Tracker/TrackerListState.swift`; `Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesViewModel.swift`
 
 ## Scope
 
-Tests that tap the real screen and check what is stored, data-changing controls first:
+Tests that check what is stored or drawn, data-changing controls first (most tap the screen; the Bookseller and icon tests touch none):
 
 - no test before: Farm Settings' farm type, Remixed Bundles and Ginger Island; the Cave Guide "Possible:" floor line;
 - never tapped on screen: the boxes on the Quests, Shipping, Books and Raccoon lists, "Solved", "Learned"; the Farms sheet's Edit Farm and Cancel, Submit in farm edit mode, the to-do editor's Delete, co-op rename and the duplicate warning;
@@ -46,7 +46,7 @@ A bug found on the way: a one or two line fix with its test; anything larger is 
 **Result:** 27 new tests (22, then 5 sort taps after review). No production code changed.
 
 **Bugs:** none found. Compared with iOS `034ccf35` by reading: the Farm Settings controls and the co-op dialogs
-(farmhands are ordered by id on both), the list and detail boxes, the to-do Delete, the two sorts, the floor line and
+(farmhands are ordered by id on both), the list and detail boxes, the to-do Delete, the sorts, the floor line and
 the icon art.
 
 **Still model only (no screen test taps the control and reads the result)**

@@ -67,12 +67,7 @@ class KeyboardOnScrollSourceTest {
             .toSortedSet()
         assertTrue("the sources were not read", "design/StardewList.kt" in withFields)
         assertEquals("a file draws a text field and is not listed here", emptySet<String>(), withFields - screens.keys)
-        // ASV-687 (PR 439) adds the shared alert field.
-        assertEquals(
-            "listed, but draws no field",
-            emptySet<String>(),
-            screens.keys - withFields - "design/StardewTextField.kt",
-        )
+        assertEquals("listed, but draws no field", emptySet<String>(), screens.keys - withFields)
         val missing = screens.filterKeys { it in withFields }
             .filterValues { it.call != null && it.call !in code(it.file) }
             .map { (screen, cover) -> "$screen: ${cover.file} lacks ${cover.call}" }

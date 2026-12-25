@@ -20,7 +20,9 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 
 **Sprint 7 plan (2026-12-10).** Sprint 7 is split into 7a and 7b (`docs/sprints/sprint-7a/README.md`, decision 1). Every row marked **S7** is pulled into a sprint-7a ticket and removed here: 5.8 (ASV-501), 5.11 (ASV-524), 8.3.1 (ASV-517), 8.3.2 (ASV-517), 12.1 (ASV-533, 535), 13.1.1 (ASV-532), 13.1.3 (ASV-543), 13.1.5 (ASV-532), 13.1.6 (ASV-532), 13.1.7 (ASV-547), 13.1.8 (ASV-547), 13.1.9 (ASV-542), 13.2.1 (ASV-544), 13.2.2 (ASV-544), 13.2.3 (ASV-544), 13.3.1 (ASV-533), 13.3.2 (ASV-533), 13.3.3 (ASV-536), 13.3.4 (ASV-534), 13.4.1 (ASV-537), 13.4.2 (ASV-537), 13.4.3 (ASV-537, 536), 13.4.4 (ASV-536), 13.4.5 (ASV-538), 13.4.6 (ASV-538), 13.4.7 (ASV-537), 13.5.1 (ASV-539), 13.5.2 (ASV-541), 13.5.3 (ASV-540), 13.5.4 (ASV-540), 13.5.5 (ASV-539), 13.6.1 (ASV-542), 13.7.1 (ASV-546), 13.7.2 (ASV-546), 13.7.3 (ASV-546), 13.8.1 (ASV-530), 13.8.2 (ASV-525, split from ASV-531 at the gate review), 13.8.3 (ASV-531), 13.8.4 (ASV-530), 13.8.5 (ASV-546), 13.8.6 (ASV-531), 13.8.7 (ASV-531), 13.9.2 (ASV-544), 13.9.3 (ASV-544), 14.1.1 (ASV-548), 14.1.2 (ASV-548), 14.1.3 (ASV-549), 14.1.4 (ASV-549), 14.1.7 (ASV-549), 14.1.8 (ASV-549), 14.1.9 (ASV-549), 14.1.10 (ASV-548), 14.1.13 (ASV-549), 14.1.14 (ASV-549), 14.2.1 (ASV-543), 14.2.2 (ASV-541), 14.3.2 (ASV-545), 14.3.3 (ASV-545, 539), 14.3.4 (ASV-535), 14.3.5 (ASV-536, 545), 14.3.6 (ASV-545), 14.3.8 (ASV-545), 14.8.1 (ASV-530), 14.8.2 (ASV-531), 14.8.3 (ASV-547), 14.9.1 (ASV-545). 14.1.5 and 14.3.1 stay, re-targeted to the S9 catch-up pass: iOS at `034ccf35` has the same data, and the tables are never hand-edited (DECISIONS A1; sprint-7a README decision 9). Rows still marked **S2** or **S4** (carried since sprints 1–4) are not pulled and carry to the S8 plan.
 
-**Sprint 8 close (2026-12-24).** All 29 sprint-8 tickets merged (#380 to #410, without #390 and #407). Done and removed, each checked in the code at `1ad5115c`: 5.9 (ASV-605), 5.10 and 17.2 (ASV-608), 8.3.6 (ASV-603), 10.5.1 (ASV-603, 606), 15.10, 15.24 and 16.4.4 (ASV-634), 15.12 and 15.13 (ASV-633), 15.17 (ASV-605; its rotation note is a cut-over device check, ASV-683), 15.20, 16.4.1 and 16.4.2 (ASV-631), 16.1.1, 16.3.4 and 16.3.7 (ASV-630), 16.4.3 (ASV-632), 17.3 (ASV-601: matches iOS). 17.1 stays open. Other rows still tagged S8 had no sprint-8 ticket ([sprint-8/BACKLOG-TRIAGE.md](sprint-8/BACKLOG-TRIAGE.md)) and carry to the next plan. Section 18 holds the sprint-8 follow-ups; ASV-693 takes them, except 18.1.2 (ASV-682) and 18.1.4 (ASV-685).
+**Sprint 8 close (2026-12-24).** All 29 sprint-8 tickets merged (#380 to #410, without #390 and #407). Done and removed, each checked in the code at `1ad5115c`: 5.9 (ASV-605), 5.10 and 17.2 (ASV-608), 8.3.6 (ASV-603), 10.5.1 (ASV-603, 606), 15.10, 15.24 and 16.4.4 (ASV-634), 15.12 and 15.13 (ASV-633), 15.17 (ASV-605; its rotation note is a cut-over device check, ASV-683), 15.20, 16.4.1 and 16.4.2 (ASV-631), 16.1.1, 16.3.4 and 16.3.7 (ASV-630), 16.4.3 (ASV-632), 17.3 (ASV-601: matches iOS). 17.1 stays open. Other rows still tagged S8 had no sprint-8 ticket ([sprint-8/BACKLOG-TRIAGE.md](sprint-8/BACKLOG-TRIAGE.md)) and carry to the next plan. Section 18 holds the sprint-8 follow-ups; ASV-693 takes them, except 18.1.2 (ASV-682), 18.1.4 (ASV-685) and 18.1.12 (later).
+
+**Sprint 9 close (2026-12-25).** 33 of the 34 sprint-9 tickets are merged (#411 to #445; ASV-700, #446, was still open when this was written). Done and removed, from the tickets' pull requests and checked in the code or the tests at `48184b69`: 2.7, 2.8, 2.11, 3.8, 5.1, 8.1.1, 8.1.2, 8.2.4, 8.3.3, 8.4.6, 8.6.2, 8.7.1 (this close-out), 9.1.5, 9.3.8, 10.5.3, 10.5.4, 11.2.1, 11.2.4, 11.3.2, 11.4.2, 11.6.2, 11.6.3, 11.7.1, 11.8.3, 11.8.6, 11.9.13 (the old screens are gone), 13.1.4, 13.5.6 (the crop page; iOS keeps the fruit-tree name beside its frame), 14.1.11, 14.1.12, 15.4, 15.7, 15.15, 15.16, 15.28, 15.31 to 15.35, 16.1.2 to 16.1.5, 16.1.7 to 16.1.10, 17.1, 18.1.1, 18.1.3 to 18.1.11, 18.2.1 to 18.2.9, 18.2.11 and 18.3.1 to 18.3.3. Narrowed: 4.6, 10.5.2, 11.8.4, 16.2.3, 18.1.2, 18.2.10. Section 19 holds the sprint-9 follow-ups. Rows still tagged S2, S4, S8 or S9 had no ticket and wait for a later plan.
 
 ## 2. Components and art
 
@@ -30,10 +32,7 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 | 2.4 | Art cache: `clear()` is not wired to `onTrimMemory` (the backdrop cache is, since ASV-108; the art cache is not). | S2 | The cache never shrinks under memory pressure. |
 | 2.5 | Sprite export: carry the iOS "template" rendering flag (11 imagesets; an allow-list stands in meanwhile). | S2 | The allow-list drifts silently when iOS adds a template image. |
 | 2.6 | Sprite export: exclude the ad and marketing imagesets. | S2 | Dead weight in the APK; Android never shows them. |
-| 2.7 | Repoint the 22 old drawables named directly in layouts (`item_gold`, `season_*`, `splash_bg` …) to `sv_*`. | S9 (cut-over) | Last old-art references; lets the old files be deleted. |
-| 2.8 | Refresh the stale lint-baseline entries (about 1,516) for deleted drawables. | S2 | Stale entries hide nothing today but bloat the baseline and mask real drift. |
 | 2.10 | ASV-009 gaps still open: the toggle row `StardewToggleRow` (`docs/design-system/ANDROID.md:197`, "Later"; its own row since sprint 7a, 15.5), and the `stats`, `leading`, `centeredLines` and `value` row variants of `StardewRow` (`ANDROID.md:162`). | S4 (as screens need them) | Each lands with the first screen that uses it. |
-| 2.11 | Component strings into resources. | S9 | Needed for translation (D9). |
 | 2.13 | Recover the Upheaval font's original licence text (DECISIONS A7). | S9 | Provenance is recorded but the licence text is missing. |
 
 ## 3. Design system notes (ASV-003)
@@ -47,7 +46,6 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 | 3.5 | Test `rememberReduceMotion`. | S2 | Untested accessibility path. |
 | 3.6 | The colour-scheme test accepts transparent for every role. | S2 | A role that wrongly became transparent would pass. |
 | 3.7 | An Android counterpart of iOS `StardewFont.primary`. | S2 | Screens need the same relative-size font helper as iOS. |
-| 3.8 | The CJK font fallback uses the device locale, not the app locale. | S9 | Wrong glyphs when the app language differs from the device (D9). |
 
 ## 4. Build, CI and release
 
@@ -57,13 +55,12 @@ Sources: sprint 1 close-out (PR reviews #36–#45 and the sprint 1 exit demo); s
 | 4.3 | Move the old dependencies to `libs.versions.toml` (33 `UseTomlInstead` warnings). | S2 | One place for versions. |
 | 4.4 | Compose BOM 2026.11.01 with compileSdk 37.1. | S2 | Stay current; needs the compileSdk bump together. |
 | 4.5 | Toolchain extras: a foojay resolver, the `.idea` Gradle JVM, a daemon JVM pin, the setup-gradle cache provider. | S2 | Reproducible local and CI builds (A5). |
-| 4.6 | Play policy: run lint with the `PlaySdkIndex*` checks on at each sprint close, as a non-blocking report. | Every sprint close | Catches SDK policy flags before a release. |
+| 4.6 | Play policy: run lint with the `PlaySdkIndex*` checks on at each sprint close, as a non-blocking report. They are off in `app/build.gradle`, and the run was not made at the sprint-9 close. | Every sprint close | Catches SDK policy flags before a release. |
 
 ## 5. Feature-area notes
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 5.1 | ASV-007: in debug builds the new shell is listed first in the launcher. | S2 | Easy to open the wrong app while testing. |
 | 5.2 | ASV-007: status-bar icons are dark on the shell's dark background (still seen in the sprint 2 exit demo). | S2 | Clock and battery unreadable in the shell. |
 | 5.3 | ASV-007: collect the farm feed with lifecycle awareness. | S2 | Avoids work while the shell is in the background. |
 | 5.4 | ASV-007: tighten the shell screenshot tolerance to 0.02 %. | S2 | The current tolerance can hide small regressions. |
@@ -86,8 +83,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 8.1.1 | `FarmRepository` KDoc nits: `addFarm`/`deleteFarm` also write the row; `updateContext` saves type and context, not the name; stale comments near the old lines 34-35 and 361-363 (#48, #68). | S4 | A wrong comment on the old-screen cache invites a regression of ASV-101/104. |
-| 8.1.2 | Test that a tick lands in the cache slot of the farm with that id, not the list position (#68). | S4 | Pins the ASV-102/106 fix with a direct test. |
 | 8.1.3 | Community Center slots: a remixed room-order test and a real atomicity test for the toggle; the ASV-123 ticket's Scope text still names `FarmStore.kt` (#62). | S4 (Community Center port) | The S4 CC screen relies on both. |
 
 ### 8.2 Today
@@ -97,7 +92,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | 8.2.1 | `DayAdvanceTest`: a text-row case, and a registration leak between tests (#53). | S4 | Daily reset clears progress; its tests must not depend on order. |
 | 8.2.2 | Tests: cards keyed by farm, in-season generation, `TodayScreen(viewModel)` wiring, name-to-face resolution for every villager, tapping a section row through the real view model, the farm-flow `inSeasonLoaded` catch (#75, #82, #88). | S4 | The screen is merged on screenshots and unit tests of parts; the wiring has no test. |
 | 8.2.3 | Data source degradation: a failed hearts or `eventSeen` read should fall back to null/false rather than drop the schedule resolver; an item-graph failure should blank only the Queen of Sauce recipe name; an unreadable recipe shows a "Rerun" row (#83, #91). | S4 | One bad table today blanks more of Today than it needs to. |
-| 8.2.4 | "Load failed" texts and the remaining Today strings into resources (#75). | S9 **(S1 2.11)** | Translation (D9). |
 | 8.2.6 | Calendar drop-rule tests (#71). | S4 | Pins the ported iOS rules. |
 | 8.2.7 | Exit demo: "Jack Be Nimble, Jack Be Thick" has no sprite on Today; "Prismatic Shard" is tagged "in season". Compare both with iOS. | S4 | Either a missing sprite mapping or a parity difference; not checked against iOS yet. |
 | 8.2.8 | Backdrop prewarm size should be the area above the tab strip (#91). | S4 | The first Today backdrop is made at the wrong size and re-made. |
@@ -107,7 +101,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 8.3.3 | Feedback and item strings into one strings file (#57). | S9 **(S1 2.11)** | Translation (D9). |
 | 8.3.4 | `TablePrice` museum fallback is untested; the recipe rows filter (cooking + full stats) differs from iOS (#61). | S4 | Prices and recipe rows on the item page can drift silently. |
 | 8.3.5 | The item screen is blank until the first status emission (#81). | S4 | A visible empty frame on every item open. |
 | 8.3.7 | Item screenshot test: document the crop; Krobus and Dwarf portraits draw blank under a 14k px shot, caught only on CI (use a shorter shot) (#87). | S4 | A flaky or misleading golden. |
@@ -119,7 +112,6 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | 8.4.1 | Remove or rewire the old `SearchViewModel(guideData)` constructor (core provider only) (#93). | S4 | A second entry point that indexes only 5 of 17 providers. |
 | 8.4.3 | Order tests for the world providers and the heart-event/quest order (Jodi 30, 31, 32, 33, 34, 29; Pam 63, 60 … 66); drop-rule tests (#84, #86). | S4 | Result order is part of parity and is unpinned. |
 | 8.4.4 | `QuestsSearchProvider.boardKeyword` throws on an unknown board (#86). | S4 | A new board in the tables would crash search. |
-| 8.4.6 | Search subtitles (kinds, "Birthday …") into resources (#67, #84). | S9 **(S1 2.11)** | Translation (D9). |
 | 8.4.7 | `SearchViewModel`: log after the engine stores, inside `runCatching`; a prepare/update version race (#67). | S4 | A failing logger or a late prepare can show stale results. |
 | 8.4.9 | No test covers system back while search is open (`StardewShell.kt` `BackHandler(enabled = active)`); NavHost registers its own handler, so the hub's wins only by registration order. Add an Explore test step: tap the field, press back, check the hub rows show, Cancel is gone and Explore is still selected (#93). | S4 | A NavHost or registration-order change could make back leave the tab instead of closing search, unnoticed. |
 
@@ -135,14 +127,12 @@ From the sprint-2 PR reviews (PR number in brackets) and the exit demo. Already 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 8.6.1 | The dark crop-card carrot icon has poor contrast (#55). | S4 | Hard to see on the crop card. |
-| 8.6.2 | `WIKI_SPRITE_REPLACEMENTS` takes precedence over the iOS export, so a sprite iOS adds later stays hidden (#55). | S9 (D1 catch-up pass) | The catch-up pass against later iOS would miss new sprites. |
 | 8.6.3 | Unmilled Rice shows the milled-rice sprite (#55). | S4 | Wrong picture on an old screen. |
 
 ### 8.7 Docs and process
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 8.7.1 | `docs/CONTENT_AUDIT.md` line 59 still says the wiki sprites stay where iOS has none; ASV-105 replaced them (the next section says so) (#55). | S4 | Contradicts DECISIONS A6. |
 | 8.7.3 | ASV-142 PR body and ticket text went stale during review (#85). | S4 | Docs that disagree with the merged code mislead the next ticket. |
 
 ## 9. Sprint 4 follow-ups
@@ -155,15 +145,12 @@ Already fixed by later sprint-4 merges, so not listed: the `StardewPill` icon wi
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 9.1.5 | The domain-button match in item detail compares English names (#100). (Its first half, the dead `BUNDLE` / `MUSEUM` branches of `SearchRouting.comingSoonFeature`, is ASV-300.) | S9 (D9) | The name match breaks under translation. |
 | 9.1.7 | Parity note, not a defect: Raccoon Requests before The Giant Stump shows the stump note and "Nothing matches these filters — clear filters?" (exit demo, `raccoon-1-stump-note.png`). This matches iOS: "Relevant now" is on by default (`TrackerListState.swift:53-54`), every request has `relevantNow == false` until the stump is done (`ExtrasRows.swift:172-175`), and iOS `emptyState` then returns `.noMatches` (`TrackerListState.swift:116-125`); `RaccoonScreenshotTest.kt:34` says so. Do not change it in a parity ticket (D1). | — (product question only, if ever) | Recorded so a later ticket does not "fix" iOS behaviour. |
 | 9.1.8 | iOS data gap: Chest `(BC)130`, Anvil, Wood Sign `(BC)37`, Text Sign and Blue Grass Starter draw no sprite on the Crafting list (exit demo, `crafting-1-list.png`, `crafting-3-beehouse-ticked.png`), and the Price Catalogue item page is blank for the same reason. All have `spriteKey: null` in `Items.json` (iOS data, A1); iOS `ItemSpriteLookup.sprite(id:name:)` (`AppShellDependencies.swift:51-57`) returns nil for them and `CraftingFeature.swift:25` draws a blank frame, so Android matches iOS. | S9 (D1 catch-up with iOS data) | Missing art comes from the shared data, not from Android code. Related to 8.6. |
 
 ### 9.3 Code tidy and docs (cosmetic)
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 9.3.8 | `QuestsStrings.daysLeft(1)` reads "1 days left" (`QuestsStrings.kt:20`); the quests strings and the other new screen strings are English constants (#102, #112). | S9 **(2.11)** | Plurals and translation (D9). |
+All rows done at the sprint-9 close (see the note at the top).
 
 ## 10. Sprint 3 follow-ups
 
@@ -173,9 +160,7 @@ From the sprint-3 PR reviews (#59 to #150; PR number in brackets), the tickets' 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 10.5.2 | Accessibility and layout at large text: Schedule and Events buttons stack at AX sizes; the Birthdays plank arrows go one per line; TalkBack focus returns to the tapped arrow; Mark Seen exposes its toggle state; the villager detail pills wrap ("Hates" alone) (ASV-169, 172, 173, #92). | S9 | Alpha fence: layout and accessibility polish is later work. |
-| 10.5.3 | Move `BirthdayRow` into `StardewRow` as the `.leading` variant (2.10) (ASV-172). | S9, or the first S5 screen that needs `.leading` | One row component, as iOS. |
-| 10.5.4 | Assistant-bubble clearance under the last row of Gifts and Friendship (ASV-171, 176); iPad-width adaptive card columns on Schedule (ASV-174). | S9 (assistant, tablet) | Lands with the features they make room for. |
+| 10.5.2 | What is left of the row after ASV-673 (which did the layout at large text): TalkBack focus returns to the tapped Birthdays arrow, and Mark Seen exposes its toggle state. **Needs a TalkBack device check.** | later | Accessibility. |
 
 ## 11. Sprint 5 follow-ups
 
@@ -199,23 +184,19 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.2.1 | The Set kills prompt's field is not focused on open as on iOS (deferred as polish, ASV-303 Decisions; `KillGoalsScreen.kt` about `:465-478`) (#178). (Its first half, the tab strip live under the prompt, is ASV-445.) | S9 (focus) | Polish. |
 | 11.2.3 | Pixellari has no U+2212: the "−10" / "−1" chips fall back to another font (`KillGoalsScreen.kt:117`; the font's cmap has U+002D only) (#178). | S9 | Mixed fonts in one chip. |
-| 11.2.4 | The Monster list has no gap between sections (`MonsterListScreen.kt:101-112`; iOS `StardewSpace.m`) (#189). | S9 | Layout. |
 | 11.2.5 | Kill goal card accessibility (**needs a TalkBack device check**): one node with a SeekBar role (`KillGoalsScreen.kt:283-301`; the trade-off is not recorded in ASV-304); the "Reward ready at the Guild" / "Reward claimed" line is only in `stateDescription` (`:281-282`; label `KillGoalsModel.kt:86`); the chips and box are custom actions only (deliberate, ASV-303 Decisions) (#189, exit demo). | S9 | Accessibility. |
 
 ### 11.3 Skills
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.3.2 | Profession cards are forced to equal height (`ProfessionCard.kt:65-68`; iOS sizes each), and stack at font scale 1.3 (`:41`; iOS's mapping is about 1.65) (#180). | S9 | Layout. |
 | 11.3.3 | The skill page's level row reads "Farming level" without the number (`SkillPageModel.kt:90`; the number is only `stateDescription`, `StardewFactCard.kt:109-110`; **needs a TalkBack device check**) (exit demo). | S9 | Accessibility. |
 
 ### 11.4 Equipment
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.4.2 | The fact card's line gap is 6 dp (`StardewFactCard.kt:46`, `StardewSpace.xs`), not iOS's (#177). | S9 | Layout. |
 | 11.4.3 | iOS data gap: the Galaxy Sword item page reads "Category not listed", "Sell price not listed", "No source listed in the guide yet": `Items.json` `(W)4` has `category`, `sellPrices` and `spriteKey` null and `sources` empty (A1 data; the code is right) (exit demo). | S9 (D1 catch-up) | Same family as 9.1.8. |
 
 ### 11.5 Achievements
@@ -229,31 +210,23 @@ Already fixed by later sprint-5 merges, so not listed (35 notes): every ASV-302 
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.6.2 | Next best step: labels are inline literals (`NextBestStep.kt:147-167`), not in `PerfectionText` (#183). (Its second half, the 7 live queries, is ASV-448.) | S9 (2.11) | Translation. |
-| 11.6.3 | The overall card uses 24 / 17 type (`PerfectionScreen.kt:253, 272`), not iOS's 17 / 12 / 28 (#194). | S9 | Layout. |
 | 11.6.4 | Copy: the row "Golden Clock on Farm" (`PerfectionCategories.json:37`, iOS data) and the footnote "the Gold Clock" (`PerfectionScreen.kt:121-122`; also `Buildings.json:308`, `NextBestStep.kt:162`) (exit demo). | S9 (copy) | Two names for one building. |
 
 ### 11.7 Villagers
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 11.7.1 | The detail header breaks a long name mid-word (Sebastian; iOS does the same) and has no long-name test (`StardewDetailHeader.kt:133-137`) (#195). | S9 | Polish. |
+All rows done at the sprint-9 close (see the note at the top).
 
 ### 11.8 Design system
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 11.8.3 | The hub's Cancel (`StardewShell.kt:305-323`) uses Body text with no 22 cap and no pressed alpha, unlike the Report button (`StardewReportButton.kt:61-63`) (#198). | S9 | Two bar buttons, two styles. |
-| 11.8.4 | `StardewReportButton.kt:23, 88` imports `itemdetail.ItemDetailStrings` (a feature inside `ui/design`); its only label is the full "Report incorrect info" (no short Voice Control label as on iOS) (#198). | S9 (2.11) | Layering; accessibility. |
+| 11.8.4 | `ui/design/StardewReportButton.kt` imports `itemdetail.ItemDetailStrings` (a feature inside `ui/design`), and its only label is the full "Report incorrect info" (no short Voice Control label as on iOS) (#198). Its words are translated since ASV-662. | later | Layering; accessibility. |
 | 11.8.5 | `StardewHub`: `constraints.maxWidth` under an unbounded parent (`StardewHub.kt:51`); `place`, not `placeRelative` (`:61-62`, wrong side in RTL); the height rule relies on the caller's 8 dp padding, said only in an inline comment (`:57-59`), with no one-line, no-farm catalog case (#198, #200). | S9 (RTL, D9) | Wrong layout in RTL; fragile contract. |
-| 11.8.6 | The museum detail bar is about 60 dp, not 44 (`MuseumDetailScreen.kt:146-151`); a long bundle title wraps where iOS clips (`BundleScreen.kt:171`; `StardewHub.kt:79` sets no `maxLines`) (#200). | S9 | Layout. |
 | 11.8.8 | 25 of 26 `component_*` light / dark golden pairs are byte-identical (24 of 25 at sprint 5; sprint 6a's `component_player_switcher_*` pair is identical too, checked at the sprint-6a close) (only the backdrop differs; `ComponentScreenshotTest.kt:40-41` says iOS keeps one palette), so the dark goldens add no coverage (#193). | S9 | Drop or justify the duplicates. |
 
 ### 11.9 Tests
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 11.9.13 | Two sprint-5 exit-demo checks need a human on a device (agents fenced them, not asked): step 4, no Compare weapons cell is marked by colour alone (the screenshot `equipment-3-compare-galaxy-vs-lava.png` already shows the word "Best" and an outline on each best cell); step 9, the old app's screens are unchanged overall (D11). Also: step 7 could not show `eradication`/`claimed.*` persisting, because step 5 unticks it before the restart; a later demo plan should restart before unticking. **Sprint 6a (added at the close):** step 9's whole-screen judgement that the old app is unchanged (D11) also needs a human on a device; the emulator run checked only the named parts (old Crops and Edit Farms signs, the shared current farm; `docs/sprints/sprint-6a/demo/README.md`). The same human check stands for every later sprint's D11 step until S9 removes the old screens. | S9 (manual release check) / next demo plan | Evidence an agent cannot give. |
+All rows done at the sprint-9 close (see the note at the top).
 
 ## 12. Sprint 6 plan
 
@@ -279,7 +252,6 @@ Already fixed by later sprint-6a merges, so not listed: the MasteryListScreenTes
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
 | 13.1.2 | **Done (ASV-495, #257):** `FarmStore.deleteFarm` (`farm/FarmStore.kt:108-116` on `ad0a8318`) now hands the selection to the first remaining farm by name, then id (`FarmsListModel.ORDER`), as iOS. Was: deleting the current farm selected the primary farm (lowest id); iOS selects the first farm by name (#223). | Done | Parity (D1): a different farm is current after a delete. |
-| 13.1.4 | The farm-type menu uses `StardewMenuButton`'s fill look (`ui/farm/FarmEditorScreen.kt:175-183`), not iOS's leading-aligned row-glass button (#223). | S9 | Polish. |
 
 ### 13.2 Content packs
 
@@ -295,9 +267,7 @@ All rows pulled into sprint 7a (see the "Sprint 7 plan" note at the top).
 
 ### 13.5 Crops
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 13.5.6 | `StardewDetailHeader` has no name-above layout (iOS `nameAbove: true`, `ui/design/StardewDetailHeader.kt:97-118`), so the crop and fruit-tree pages keep the name beside the frame and long names (Sunflower, Powdermelon, Pomegranate) break mid-word at 360–412 dp (recorded as a deviation in ASV-421, line 38) (#236). | S9 | Layout. |
+All rows done at the sprint-9 close (see the note at the top).
 
 ### 13.6 Notes and to-dos
 
@@ -329,8 +299,6 @@ Already fixed by later sprint-6b merges or in the close-out PR, so not listed: t
 |---|---|---|---|
 | 14.1.5 | Nine `ShippingCollection.json` rows carry `(UNSOURCED)…` ids (Carrot, Broccoli, Summer Squash, Powdermelon, Moss, Mystic Syrup, Dried Fruit, Dried Mushrooms, Smoked Fish), so no save id maps to them and shipping them never imports (`saveimport/SaveImportMapping.kt:252-253`); iOS has the same gap (ASV-477 close-out) (#281). | S9 (catch-up; iOS `034ccf35` has the same data byte for byte, sprint-7a README decision 9) | Shipped progress for those nine items is never imported. |
 | 14.1.6 | Farmhands are written whatever the category switches say (each farmhand has only its own switch; iOS the same), and the preview does not say so (#289). | S9 (copy) | A player who turns Fish off still gets each farmhand's fish. |
-| 14.1.11 | `SECRET_NOTE_UNMAPPED_PREFIX` (`saveimport/TrackerImportDiff.kt:91`) and `REMIXED_BUNDLES_NOTE` (`CommunityCenterImportDiff.kt:12`) are English text that `SaveImportPreview` matches by prefix; when strings move into resources (2.11, D9) the match must move with them (#280). | S9 (with 2.11) | A translation would break the preview's matching. |
-| 14.1.12 | The help text says "iPhone" on Android (`saveimport/SaveImportPreview.kt:460-484`: "Copy it to your iPhone…", "Files → On My iPhone → Stardew Valley"; `ui/saveimport/SaveImportHelpSheet.kt:33` notes it), ported verbatim under the alpha fence (#284, #290). | S9 (copy) | Wrong platform words in the help. |
 
 ### 14.2 Screens and navigation
 
@@ -360,16 +328,12 @@ Rows found while planning and gating sprint 7. ASV-531 added 15.2 and 15.3; ASV-
 | 15.1 | Today and the Map each build the schedule variant and resolver from the same inputs (`today/FarmTodayDataSource.kt` `scheduleResolver` / `scheduledVillagers`; sprint-7a ASV-522's `map/MapPlaces.kt`). iOS keeps one helper, `scheduleVariant(on:)` (defined at `AppShellCoordinator.swift:2693`; Today calls it at `AppShellTodayDataSource.swift:107`; SVG-412 G5). Extract one shared helper and call it from both. | S9 (catch-up) | Two copies of one rule drift; extracting it in sprint 7 would edit `FarmTodayDataSource.kt` outside the Map lane while the lanes run in parallel (ASV-522 Decisions). |
 | 15.2 | Test files still build a `ShellEnvironment` directly. ASV-531 made one builder (`buildTestShellEnvironment`, `test/…/ui/shell/ShellTestEnvironment.kt`) the only construction in the two test-shell helpers, but `grep -rnE "(^\|[^A-Za-z_])ShellEnvironment\(" app/src/test` finds 59 direct constructions in 41 other test files besides it (on ASV-531's head), 9 of them in files ASV-531 edited for other reasons (`CoopChromeTest`, `CoopChecklistsTest` ×3, `FarmSettingsScreenTest`, `ItemDetailScreenTest` ×4), left as they were so its scope stayed the helpers. Still duplicated across those sites: the viewed-player default (`coop?.viewedPlayer() ?: MutableStateFlow(ProgressScope.HOST)`), the fixed `MutableStateFlow(HOST)` flow, two `CompositionLocalProvider(LocalShellEnvironment …)` wrappers (`WithShellEnvironment`, `WithTestShell`) and two no-op feedback composers (`FeedbackComposer(NoMail)`, `TestShell.composer`). Move each file onto `shellTestEnvironment`, `liveShellEnvironment` or the builder when its owning ticket next edits it, then fold the duplicates into the builder. | S9 (catch-up) | ASV-531's fixed file list and "no call site changes" left the other files to their owners; editing 41 test files would collide with most sprint-7 tickets. |
 | 15.3 | When `testDebugUnitTest` fails on Gradle's task `timeout` (16 min, `app/build.gradle`, ASV-531) and no test's system-err holds a `TestWatchdog:` dump, the suite has simply grown: re-measure the task's duration on three recent master CI runs and raise the bound to about 1.5 × the slowest (and keep it under the job's 45 minutes). A timeout **with** a dump is a hang: fix that test. | when it fires | ASV-531 set the bound from today's durations (9m15s to 10m37s); the suite grows every sprint. |
-| 15.4 | `FarmRepository.getSelectedFarm()` reads the cache off the main thread (ASV-550, review of #330). `CommunityCenterFragment.kt:142-148`, `FishingFragment.kt:200-206` and `MuseumFragment.kt:142-148` run `Single.zip(farmRepository.getSelectedFarm(), …).subscribeOn(Schedulers.io())`, so its indexed lookup (`repositories/FarmRepository.kt:183-200`) reads the live `farms` list and `selectedFarmIndex` on io while an ASV-532 refresh changes them on the main thread (`apply` appends, `:436`; re-indexes, `:442`; `removeDeleted` removes, `:478`). Also `getFarms()` hands out the live mutable cache (`:312`, `:317`). Fix: do the lookup on the main scheduler, or snapshot the index and the list together on main; and return `farms.toList()` from `getFarms()`, or document that the list may be read only on the main thread. With a two-thread gated test. | S8 | A rare `IndexOutOfBoundsException` (no error handler) or the wrong farm on the old checklist screens; reachable from the debug `ShellActivity` only today. Not the cause of the ASV-550 flake. |
 | 15.5 | Design kit: no `StardewToggleRow` in `ui/design` (the toggle-row half of 2.10; `docs/design-system/ANDROID.md` still lists it as "Later"). Screens draw iOS's toggle row (`StardewToggleRowCell`) each their own way: More's private `SoundToggleRow` (`ui/more/MoreScreen.kt:193`, ASV-518), Farm Settings' `SettingsSwitch` over `StardewSwitch` (`ui/farm/FarmSettingsScreen.kt:356`), the to-do editor's due-date `StardewSwitch` (`ui/notes/TodoEditorScreen.kt`). Fix: add `StardewToggleRow` (a port of iOS `StardewToggleRowCell` at `034ccf35`), move every `StardewSwitch` caller that ports a toggle row onto it, and take the toggle row out of 2.10 (review of #325, N1). | S9 (catch-up, with 2.10) | One iOS component, several local copies that drift. |
 | 15.6 | Design kit: no card-less `StardewStepperRow`. `StardewStepperCard` (`ui/design/StardewFactCard.kt:92`) always draws its card, so two steppers are hand-built beside it: the Shops time stepper (`ShopsTimeStepper`, `ui/shops/ShopsListScreen.kt:168`, ASV-513) and the prize-shop "I have N" stepper (`PrizeShopStepperRow`, `ui/calendar/PrizeShopSection.kt:245`, ASV-509). They already differ: both rows' `setProgress` (prize `:260`, Shops `ShopsListScreen.kt:185`) returns true at a bound where nothing changes, while the card's (`StardewFactCard.kt:112`) returns false when it cannot step (S7a close-out, part 2). Sprint 7b added a fifth copy of the − / + button, the Skull Cavern's `StepButton` (`ui/caveguide/SkullCavernScreen.kt:465`, ASV-574; beside `StepperCardButton`, `PrizeShopStepButton`, `TimeStepButton` and the hearts stepper's), to be moved onto the same kit piece. Fix: split a card-less `StardewStepperRow` out of `StardewStepperCard` (the card wraps it), one `setProgress` rule for all three, and move the Shops time and prize-shop steppers onto it (review of #335). | S9 (catch-up) | The stepper copies (the card, the Shops and prize-shop rows, and the Skull Cavern button); their TalkBack actions, `setProgress` answer and never-disable rule (iOS; #335's D1) drift. |
-| 15.7 | Design kit: no opaque `StardewAlert`. The feedback "Email Not Available" alert (`FeedbackAlertHost`, `feedback/FeedbackComposer.kt:163`, ASV-517) and More's "Privacy Options Unavailable" alert (`PrivacyAlert`, `ui/more/MoreScreen.kt:266`, ASV-519) are each a dialog of their own; a tap outside dismisses them, which iOS's `.alert` (`UIAlertController`) never does (logged at the delta review of #313). The Mines prep checklist's "add a line" prompt (`ui/caveguide/PrepChecklistScreen.kt:374`, ASV-571) is another of the five hand-built `Dialog(` sites (also `ui/farm/FarmSettingsScreen.kt:508`, `ui/monsters/KillGoalsScreen.kt:437`); its field is not focused on open and the dialog has no `imePadding`. Also: neither alert scrolls when large text in landscape makes it taller than the window; `test/…/feedback/FeedbackAlertScreenshotTest.kt:21` says "hairline separators" (check against the drawn separators when this moves); and the exit demo has no step for the alert's mail case (Gmail's To shows the address once) (reviews of #313, #331). Fix: one `StardewAlert` in `ui/design` (opaque, title, message, stacked actions, no outside-tap dismiss, scrolls when taller than the window), and both alerts on it. | S9 (catch-up; polish) | Two alert copies, and both close on a stray tap where iOS's stay open. |
 | 15.8 | iOS's item-missing fallback is not ported: when an item page's id is not in the item table, iOS shows the detail in place (`AppShellCoordinator.swift:2433` at `034ccf35`); Android's `openItem` routes push the item page whatever the id (the crop rows' links too) (review of #329). Fix: port the fallback where `openItem` and `CropsRoutes.fruitItem` resolve the id, with a route test for an unknown id. | S8 | Latent: every shipped link carries a known id today. |
 | 15.9 | Save import reads two character classes as Java does, not as Swift: `saveimport/SaveImportMapping.kt:346-347` (`QUALITY_IN_PARENS`, `QUALITY_WORDS`) use `\s`, which is ASCII-only in Java (iOS matches Unicode whitespace), and `saveimport/SaveImportPreview.kt:431` splits camel-case ids with `Character.isLetter` where iOS tests the Alphabetic property (review of #323). Fix: `(?U)` (or `\p{IsWhite_Space}`) in the two regexes and `Character.isAlphabetic` in the preview, each with a test on a non-ASCII case. The Mines prep checklist also trims an added line with Kotlin `trim()` (`caveguide/MinesPrepChecklist.kt:99`), whose whitespace set differs from Swift's (ASV-590 close-out): compare the two and match iOS. | S8 | A save string with a non-breaking space or a letter-like mark maps or reads differently from iOS. |
 | 15.11 | A villager page's "Show on map" link is resolved again on every visit (`ui/villagers/VillagersNavGraph.kt:160-170`: `showOnMap` builds `MapPlaces(…).villagerMapFocus(villagerId)` on each call), while iOS resolves it once in `viewDidLoad`; it is also not keyed on the viewed player (unreachable today: the 9:00 AM place does not depend on the player) (reviews of #333). Fix: resolve it once per back-stack entry in a per-entry holder (A22), keyed on the farm and the viewed player. | S8 | Repeated table reads; a later rule that reads the player would show a stale link. |
 | 15.14 | No golden for an item page's "Show on map" link under the name-beside header (a forage item whose name sits beside its frame: Spring Onion, Leek) (review of #333, optional). Fix: one golden. | S9 | The link's layout under that header is unpinned. |
-| 15.15 | Calendar: a day cell's icon flow starts each wrapped line at the cell's leading edge, where iOS `CalendarIconFlow` aligns a wrapped line's start differently (review of #334). Fix: compare with `CalendarIconFlow` at `034ccf35`, match it, and add a golden of a day with more icons than fit on one line. | S9 (polish) | A crowded day's icons sit differently from iOS. |
-| 15.16 | Calendar: a day cell does not dim while pressed, as iOS's cell does (review of #334). Fix: the pressed alpha on the cell. | S9 (polish) | Missing press feedback. |
 | 15.18 | `farm/FarmsListModel.kt:59` combines `store.farms()` with `store.currentFarmId()`, two separate flows, so for one emission the list can mark the old current farm after a switch (review of #296). Fix: take the current id from the same `farms()` emission (one read), with a test that checks every emission, not only the last. | S8 (low) | A one-frame wrong "Current" mark; no write follows it. |
 | 15.19 | Owner of PROCESS "Known CI flakes" `CommunityCenterScreenTest` (no signature captured yet). The entry cited 13.8.1, which ASV-530 closed (#296) without a captured failure (review of #296). When it next fails, capture the signature and fix the test; then drop the entry. | when it fires | A known-flake entry needs a live backlog row (PROCESS). |
 | 15.21 | Perfection's stardrop input mapping is written twice: `perfection/CoopPerfection.kt:78-79` and `perfection/PerfectionListModels.kt:113` each call `StardropProgress.status(row, ticked, museum?.completed ?: 0, museum?.total ?: 0, allFishCaught)` from their own reads (review of #303). Fix: one companion function both call. | S8 | Two copies of one rule drift. |
@@ -378,14 +342,8 @@ Rows found while planning and gating sprint 7. ASV-531 added 15.2 and 15.3; ASV-
 | 15.25 | `saveimport/SaveProgressCollector.kt:67` allocates every item's `paths` map whether or not the item is kept, while the per-player kept-entry ceiling (ASV-548, 650 000) counts an item as one entry (review of #306). Fix: allocate `paths` only for a kept item, or count an item with paths as two. | S8 | A large save uses more memory than the ceiling suggests. |
 | 15.26 | Steppers and switches step from the drawn value, not the model's: the to-do editor's day and year (`ui/notes/TodoEditorScreen.kt`, `onDay(form.day ± 1)`) and its `setHasDueDate`, the animal editor's count (`ui/animals/AnimalEditorScreen.kt:192`), the villager page's hearts (`ui/villagers/VillagerDetailScreen.kt`), Farm Settings' switches (`ui/farm/FarmSettingsScreen.kt`), and the harvest calculator's `latestInputs`, so two taps inside one frame land as one (reviews of #311). Also: iOS's long press on the primary farm's cell selects it; Android's does nothing. Fix: step inside the model from its current value (as ASV-539 did for the harvest calculator's quick taps) and port the long press. The Island Trader's Want stepper steps from the drawn picks too (`ui/island/IslandTraderScreen.kt`, ASV-588). Sprint 8 adds the Goal Planner's year stepper (`ui/goals/GoalPlannerScreen.kt:337` steps from the drawn year, as iOS; review of #400). | S8 | Lost taps on fast input. |
 | 15.27 | Design-kit tests, from the review of #314: the `ui/design/StardewArt.kt:399` draw call has no pixel test (`drawFitted`); five screenshot classes keep an unused `options` seam; the Birthdays, Heart events and Villager detail screenshot tests still describe the old Linux / macOS threshold premise (ASV-546 removed the thresholds). | S9 | Dead seams and stale comments in tests. |
-| 15.28 | From the review of #315: "a drag never taps" is not an app-wide rule: `StardewRow`'s `onOpen` fires after a swipe that ends on the row; and `docs/design-system/ANDROID.md`'s catalogue has no rows for `StardewRemovableRow` and `StardewPopupMenu` (ASV-541). Fix: drop the tap after a drag past touch slop in `StardewRow`, and add the two catalogue rows. | S9 | A swipe can open a page. |
 | 15.29 | Notes and roster, from the review of #316: `notes/TodosListModel.kt:194` reads the notes count through a separate `source.notes()` flow (two reads of one farm); `notes/TodoStore.kt:291`'s `IosJsonObject` KDoc names only `.sortedKeys` of the iOS encoder settings it matches; `animals/RosterEntry.kt:45`'s `encode()` builds its JSON by hand instead of through `IosJsonObject`. | S8 | One JSON writer (ASV-542's aim) still has a hand-built exception. |
 | 15.30 | ASV-525's teardown lock check reads the farm and player ids from `room.db` only, so a race test that opens its own WAL databases has its locks found by the map scan, not by key (review of #322). Fix: let a test register its extra databases with `RoomTestDb`. | S8 | A held lock in such a test is reported less precisely. |
-| 15.31 | Design kit: no shared text field. Three screens hand-build a `BasicTextField` in a box on the button fill: Kill goals' number field (`ui/monsters/KillGoalsScreen.kt:500`), Farm Settings' "Name" field (`ui/farm/FarmSettingsScreen.kt:583`, which copies Kill goals' look) and the prize shop's "I have" number field (`PrizeShopHaveField`, `ui/calendar/PrizeShopSection.kt:203`) (S7a close-out, part 2). Fix: one `StardewTextField` in `ui/design` (placeholder, TalkBack name, keyboard options, 44 dp box, a tap anywhere in the box focuses) and the three on it. | S9 (catch-up) | Three copies of one field; their box size, colours and focus rule drift. |
-| 15.32 | The prize shop's "I have" field does not put the cursor at the end after a step: a − / + tap or a TalkBack step while the field is focused sets the text to the new count (`ui/calendar/PrizeShopSection.kt`, `text = "$have"`), and the `String` `BasicTextField` keeps the old selection, coerced, where iOS's `TextField` shows the cursor after the new text (S7a close-out, part 2). Fix: hold a `TextFieldValue` and put the selection at the end when a step sets the text, with a test that steps a focused field and reads the selection. | S9 (polish) | Typing after a step can land inside the number. |
-| 15.33 | iOS's festival page dismisses the keyboard as soon as the page scrolls (`.scrollDismissesKeyboard(.immediately)`, `FestivalViews.swift:55` at `034ccf35`); Android's `FestivalDetailScreen` does not, so the number keyboard of the prize shop's "I have" field stays up while the page scrolls (S7a close-out, part 2). Fix: clear focus when the page's scroll starts (a `NestedScrollConnection` or the scroll state's `isScrollInProgress`), with a test. | S9 (polish) | The keyboard covers the prize rows while scrolling. |
-| 15.34 | No test pins the Calendar day sheet's insets: its backdrop runs under the system bars and its content pads by `BottomSheetDefaults.windowInsets` (`ui/calendar/CalendarDaySheet.kt:104`), so "Done" clears the navigation bar (S7a close-out, part 2; optional). Fix: a `CalendarScreenTest` case with a navigation-bar inset that asserts "Done"'s bottom is above it. | S9 (optional) | A change to the insets could hide "Done" behind the navigation bar unnoticed. |
-| 15.35 | The prize shop's "I have" row shares space unlike iOS's `HStack` at a large font: iOS (`FestivalViews.swift:227-240` at `034ccf35`) gives the currency at most half of the width left after the words, while Android's `PrizeShopHaveRow` (`ui/calendar/PrizeShopSection.kt:164`) lets the words and the currency take all but the field's 88 dp minimum, so at a large font the field is narrower on Android and the currency wraps later. Also no test lays the row out right to left (S7a close-out, part 2; review of #342). Fix: match the `HStack` split (offer the currency at most half the leftover), with a width test at font scale 2, and an RTL case that asserts the order words, field, currency from the right. | S9 (polish) | The field and the currency sit differently from iOS at large fonts; an RTL regression would pass. |
 | 15.36 | When "Show on map" opens an out-of-season forage pin (Grape in spring), `MapState.pinModels` (`map/MapState.kt:118-124`) inserts it first, so it is drawn under an in-season pin at the same place ("Leek, Wild Horseradish" in the Backwoods) and its "Grape" label is obscured by that pin; `uiautomator` does not list it. iOS does the same (`MapFeatureViewController.swift:164-167` at `034ccf35`, `models.insert(…, at: 0)`), but its pin is its own accessibility element (sprint-7a exit demo, step 7). Any fix is a deliberate divergence from iOS, which is frozen at `034ccf35` (D1): draw the focused pin last (or merge it into the area's pin) on Android, with a test that the focused pin's label is shown, and record the divergence. | S9 (catch-up; deliberate divergence, D1) | The player sees the map zoom to a pin that does not name the item asked for. |
 
 ## 16. Sprint 7b follow-ups
@@ -396,15 +354,7 @@ From the sprint-7b PR reviews #344–#374 and the orchestrator's ledger, added b
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 16.1.2 | The Cave Guide's A–Z differs by list: the Forge and secret areas collate in `Locale.US` (`caveguide/ForgeBrowser.kt:50`), the prep checklist in the device locale (`caveguide/PrepChecklistModel.kt:269`), and `java.text.Collator` is ICU-backed on a device but is the JDK's own collator in the JVM tests, so the device order is unpinned (review of #353). Fix: one rule, matched to iOS's `localizedCaseInsensitiveCompare`, with a device check of the order. | S9 (D9) | Order can differ from iOS for non-ASCII or punctuated names. |
-| 16.1.3 | The resource finder keeps one scroll state for its result list and the picked item's detail (`ui/caveguide/ResourceFinderScreen.kt:150`) (review of #371). | S9 | The detail can open part-way down. |
-| 16.1.4 | The prep prompt's `TextButton`s show a Material ripple (`ui/caveguide/PrepChecklistScreen.kt:446, 449`) (review of #371). | S9 (with 15.7) | DECISIONS D3: no ripple. |
-| 16.1.5 | `StardewPill` sets only a minimum height (`ui/design/StardewList.kt:315`), so the Forge's "All" pill is 43.6 dp wide (review of #374). Fix: a minimum width too, then re-record goldens. | S9 | Under the 44 pt target. |
 | 16.1.6 | A Skull Cavern count row is adjusted by `setProgress` only, with no Increase / Decrease custom actions (`ui/caveguide/SkullCavernScreen.kt:412`; iOS uses the adjustable trait). **Needs a TalkBack device check.** | S9 | Adjusting may be hard to discover. |
-| 16.1.7 | The Cave Guide screens draw one column; iOS's `StardewAdaptiveColumns` adds a second on regular width (`ui/caveguide/ForgeScreen.kt:48`, `SecretAreasScreen.kt:48`; the treasure list the same) (reviews of #369, #374). | S9 (D5) | Tablet layout differs from iOS. |
-| 16.1.8 | An item button with no art draws an empty gap (`MinesItemIconButton`, `ui/caveguide/MinesFloorRow.kt:133`, whose KDoc records the choice), where iOS's draws a card-background square (`StardewPalette.cardBackground`, `MinesViews.swift` at `034ccf35`). Seen on Mines floor 40's treasure, "Slingshot" (sprint-7b exit demo). Fix: draw the card square. | S9 (polish) | The treasure is tappable but invisible. |
-| 16.1.9 | `CaveAreaRow` (Volcano floors, secret areas) writes `selected = isChecked` (`ui/caveguide/CaveAreaRow.kt:91`), so an unticked row carries `selected = false`; iOS adds the `.isSelected` trait only when ticked (`CaveAreasViews.swift:353` at `034ccf35`), as do the walnut (`ui/island/WalnutRow.kt:88`), Journal Scraps (`ui/island/IslandRoutes.kt:267`) and `StardewRow` rows. In a `uiautomator` dump the unticked Volcano and secret-area rows therefore read `checkable="true"` and the others `checkable="false"`; every one still states "Not done". `FishDetailScreen.kt:209` and `CookingDetailScreen.kt:214` assign `selected` the same way (iOS not compared). TalkBack's speech was not checked. Fix: `if (isChecked) selected = true`. | S9 (accessibility) | TalkBack may announce these rows differently from the other check-off rows. |
-| 16.1.10 | One start-up ANR ("failed to complete startup") in the sprint-7b exit demo: the main thread was running in `Fresco.initialize` (`StardewApp.kt:31`) on the emulator with the host's one-minute load average at 235 about two minutes later; the next cold start took 8.7 s at about 35 (`sprint-7b/demo/step9-anr.txt`). Fix: measure cold start on a real slow device, and move start-up work off the main thread only if it is slow there. | S9 (release check) | A slow start on a weak device is not ruled out. |
 
 ### 16.2 Shared pieces
 
@@ -412,7 +362,7 @@ From the sprint-7b PR reviews #344–#374 and the orchestrator's ledger, added b
 |---|---|---|---|
 | 16.2.1 | `FloorList` (`ui/caveguide/FloorBrowserScreen.kt:259`) and `VolcanoList` (`ui/caveguide/VolcanoScreen.kt:257`) redraw `StardewListScreen`'s layout to get at its scroll state. Fix: an optional scroll-state parameter on `StardewListScreen` (`ui/design/StardewList.kt:399`) and both on it, keeping the header at one call site across loading and loaded (today the swap rebuilds the floor browser's search field) (reviews of #369, #373). | S8 | Two copies of the list drift. |
 | 16.2.2 | Four copies of one progress bar: `PerfectionProgressBar` (`ui/perfection/PerfectionScreen.kt:382`), `IslandProgressBar` (`ui/island/IslandCounterCard.kt:64`), `MinesProgressBar` (`ui/caveguide/MinesHomeScreen.kt:320`) and `KillGoalBar` (`ui/monsters/KillGoalsScreen.kt:404`) (ASV-590 close-out). Fix: one `StardewProgressBar` in `ui/design`. | S9 (catch-up) | Copies drift. |
-| 16.2.3 | "Expanded" / "Collapsed" are declared three times (`ui/caveguide/SkullCavernScreen.kt:133`, `FloorBrowserScreen.kt:68`, `today/TodayStrings.kt:30`), and "Field Office" twice more as constants (`island/WalnutTrackerModel.kt:295` `FIELD_OFFICE_TITLE`, `FieldOfficeModel.SCREEN_NAME`). | S9 (with 2.11) | One string, one place. |
+| 16.2.3 | "Expanded" / "Collapsed" are declared in several places (`ui/caveguide/SkullCavernScreen.kt`, `FloorBrowserScreen.kt`, `today/TodayStrings.kt`), and "Field Office" twice more as constants. Each reads one translated key; only the constants are duplicated. | later | One string, one place. |
 | 16.2.4 | `IslandMenuRow` (`ui/island/IslandTraderScreen.kt:217`) is a picker row private to the island; move it to `ui/design` when a second screen needs it, and check its `Popup(alignment = Alignment.TopEnd)` position (`:254`) on a device (review of #370). | S9 | The popup's position is unproven outside Robolectric. |
 | 16.2.5 | `PerfectionData.load` parses all five island tables to get the walnuts (`perfection/PerfectionCalculator.kt:181`) (review of #366). | S8 (widget) | Extra parsing on each load. |
 
@@ -437,9 +387,7 @@ From the sprint-7b PR reviews #344–#374 and the orchestrator's ledger, added b
 
 ## 17. Pro and ads on the old screens (review of #377)
 
-| # | Follow-up | Sprint | Why |
-|---|---|---|---|
-| 17.1 | The banner ad never shows for free players: `activity_main.xml` starts it `gone`, and `MainActivity.setup` shows it only when `isProSubject` emits `false`, which only the debug toggle does. The app still requests an ad for the hidden view. Also in 6.1.2 (cause: `502683b2`). | S9 (cut-over; ASV-608 keeps it hidden) | D8 lists a banner; turning it on changes what free players see. |
+All rows done at the sprint-9 close (see the note at the top).
 
 ## 18. Sprint 8 follow-ups
 
@@ -449,39 +397,51 @@ From the reviews of #380 to #410 and the orchestrator's ledger, each checked aga
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 18.1.1 | The review prompt holds back for Import from Save only while it is the screen on top (`ui/shell/ShellServices.kt:140`); iOS holds while it is on any stack. Fix: hold until `SaveImportModelHolder` is cleared (review of #410). | S9 (ASV-693) | A prompt can appear over an unfinished import. |
-| 18.1.2 | The crop page's interstitial cannot fire: `ads/DetailDwellTracker.kt:121` times the page, but its only route is an item page's "Crops details" (`ui/checklists/ChecklistsNavGraph.kt:270`), and a pop onto an item page shows no ad. No code change until ASV-682's crop links; then check it (review of #409). | S9 (ASV-682) | One of iOS's ad placements never runs. |
-| 18.1.3 | `ReviewPrompter.paused` (`review/ReviewPrompter.kt:164`) does not mark a request still being prepared as stale: a player who leaves and returns before Play answers is asked anyway (review of #410). | S9 (ASV-693) | The ask can arrive long after the check-on. |
-| 18.1.4 | `managers/AdsManager.kt:83`: a late `onAdLoaded` can call `show` on a destroyed Activity on the old screens (as before sprint 8; review of #408). | S9 (ASV-685) | Old screens only. |
-| 18.1.5 | Menus outside the planners read their value twice in TalkBack (the title holds it and `value =` repeats it): `ui/farm/FarmEditorScreen.kt:185`, `ui/farm/FarmSettingsScreen.kt:380`, `ui/machines/ChainCalculatorScreen.kt:216`, `ui/crops/HarvestCalculatorScreen.kt:580`, `ui/map/MapScreen.kt:346`. Fix as #407 did for the planners (`value = null`). | S9 (ASV-693) | Accessibility. |
-| 18.1.6 | `villagers/HeartEventProgress.kt:26` and `:77` still default the player to the host (latent; review of #392). | S9 (ASV-693) | A new caller could read the host's rows while a farmhand is viewed. |
-| 18.1.7 | Today plans goals with the screen's loop, so each day load also reads the milestones Today does not draw (`goals/GoalPlannerModel.kt:64`; #397). | S9 (ASV-693) | Wasted reads on every load. |
-| 18.1.8 | After a reboot each of the three widget receivers refreshes on its own (`widgets/WidgetReceivers.kt:40`), loading the guide tables three times, and `redraw()` runs inside the process lock (`widgets/WidgetRefresher.kt:66`) (review of #399). | S9 (ASV-693) | Start-up work. |
-| 18.1.9 | The Villager Locator's last row clips at the widget's minimum size at font scale 1.3; `widgets/WidgetSizeTest.kt:43` pins 1.15 (review of #404). | S9 (ASV-693) | Large-font users lose a row. |
-| 18.1.10 | Farm Layout's scarecrow letters (C, D) are small on tiles under 16 dp (`ui/design/StardewPlanGrid.kt:201`, `:257`) (review of #405). | S9 (ASV-693) | Polish. |
-| 18.1.11 | The planting editor's steppers do not repeat on press-and-hold, as iOS's do (`ui/planner/PlantingEditorSheet.kt:84`, `:97`): 200 plants is 199 taps (review of #406). | S9 (ASV-693) | Slow entry for large plots. |
+| 18.1.2 | The crop page's interstitial still cannot fire. ASV-682 added the assistant's links, and its fish and crop links open the item page, as iOS's do: no link reaches a crop page directly. No Android change is owed (ASV-682). | — (as iOS) | Recorded so the unreachable ad placement is not raised again. |
 | 18.1.12 | The Villager Locator widget at 4×3 lists four villagers and leaves more than half its height empty (sprint-8 exit demo). iOS has one fixed medium size, so there is nothing to match. | later | Polish on tall widgets. |
 
 ### 18.2 Tests
 
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 18.2.1 | `testing/RoomTestDb.kt:433`: the lock check finds only fields typed `ConcurrentHashMap`; a `MutableMap`-typed lock map is seen by the coverage scan but not released (#402). None exists. | S9 (ASV-693) | A latent hole in the teardown check. |
-| 18.2.2 | `test/…/reminders/LatestOnlyTest.kt:34`: "nothing runs beside the first" is read right after launching onto `Dispatchers.Default`, so it can pass before the later jobs run (review of #409). | S9 (ASV-693) | Weak pin. |
-| 18.2.3 | `test/…/ads/InterstitialAdsTest.kt:355`: the rotation case's coverage was questioned (review of #409); also unpinned: `DetailDwellTracker` dropping a pending report on each change of top (`ads/DetailDwellTracker.kt:46`, `:79`), and that rotating a detail page restarts its dwell. | S9 (ASV-693) | Ad timing can drift. |
-| 18.2.4 | `test/…/review/PerfectionMilestonesTest.kt:300` (`creatingAFarmFromASaveRebaselinesTheNewFarm`) passes without `rebaseline`: the new farm was never seen, so its first pass is silent either way. Fix: a pass at 0 % after `select`, before `import` (review of #410). `ui/shell/ShellServices.kt:104`'s rotation guard is untested. | S9 (ASV-693) | Vacuous test. |
-| 18.2.5 | `test/…/widgets/WidgetContentTest.kt:283`: the KDoc's explanation of the empty first frame was disputed (review of #407, also in ASV-625's close-out). Suggested: run both sessions on `Dispatchers.Default.limitedParallelism(1)`, drop `firstFrame`, reword. | S9 (ASV-693) | A wrong explanation can hide a race. |
-| 18.2.6 | `test/…/widgets/WidgetRefreshTest.kt:376` and `:381`: a 5 s hold and a 30 s wait on real time; `WidgetRefresher.create`'s co-op wiring (`widgets/WidgetRefresher.kt:186`) has no test (late review of #399). | S9 (ASV-693) | Load-sensitive; unwired co-op would pass. |
-| 18.2.7 | `test/…/goals/GoalPlannerModelTest.kt:60`: `broken` lacks the `@Volatile` its neighbours have (late review of #399). | S9 (ASV-693) | A test can read a stale value. |
-| 18.2.8 | `CheckSound.Check`'s 100 ms window (`checkoff/CheckSoundPlayer.kt:22`) is tested only through `playingMillis`, so changing the value fails nothing (late review of #399). | S9 (ASV-693) | The window is unpinned. |
-| 18.2.9 | `test/…/caveguide/SkullCavernProgressTest.kt:232` gates the read before the query runs, so without the lock it can pass by timing; `SkullCavernScreenTest`'s "list opens above the picker" assert cannot fail alone (#391). | S9 (ASV-693) | Weak pins (the model-level race test is sound). |
-| 18.2.10 | `FestivalScreenTest.aTabSwitchAndBackKeepTheSearchAndTheScroll` (`test/…/ui/calendar/FestivalScreenTest.kt:1107`) failed once on `master` (run 51493925575, `d94c5325`, `FestivalScreenTest.kt:173`, the `waitFor` helper). Cause unknown: capture the message at the next failure. On PROCESS's known-flakes list. | S9 (ASV-693) | A random red CI run. |
-| 18.2.11 | `test/…/widgets/WidgetRefreshTest.kt` `theReceiverHoldsItsBroadcastUntilTheRefreshEnds` can pass with the receiver's hold removed (`refresh.join()`, `widgets/WidgetReceivers.kt:49`): it reads `finished.isDone` at once. Fix: expect `TimeoutException` from `finished.get(500, MILLISECONDS)` while the gate is shut (late review of #399). | S9 (ASV-693) | The hold that keeps the process alive is unpinned. |
+| 18.2.10 | `FestivalScreenTest.aTabSwitchAndBackKeepTheSearchAndTheScroll` failed now and then on CI, its message "a tab switch lost the page's scroll: was at 770.0 of 782.0, 527 px high, from 51.0, now at 725.0 of 782.0 …" (position moved; maximum, height and top the same). ASV-688 reproduced that move (a view focus cleared out of touch mode scrolls a focusable into view) and runs the test in touch mode. What clears the focus on CI is not known. Drop this row and the PROCESS entry after some clean weeks. | watch | A random red CI run. |
 
 ### 18.3 Tidy and comments
 
+All rows done at the sprint-9 close (see the note at the top).
+
+## 19. Sprint 9 follow-ups
+
+From the reviews of #411 to #446, the tickets' close-outs, the parity audit (ASV-699; its gap numbers G1 to G6) and the orchestrator's ledger. Read, not reproduced, unless a row says otherwise. Rows 19.2, 19.3 and 19.8 of the audit's proposal are done (ASV-701, ASV-704), and it has no 19.6.
+
 | # | Follow-up | Sprint | Why |
 |---|---|---|---|
-| 18.3.1 | `goals/GoalStore.kt:122` and `notes/NotesStore.kt:95` each keep the ISO-8601 regex and its writer: one date helper (#382). | S9 (ASV-693) | Two copies of one stored format. |
-| 18.3.2 | Test comments still say Android has no check-off hook: `test/…/saveimport/CoopSaveImportTest.kt:368`, `SaveImportApplierTest.kt:295`, `SaveImportWiringTest.kt:51`, `secretnotes/SecretNotesModelsTest.kt:177`, `ui/shell/CoopChromeTest.kt:249` (#402). | S9 (ASV-693) | Stale since ASV-603. |
-| 18.3.3 | `review/PlayReviewRequester.kt:31`'s KDoc says the class cannot be built under Robolectric; it is the `init` check that refuses (review of #410). | S9 (ASV-693) | Misleading comment. |
+| 19.1 | **A database file that cannot be loaded** (audit gap G1, ASV-699): on `master` a corrupt file is silently deleted and a blank farm opens. ASV-700 (#446) fixes it and is **not merged yet**. <!-- TODO ASV-700: once #446 merges, remove this row and add its own follow-ups (a real-device check that a failed backup keeps the earlier cloud copy; LoadFailureAlert onto StardewAlert). --> | ASV-700 | Data loss (D10). |
+| 19.4 | No crash reporting; iOS ships Firebase Crashlytics (audit gap G6). Needs the owner's Firebase console. | owner decision | Only Play Console reports crashes. |
+| 19.5 | Still untested after ASV-702: the banner fade's duration, the map's fling, the tab icons as drawn, the co-op chrome with the real bars. "Show all seasons" on the item page and the Mines gear card are tested at the model (and by goldens) only. | later | Unpinned behaviour. |
+| 19.7 | Shared game data: a few items have no art (`spriteKey` null in `guidedata/Items.json`, among them Unmilled Rice, Chest, Big Chest, Blue Grass Starter, Ostrich Egg and Treasure Chest), and Morel is typed "Fish" with no sell price. iOS reads the same data (not seen on an iPhone). | data pipeline | Missing art; a wrong item page. |
+| 19.9 | "Open with" a save file is not offered; iOS declares a save document type. Against: Android save files have no extension, so the app would be offered for every unknown file (audit gap G3). | owner decision | A save tapped in a file manager does not offer the app. |
+| 19.10 | About 30 files still default `playerId` to the host (`ProgressScope.HOST`); 18.1.6 removed the default in `HeartEventProgress` only (review of #426). | later | A new caller could read the host's rows while a farmhand is viewed. |
+| 19.11 | Some screens can lose their scroll place: `ui/farm/FarmsScreen.kt` (a plain `LazyColumn`), Fish ponds, the item page and the Shops list after a process death; the fish page can draw and then drop its body; the bundle and heart event pages add one late row (ASV-693 close-out, by reading; not reproduced). | later | The player may have to scroll back. |
+| 19.12 | No test fails if Today goes back to the Goal Planner's loop that reads milestones: the test calls `todayGoalPlans` itself (review of #426). | later | Weak pin. |
+| 19.13 | Unused `where()` and `before` in `FestivalScreenTest.aRestoredPageKeepsItsScroll`; a stale "Android has no such hook" comment in `notes/TodosListModelTest.kt`; the KDocs of `ForgeScreen.kt` and `SecretAreasScreen.kt` still say one column (ASV-672 added columns through `StardewListScreen`). | later | Tidy. |
+| 19.14 | iOS indexes translated secret-note titles, heart-event titles and keyword, and building-type keywords; Android's search index is English (review of #421). | later | A player searching in their language finds less. |
+| 19.15 | The wiki "Store items" passages hold house upgrade costs but rank too low to answer the question; the assistant answers it as a lost topic (ASV-681). | later | A wiki answer exists and is not shown. |
+| 19.16 | The assistant has no text of its own for the topics lost with the three player-written guides (DECISIONS, D13). | later | Those questions get the no-result sentence or an unrelated passage. |
+| 19.17 | `LostTopics` compares a question's words, joined by spaces, with item names, so a name with an apostrophe or a hyphen (Rabbit's Foot) never matches (review of #427). | later | "Money from <item>" can be refused for such an item. |
+| 19.18 | The Villager Locator widget's note is cut at font scale 1.15 in pt-BR, fr and ja (two-line cap) (#430). | later | Lost words at large text. |
+| 19.19 | Villager gift tiles drift when the column count changes (review of #430). | later | The player loses their place after a fold or rotation. |
+| 19.20 | Guide-data words stay English inside translated lines ("Jahreszeit: Spring", "Route: Community Center", Perfection category names) (#430). The season in the date line matches iOS. | later | Mixed languages. |
+| 19.21 | A content page under a covering detail column is still timed for the interstitial (review of #428). | later | Ad timing differs in a narrow sequence. |
+| 19.22 | In columns, TalkBack may skip the hidden rows of a tall Today card beside a short one (review of #429; check on a tablet). | later | Accessibility. |
+| 19.24 | At large text iOS stacks day and face over the name on birthday rows; Android does not (#437). | later | Layout. |
+| 19.25 | A swipe that ends on a self-drawn row still taps it: the Shopping list's out-of-season toggle, `ProgressRow`, `FestivalBringRow`, `MinesFloorRow` (review of #437). | later | A swipe can act. |
+| 19.26 | Farm Settings' Add Player and Rename do not focus "Name" on open; iOS's alert does (#439). | later | One more tap. |
+| 19.27 | Not yet on the shared pieces: the Set kills, Farm Settings, Season Plan, Farm Layout and Pro dialogs (`StardewAlert`); the Island Trader's "I have" (likely the old cursor fault), the farm name, notes, assistant and search fields (`StardewTextField`) (#439). | later | Copies drift; a tap outside still closes some dialogs. |
+| 19.28 | A pressed Calendar cell is drawn at 75 % alpha; iOS's amount is drawn by the system and was not measured (ASV-688). | later | A guess, not parity. |
+| 19.29 | The tracker lists, to-dos and animals book sort with `java.text.Collator`, whose punctuation order differs from iOS (#441). | later | Order can differ. |
+| 19.30 | Keyboard on drag (ASV-704): no test pins the gate for a drag that starts before the finger has moved, and a second finger or focus in the other column of a two-column list is untested (review of #445). | later | Unpinned. |
+| 19.31 | `widgets/WidgetPreviewTest.kt` rewrites every picker WebP on a record run (review of #444). | later | Noisy diffs. |
+| 19.32 | The test JVM can spin or freeze after a failing `UpgradeFrom612Test` or `LauncherTest` (seen with a key deliberately broken; ASV-685 close-out). Take a `sample` or `jstack` next time. | when it fires | A hang instead of a failure. |
+| 19.33 | `androidx.work:work-runtime-ktx` is a direct dependency with no import. Keep a version floor if it is replaced: without it the version falls from 2.12.0 to 2.7.1 (#438). | later | Unused artifact. |
+| 19.34 | The root `google-services` plugin line (`apply false`), `app/src/debug/google-services.json` and the JitPack repository are unused (#438). | later | Dead build config. |

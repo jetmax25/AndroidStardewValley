@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-670, ASV-662, ASV-663 |
+| done | ui | ASV-670, ASV-662, ASV-663 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Tablet / foldable two-pane
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/DetailColumn.swift:1-182`; `AppShellCoordinator.swift:383-443, 1256-1260, 2140-2155, 2284-2375, 2855-2880, 2884-3050`; tests `Packages/AppShell/Tests/AppShellTests/DetailColumnWiringTests.swift`, `ShellDetailRoutingTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/DetailColumnHostTests.swift`; `docs/sprints/sprint-11/SVG-536-ipad-detail-column.md`, `SVG-550-ipad-detail-column-polish.md`

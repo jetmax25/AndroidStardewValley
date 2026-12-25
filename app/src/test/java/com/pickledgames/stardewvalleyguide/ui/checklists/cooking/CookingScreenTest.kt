@@ -261,6 +261,9 @@ class CookingScreenTest {
             assertEquals(sort.raw, listOptions.options(CookingModel.LIST_ID).customSort)
         }
         check(CookingModel.ENERGY_TITLE, CookingSort.ENERGY) { dishes.getValue(it).stats.energy!! }
+        // Back to name order in between: Energy's order alone could satisfy the Health check.
+        sheetPill(ListDisplayOptionsMenu.ALPHABETICAL_TITLE).performScrollTo().performClick()
+        waitForRows { it == it.sorted() }
         check(CookingModel.HEALTH_TITLE, CookingSort.HEALTH) { dishes.getValue(it).stats.health!! }
     }
 

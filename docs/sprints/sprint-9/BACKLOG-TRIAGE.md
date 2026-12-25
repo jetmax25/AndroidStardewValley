@@ -103,3 +103,7 @@ Every `docs/sprints/BACKLOG.md` row tagged S9 (74 rows).
 | 2.8 | stale lint baseline regenerated (ASV-686) |
 | 5.1 | debug launcher entry removed (ASV-683) |
 | 8.1.1–8.1.2, 15.4 | `FarmRepository` deleted (ASV-685) |
+
+## Outcome (sprint-9 close)
+
+The rows above are the plan. Closed rows are listed in `docs/sprints/BACKLOG.md` ("Sprint 9 close"), among them 15.28, 10.5.3 and 13.1.4 (ASV-689). Of the planned rows, 10.5.2 (TalkBack half), 11.8.4 (the import) and 16.2.3 (the constants) stay, narrowed. 16.1.7 was done by ASV-672, 13.5.6 by ASV-673 for the crop page only (the fruit-tree page matches iOS as it was). 18.1.2 stays as iOS: ASV-682's links do not reach a crop page directly.

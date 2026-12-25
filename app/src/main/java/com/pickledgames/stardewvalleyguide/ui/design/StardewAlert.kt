@@ -94,7 +94,7 @@ class StardewAlertAction(
  * - The card keeps clear of the system bars and the keyboard, and scrolls as a whole when it is taller than what is
  *   left (large text, landscape).
  * - The caller says when it is up, and saves that so it survives rotation; the alert itself saves only the count of
- *   deep links it opened at ([closedByDeepLink]).
+ *   deep links it opened at ([closedByDeepLink]) and its scroll offset.
  *
  * [modifier] applies to the card (for a test tag). Needs a [StardewTheme].
  */

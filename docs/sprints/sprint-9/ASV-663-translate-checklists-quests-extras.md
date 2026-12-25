@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `CommunityCenterFeature`, `MuseumFeature`, `FishingFeature`, `CookingFeature`, `CraftingFeature`, `QuestsFeature`, `SecretNotesFeature`, `ExtrasFeature`

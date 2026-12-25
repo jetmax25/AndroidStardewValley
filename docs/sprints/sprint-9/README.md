@@ -1,6 +1,8 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: planned** (23 December 2026). Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+**Status: closing** (25 December 2026). 33 of 34 tickets are merged. Open: ASV-700 and the final exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+
+<!-- TODO close: when ASV-700 and the final demo are in, set Status to closed. -->
 
 ## Goal
 
@@ -20,34 +22,40 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 
 | Ticket | Title | Layer | Depends on | Status | PR |
 |---|---|---|---|---|---|
-| [ASV-660](ASV-660-localization-mechanism.md) | Add the translation mechanism: iOS catalogs, a run-time lookup keyed by the English text, and the coverage checks | infra | every Sprint 8 ticket merged | todo | |
-| [ASV-661](ASV-661-translate-shell-search-today.md) | Translate the shell, the hubs, search and Today | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-662](ASV-662-translate-villagers-items-calendar.md) | Translate Villagers, item pages, Calendar, Map and Shops | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-663](ASV-663-translate-checklists-quests-extras.md) | Translate the checklists, Crafting, Quests, Secret notes and Extras | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-664](ASV-664-translate-farm-screens.md) | Translate Farm settings, Crops, Machines, Animals, Buildings and Notes | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-665](ASV-665-translate-progress-and-more.md) | Translate Skills, Perfection, Achievements, Equipment, Monsters and More | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-666](ASV-666-translate-cave-guide-island.md) | Translate the Cave Guide and Ginger Island | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-667](ASV-667-translate-save-import.md) | Translate Import from Save | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-668](ASV-668-translate-sprint-8-surfaces.md) | Translate the Sprint 8 surfaces: paywall, ads, planners, reminders and widgets | ui | ASV-660; every Sprint 8 ticket merged | todo | |
-| [ASV-669](ASV-669-language-coverage-gate-and-goldens.md) | Close the languages row: whole-app coverage, per-language goldens and a live language change | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 | todo | |
-| [ASV-670](ASV-670-split-shell-sidebar.md) | Port the split shell: a sidebar on wide windows, the tab strip on narrow ones | ui | ASV-661; every Sprint 8 ticket merged | todo | |
-| [ASV-671](ASV-671-split-detail-column.md) | Open villager, item and bundle pages beside the list on wide windows | ui | ASV-670, ASV-662, ASV-663 | todo | |
-| [ASV-672](ASV-672-wide-list-columns.md) | Lay rows out in columns on wide windows | ui | ASV-670, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666 | todo | |
-| [ASV-673](ASV-673-s9-layout-backlog.md) | Fix the layout and copy rows tagged S9 that longer text and wide screens expose | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672, ASV-693 (`ui/design/StardewFactCard.kt`: edited there first) | todo | |
-| [ASV-680](ASV-680.md) | Bundle the iOS guide knowledge and search it | data | ASV-660 | todo | |
-| [ASV-681](ASV-681.md) | Answer assistant questions offline | logic | ASV-680 (and through it ASV-660) | todo | |
-| [ASV-682](ASV-682.md) | Build the Guide Assistant screen and the Ask bubble | ui | ASV-681, ASV-625, ASV-673 (last Sprint 9 writer of `StardewShell.kt`) | todo | |
-| [ASV-683](ASV-683.md) | Make the new shell the app's launcher in every build | infra | ASV-682, every Sprint 8 ticket (`../sprint-8/`), ASV-660 to ASV-673, ASV-693 | todo | |
-| [ASV-684](ASV-684.md) | Delete the old View screens | ui | ASV-683 | todo | |
-| [ASV-685](ASV-685.md) | Delete the old data layer and unused managers | data | ASV-684 | todo | |
-| [ASV-686](ASV-686.md) | Delete old resources and unused libraries | infra | ASV-685 | todo | |
-| [ASV-687](ASV-687.md) | Share one alert and one text field | ui | ASV-686 | todo | |
-| [ASV-688](ASV-688.md) | Fix the Calendar and festival page details | ui | ASV-687 | todo | |
-| [ASV-689](ASV-689.md) | Fix row swipes, the birthday row and the farm-type menu | ui | ASV-686 (ASV-673 merged before it) | todo | |
-| [ASV-690](ASV-690.md) | Fix the Cave Guide differences from iOS | ui | ASV-686, ASV-687 (shared prep-checklist tests and goldens) | todo | |
-| [ASV-692](ASV-692.md) | Catch up with iOS master after the pin | infra | ASV-686 | todo | |
-| [ASV-693](ASV-693.md) | Fix the small follow-ups from the Sprint 8 reviews | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-666, ASV-667, ASV-668 | todo | |
-| [ASV-699](ASV-699.md) | Audit the finished app against iOS | infra | every other Sprint 8 and Sprint 9 ticket | todo | |
+| [ASV-660](ASV-660-localization-mechanism.md) | Add the translation mechanism: iOS catalogs, a run-time lookup keyed by the English text, and the coverage checks | infra | every Sprint 8 ticket merged | done | #411 |
+| [ASV-661](ASV-661-translate-shell-search-today.md) | Translate the shell, the hubs, search and Today | ui | ASV-660; every Sprint 8 ticket merged | done | #413 |
+| [ASV-662](ASV-662-translate-villagers-items-calendar.md) | Translate Villagers, item pages, Calendar, Map and Shops | ui | ASV-660; every Sprint 8 ticket merged | done | #415 |
+| [ASV-663](ASV-663-translate-checklists-quests-extras.md) | Translate the checklists, Crafting, Quests, Secret notes and Extras | ui | ASV-660; every Sprint 8 ticket merged | done | #417 |
+| [ASV-664](ASV-664-translate-farm-screens.md) | Translate Farm settings, Crops, Machines, Animals, Buildings and Notes | ui | ASV-660; every Sprint 8 ticket merged | done | #414 |
+| [ASV-665](ASV-665-translate-progress-and-more.md) | Translate Skills, Perfection, Achievements, Equipment, Monsters and More | ui | ASV-660; every Sprint 8 ticket merged | done | #418 |
+| [ASV-666](ASV-666-translate-cave-guide-island.md) | Translate the Cave Guide and Ginger Island | ui | ASV-660; every Sprint 8 ticket merged | done | #420 |
+| [ASV-667](ASV-667-translate-save-import.md) | Translate Import from Save | ui | ASV-660; every Sprint 8 ticket merged | done | #419 |
+| [ASV-668](ASV-668-translate-sprint-8-surfaces.md) | Translate the Sprint 8 surfaces: paywall, ads, planners, reminders and widgets | ui | ASV-660; every Sprint 8 ticket merged | done | #421 |
+| [ASV-669](ASV-669-language-coverage-gate-and-goldens.md) | Close the languages row: whole-app coverage, per-language goldens and a live language change | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 | done | #423 |
+| [ASV-670](ASV-670-split-shell-sidebar.md) | Port the split shell: a sidebar on wide windows, the tab strip on narrow ones | ui | ASV-661; every Sprint 8 ticket merged | done | #422 |
+| [ASV-671](ASV-671-split-detail-column.md) | Open villager, item and bundle pages beside the list on wide windows | ui | ASV-670, ASV-662, ASV-663 | done | #428 |
+| [ASV-672](ASV-672-wide-list-columns.md) | Lay rows out in columns on wide windows | ui | ASV-670, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666 | done | #429 |
+| [ASV-673](ASV-673-s9-layout-backlog.md) | Fix the layout and copy rows tagged S9 that longer text and wide screens expose | ui | ASV-669, ASV-671 (`ui/shell/StardewShell.kt`: edited there first), ASV-672, ASV-693 (`ui/design/StardewFactCard.kt`: edited there first) | done | #430 |
+| [ASV-674](ASV-674-translation-review-followups.md) | Fix the review follow-ups of the translation tickets (added mid-sprint) | ui | ASV-660, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 | done | #424 |
+| [ASV-675](ASV-675-widget-refresh-hang.md) | Fix the widget refresh test that fails now and then (added mid-sprint) | logic | ASV-693 | done | #432 |
+| [ASV-680](ASV-680.md) | Bundle the iOS guide knowledge and search it | data | ASV-660 | done | #425 |
+| [ASV-681](ASV-681.md) | Answer assistant questions offline | logic | ASV-680 (and through it ASV-660) | done | #427 |
+| [ASV-682](ASV-682.md) | Build the Guide Assistant screen and the Ask bubble | ui | ASV-681, ASV-625, ASV-673 (last Sprint 9 writer of `StardewShell.kt`) | done | #431 |
+| [ASV-683](ASV-683.md) | Make the new shell the app's launcher in every build | infra | ASV-682, every Sprint 8 ticket (`../sprint-8/`), ASV-660 to ASV-673, ASV-693 | done | #433 |
+| [ASV-684](ASV-684.md) | Delete the old View screens | ui | ASV-683 | done | #434 |
+| [ASV-685](ASV-685.md) | Delete the old data layer and unused managers | data | ASV-684 | done | #435 |
+| [ASV-686](ASV-686.md) | Delete old resources and unused libraries | infra | ASV-685 | done | #438 |
+| [ASV-687](ASV-687.md) | Share one alert and one text field | ui | ASV-686 | done | #439 |
+| [ASV-688](ASV-688.md) | Fix the Calendar and festival page details | ui | ASV-687 | done | #440 |
+| [ASV-689](ASV-689.md) | Fix row swipes, the birthday row and the farm-type menu | ui | ASV-686 (ASV-673 merged before it) | done | #437 |
+| [ASV-690](ASV-690.md) | Fix the Cave Guide differences from iOS | ui | ASV-686, ASV-687 (shared prep-checklist tests and goldens) | done | #441 |
+| [ASV-692](ASV-692.md) | Catch up with iOS master after the pin | infra | ASV-686 | done | #436 |
+| [ASV-693](ASV-693.md) | Fix the small follow-ups from the Sprint 8 reviews | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-666, ASV-667, ASV-668 | done | #426 |
+| [ASV-699](ASV-699.md) | Audit the finished app against iOS | infra | every other Sprint 8 and Sprint 9 ticket | done | #442 |
+| ASV-700 | Keep and report saved progress that cannot be loaded (added from the audit) | data / ui | ASV-686 | in review <!-- TODO ASV-700 --> | #446 |
+| [ASV-701](ASV-701-widget-previews-footnote.md) | Widget picker previews and the Pro footnote (added from the audit) | ui | ASV-625, ASV-668, ASV-699 | done | #444 |
+| [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
+| [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -69,17 +77,93 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | 12 | ASV-688, ASV-690 |
 | last | ASV-699 (needs every other ticket) |
 
+Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702 and 704 (the last four from ASV-699's audit).
+
 ## Exit demo (orchestrator, emulator, release APK signed with a throwaway key)
 
 1. Upgrade a seeded 6.1.2 install: the same farms and ticks show and the selected farm is current.
 2. The launcher opens Today, Villagers, Checklists, Farm, Explore; no "Try the new app" entry.
-3. **Ask** → "Guide Assistant"; in airplane mode `plan my day` → **Send** gives birthdays, to-dos and bundle items; `what is the best cave level to find gold at` names floors 101-109 with "Open in app" links that work.
+3. **Ask** → "Guide Assistant"; in airplane mode `plan my day` → **Send** gives birthdays, to-dos and bundle items; `What does Abigail love?` names her loved gifts with "Open in app" links that work. (The question planned first, about the best cave level for gold, gives no link on iOS either.)
 4. `stardewguide://perfection` opens Perfection. No Explore row opens "Coming soon".
 5. App language Deutsch: tabs `Heute`, `Dorfbewohner`, `Checklisten`, `Farm`, `Erkunden`; 日本語 and 简体中文 show no empty boxes.
 6. `adb shell wm size 2388x1668`, `wm density 320`: a sidebar lists the five sections; Villagers → `Abigail` opens beside the grid. Reset both: Abigail fills the screen, Back returns to the grid.
+7. A reminder arrives and tapping it opens Today.
+8. More → feedback: with a mail app, its "To" shows the address once; with none, "Email Not Available" stays up after a tap outside it.
+9. The system kills the app in the background; reopening it returns to the screen left.
+
+### Results
+
+**Step 1: pass** (25 December 2026), at `master` `39bdfd68`, on an API 35 emulator in airplane mode: a real 6.1.2 build (from `2c68e862`) updated to 7.0.0 with `adb install -r`, both release APKs signed with the same throwaway key. Run A (Pro, 3 farms, 37 ticks) and run B (free, 1 farm, 7 ticks): everything carried over, nothing left unmapped, no crash. Read from the two apps' data, not tapped: all 300 ids the old app can save map one to one. Also seen on the release APK: widgets placed and tapped, a deep link with the app closed and open, rotation, a force stop. The demo's files are not committed.
+
+- **Not covered:** a pinned shortcut (6.1.2 has none); a reminder tap; process death (only a force stop); a real update through Play; other API levels.
+- Seen: 6.1.2 saves a farm added and then edited in one visit as "Unnamed / Standard" (a fault of the old app, carried over as saved). The farm list is now in name order. The exported `.activities.MainActivity` is gone, so only hand-made shortcuts to it would break.
+
+**Steps 2 to 9, on the final `master`:** <!-- TODO final demo: the orchestrator sends the results, with a short upgrade re-run (ASV-700 changes how the database opens). Then tick the MATRIX "Cut-over" row. --> not yet recorded.
+
+Before this run, single tickets saw parts of these steps on an emulator (their close-outs: ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
+
+## Deferred (named so the MATRIX rows tick only for what ships)
+
+| Item | Where | Why |
+|---|---|---|
+| A database that cannot be loaded is not kept or reported (audit G1) | ASV-700, #446 <!-- TODO ASV-700 --> | Not merged yet. |
+| "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
+| Crash reporting (audit G6) | Owner decision (BACKLOG 19.4) | Needs the Firebase console. |
+| The three player-written guides in the assistant | Not planned (DECISIONS D13) | No licence or permission found. |
+| Siri / App Intents | Not ported (D5) | No Android counterpart planned. |
+| Layout, accessibility and test follow-ups | BACKLOG section 19 | |
+
+## Closed
+
+<!-- TODO close: add ASV-700 and the demo result. -->
+
+33 tickets are merged, one PR each (the PR column maps them). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" stays open until the exit demo is recorded. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+
+The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G1, G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
 
 ## Owner steps (nothing here blocks a ticket)
 
-- Signing key, Play upload and staged rollout; the Play Data safety form checked against the SDKs that ship.
-- Optional: native speakers review the translations, which ship as `needs_review` as on iOS.
-- Carried from [sprint 8](../sprint-8/README.md) "Owner steps": the AdMob GDPR and US-states consent messages; Play product `pro_update` active and licence testers; buy, restore and a pending purchase on a signed test-track build; Play's review dialog on an internal-testing build.
+Release:
+
+- Sign with the real key, upload to Play and roll out in stages. Check the Play Data safety form against what now ships (the old Firebase analytics library is gone).
+- AdMob: publish the GDPR and US-states consent messages.
+- Play Console: check that product `pro_update` is active; add licence testers.
+- On a signed test-track build: buy, restore, and a pending purchase.
+- On an internal-testing build: Play's review dialog appears (subject to Play's quota).
+
+Rights and privacy:
+
+- Send the pending clean-up request to GitHub Support about the player-written guides. What to ask for is in the private project notes.
+- Decide about the wiki text: its licence (CC BY-NC-SA 3.0, `docs/CONTENT_AUDIT.md`) does not allow commercial use, and the app has ads and a paid upgrade.
+
+Decisions:
+
+- Crash reporting (Firebase Crashlytics, as iOS has): yes or no.
+- Offer the app for "Open with" on a save file: yes or no.
+
+For information:
+
+- The old "buy Pro" sheet that opened 3 seconds after every launch for free players is gone; iOS has none. Bringing it back would be a product decision.
+
+Optional:
+
+- Native speakers review the translations, which ship as `needs_review`, as on iOS.
+- On an iPhone, look at how much a pressed Calendar day dims; Android uses a guess (BACKLOG 19.28).
+
+## Open product questions
+
+The two decisions under "Owner steps".
+
+## Decisions taken by agents
+
+| Decision | Why |
+|---|---|
+| The assistant refuses a few topics lost with the guides (ASV-681; DECISIONS A25). | 3-agent jury, 3 of 3. |
+| Farm type names stay English on the farm list, editor and settings (ASV-674). | iOS does. |
+| Version 7.0.0 (615); the old launcher component name is kept as an alias (ASV-683). | Pinned shortcuts name the component. |
+| `singleTop` with a duplicate-launcher guard, not `singleTask` (ASV-683). | `singleTask` would clear the purchase sheet or the file picker. |
+| A player who declined or completed the old review dialog is never asked again (ASV-683). | Never nag. |
+| The old launch purchase sheet is not ported (ASV-684). | iOS has none (D1, D8). |
+| Two alert buttons sit side by side; a tap outside an alert does nothing (ASV-687). | As iOS. |
+| ASV-674, 675, 700, 701, 702 and 704 were added mid-sprint. | Review findings, a CI failure and the audit. |
+| A4 widened: tickets used the emulator under the lock (DECISIONS A24). | The JVM cannot show these. |

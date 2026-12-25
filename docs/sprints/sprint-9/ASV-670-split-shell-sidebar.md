@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-661; every Sprint 8 ticket merged |
+| done | ui | ASV-661; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → Tablet / foldable two-pane
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/SplitShell.swift:1-366` (chooser 14-19, sidebar taps 131-147, hub search 160-204, moving stacks 340-366); `StardewValleyGuide/StardewValleyGuide/ShellHostViewController.swift:283-345` and its `keyCommands`; `Packages/CoreUI/Sources/CoreUI/Patterns/Shell/StardewSidebarViewController.swift`; tests `Packages/AppShell/Tests/AppShellTests/SplitShellTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/SplitShellHostTests.swift`; `docs/sprints/sprint-11/SVG-460-ipad-split-view.md`

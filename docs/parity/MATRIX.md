@@ -10,7 +10,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [x] |
 | Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [x] |
 | Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005, ASV-105 (the 93 wiki sprites replaced, DECISIONS A6) | [x] |
-| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006 | [x] |
+| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006. **Gap found by ASV-699 (G1):** a database that cannot be loaded is not kept or reported; ASV-700 (#446), not merged yet <!-- TODO ASV-700 --> | [x] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
 | Today | `TodayFeature` | — | S2 | ASV-121, ASV-122, ASV-123, ASV-124, ASV-125, ASV-126, ASV-127, ASV-128, ASV-134, ASV-135, ASV-136 (crops ready wired in S6a by ASV-418, #213, and to-dos by ASV-429, #242; goals wired in S8 by ASV-613, #397; special orders under way were wired in S4 by ASV-251) | [x] |
@@ -56,19 +56,19 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | More (feedback, privacy, sound, about/credits) | `MoreFeature` | — | S7a | S7a: ASV-500 (#295, routing), ASV-515 (#321), ASV-516 (#309), ASV-517 (#313), ASV-518 (#325), ASV-519 (#331) (pack attributions in ASV-516/518; the Privacy section ships behind its consent hook, absent until S8 fills it, as iOS when `privacyOptions` is nil; Pro settings and the UMP privacy form S8; the sound is stored now and played in S8) (all merged at the sprint-7a close; exit demo step 6) | [x] |
 | **Pro (S8)** | | | | | |
 | Paywall + Pro benefits, grandfathering | `PurchasesFeature`, `CoreKit/ProEntitlement.swift`, `PurchaseManager.swift` | Pro = ad-free | S8 | S8: ASV-600 (#380), ASV-601 (#386, both SKUs counted; Pro is never revoked, as iOS), ASV-602 (#394) (the page lists the benefits that ship; iOS's iCloud line has none, Auto Backup is free; a real buy and restore need a signed test-track build) (all merged at the sprint-8 close) | [x] |
-| Ads rules + UMP consent | `AdManager.swift` | banner + interstitial | S8 | S8: ASV-605 (#403), ASV-606 (#409), ASV-608 (#408, old screens) (no ad or consent form seen on a device by a ticket) (all merged at the sprint-8 close) **Left:** the crop page's interstitial, wired but unreachable until ASV-682 adds iOS's crop links (BACKLOG 18.1.2). | [ ] |
-| Review prompt policy | `ReviewPromptPolicy.swift` | every 3rd launch | S8 | S8: ASV-607 (#410) (all merged at the sprint-8 close) **Left:** Import from Save holds the prompt only while on screen, iOS while it is on any tab (BACKLOG 18.1.1, ASV-693). | [ ] |
+| Ads rules + UMP consent | `AdManager.swift` | banner + interstitial | S8 | S8: ASV-605 (#403), ASV-606 (#409), ASV-608 (#408, old screens) (no ad or consent form seen on a device by a ticket) (all merged at the sprint-8 close) ASV-682's crop links open the item page, as iOS's do, so no link reaches the crop page directly and its interstitial still cannot fire (BACKLOG 18.1.2, matches iOS). | [x] |
+| Review prompt policy | `ReviewPromptPolicy.swift` | every 3rd launch | S8 | S8: ASV-607 (#410) (all merged at the sprint-8 close) ASV-693 (#426): the prompt also waits while Import from Save is open on another tab, as iOS. | [x] |
 | Goal planner | `GoalPlannerFeature` | — | S8 | S8: ASV-610 (#382), ASV-611 (#393), ASV-612 (#400), ASV-613 (#397, Today), with ASV-635 (#396) (all merged at the sprint-8 close) | [x] |
 | Crop / layout planner | `FarmPlannerFeature` | — | S8 | S8: ASV-614 (#385), ASV-615 (#388), ASV-616 (#406), ASV-617 (#405) (all merged at the sprint-8 close) | [x] |
 | Reminders (notifications) | `AppShell/AppShellReminders.swift` | — | S8 | S8: ASV-620 (#384), ASV-621 (#381), ASV-622 (#395), ASV-623 (#401) (receivers ship in release builds at the cut-over, ASV-683) (all merged at the sprint-8 close) | [x] |
 | Widgets (Glance) | `StardewGuideWidgets`, `WidgetSupport` | — | S8 | S8: ASV-620 (#384), ASV-624 (#399), ASV-625 (#404) (Birthdays, Villager Locator, Perfection; iOS's lock-screen families are not ported; on in release builds at the cut-over, ASV-683) (all merged at the sprint-8 close) | [x] |
 | Auto Backup | (replaces iCloud sync) | — | S8 | S8: ASV-620 (#384) (backup rules and restore agent; `bmgr` round trip on API 35; API 29 and 30 not run on a device) (all merged at the sprint-8 close) | [x] |
 | **Reach (S9)** | | | | | |
-| 6 languages | `*.xcstrings` | en only | S9 | | [ ] |
-| Tablet / foldable two-pane | `AppShell/SplitShell.swift` | portrait only | S9 | | [ ] |
-| Offline assistant | `AssistantFeature`, `GuideKnowledge` | — | S9 | | [ ] |
-| Cut-over: new shell default, old screens removed | — | — | S9 | | [ ] |
-| Catch-up vs latest iOS `master` | — | — | S9 | | [ ] |
+| 6 languages | `*.xcstrings` | en only | S9: ASV-660 to ASV-669 (#411, #413, #415, #417, #414, #418, #420, #419, #421, #423), ASV-674 (#424) (all merged; unit tests and goldens; translations are `needs_review`; some guide-data words stay English, BACKLOG 19.20) | [x] |
+| Tablet / foldable two-pane | `AppShell/SplitShell.swift` | portrait only | S9: ASV-670 (#422), ASV-671 (#428), ASV-672 (#429), ASV-673 (#430) (all merged; unit tests and goldens, and the ASV-699 emulator walk at tablet size; no physical tablet or foldable) | [x] |
+| Offline assistant | `AssistantFeature`, `GuideKnowledge` | — | S9: ASV-680 (#425), ASV-681 (#427), ASV-682 (#431) (all merged). Wiki passages only, an intended difference from iOS (DECISIONS D13, A25) | [x] |
+| Cut-over: new shell default, old screens removed | — | — | S9: ASV-683 (#433), ASV-684 (#434), ASV-685 (#435), ASV-686 (#438) (all merged). Stays open until the exit demo is recorded (`docs/sprints/sprint-9/README.md`) | [ ] |
+| Catch-up vs latest iOS `master` | — | — | S9: ASV-692 (#436): two iOS commits, no Android change (`docs/parity/CATCHUP.md`) | [x] |
 | **Skipped (D5)** | | | | | |
 | Siri / App Intents | `StardewValleyGuide/StardewValleyGuide/Intents` | — | — | n/a | n/a |
 | iCloud sync | `SyncReconciler.swift` | — | — | replaced by Auto Backup | n/a |
