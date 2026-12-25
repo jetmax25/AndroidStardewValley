@@ -82,7 +82,7 @@ class ReminderReceiversTest {
         fire()
 
         val posted = shadowOf(notifications)
-        assertEquals(2, posted.size())
+        assertEquals("two reminders and their group's summary", 3, posted.size())
         val cart = posted.getNotification("reminder.travelingCart", 0)
         assertEquals("Traveling Cart", cart.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("Traveling Cart tomorrow", cart.extras.getString(Notification.EXTRA_TEXT))
@@ -102,6 +102,29 @@ class ReminderReceiversTest {
         assertEquals(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP, open.flags)
         assertFalse(planFile.exists())
+    }
+
+    /** ASV-705: a tap on Android's bundle must open Today, so the bundle is the app's own. */
+    @Test
+    fun theRemindersAreOneGroupWhoseSilentSummaryOpensToday() {
+        now = delivered
+        fire()
+
+        val posted = shadowOf(notifications)
+        val summary = posted.getNotification("reminder.summary", 0)
+        val children = listOf("reminder.travelingCart", "reminder.todos").map { posted.getNotification(it, 0) }
+        assertTrue(summary.flags and Notification.FLAG_GROUP_SUMMARY != 0)
+        assertTrue(summary.flags and Notification.FLAG_AUTO_CANCEL != 0)
+        for (child in children) assertTrue(child.flags and Notification.FLAG_GROUP_SUMMARY == 0)
+        for (notification in children + summary) {
+            assertEquals(summary.group, notification.group)
+            assertEquals("no second sound", Notification.GROUP_ALERT_CHILDREN, notification.groupAlertBehavior)
+            assertEquals("no count of its own", 0, notification.number)
+            val open = shadowOf(notification.contentIntent).savedIntent
+            assertEquals("stardewguide://today", open.dataString)
+        }
+        assertEquals("reminders", summary.group)
+        assertEquals("Reminders", summary.extras.getString(Notification.EXTRA_TITLE))
     }
 
     @Test

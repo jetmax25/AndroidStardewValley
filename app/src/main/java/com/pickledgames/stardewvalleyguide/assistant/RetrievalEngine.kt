@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * "Guide Search": a port of iOS `RetrievalAssistantEngine` (`AssistantEngine.swift:33-111` at `034ccf35`). No model and
- * no network. One difference from iOS: [LostTopics].
+ * no network. Two differences from iOS: [LostTopics], and the passages are cleaned as they are shown ([PassageText]).
  *
  * [bundle] is the app's one [KnowledgeBundle]; everything runs on [dispatcher], off the main thread.
  */
@@ -29,18 +29,14 @@ class RetrievalEngine(
 
         val search = bundle.search()
         val hits = search.search(question, limit = HITS)
-        val citations = hits.map { AssistantCitation(it.chunk.id, it.chunk.displayHeading, it.chunk.sourcePath) }
+        val citations = hits.map { AssistantCitation(it.chunk.id, heading(it.chunk), it.chunk.sourcePath) }
         val links = hits.flatMap { it.chunk.entitySlugs }
             .distinct()
             .mapNotNull { slug -> search.route(slug)?.let { AssistantLink(slug, it.displayName, it.destination) } }
             .take(MAX_LINKS)
 
-        val body = when {
-            structured != null && hits.isNotEmpty() -> structured + "\n\n" + compose(hits)
-            structured != null -> structured
-            hits.isEmpty() -> noResult()
-            else -> compose(hits)
-        }
+        val body = listOfNotNull(structured, compose(hits).ifEmpty { null }).joinToString("\n\n")
+            .ifEmpty { noResult() }
         AssistantReplyPayload(body, citations, links)
     }
 
@@ -68,20 +64,19 @@ class RetrievalEngine(
         return null
     }
 
+    /** iOS's first three hits; one with nothing readable left is left out, and none takes its place. */
     private fun compose(hits: List<KnowledgeSearchResult>): String =
-        hits.take(COMPOSED_HITS).joinToString("\n\n") { hit ->
-            "• ${hit.chunk.displayHeading}: ${prefix(hit.chunk.body.replace("\n", " "), SNIPPET)}"
-        }
+        hits.take(COMPOSED_HITS).mapNotNull { hit ->
+            val text = PassageText.shown(hit.chunk.body, SNIPPET)
+            if (text.isEmpty()) return@mapNotNull null
+            // A passage that opens with a bullet starts its list on a line of its own.
+            val gap = if (text.startsWith("• ")) "\n" else " "
+            "• ${heading(hit.chunk)}:$gap$text"
+        }.joinToString("\n\n")
 
-    /** Swift's `prefix`: the first [count] characters (grapheme clusters). */
-    private fun prefix(text: String, count: Int): String {
-        var seen = 0
-        SwiftText.forEachCharacter(text) { from, _ ->
-            if (seen == count) return text.substring(0, from)
-            seen++
-        }
-        return text
-    }
+    /** Some headings are wiki markup too. */
+    private fun heading(chunk: KnowledgeChunk): String =
+        PassageText.clean(chunk.displayHeading).ifEmpty { chunk.title }
 
     private companion object {
         const val HITS = 6

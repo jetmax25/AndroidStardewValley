@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,6 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 object AskBubbleMetric {
     const val TAG = "assistant_chat_bubble"
     val minimumSize = 56.dp
-    val maximumWidth = 120.dp
     val maximumHeight = 56.dp
 
     /** From the screen's trailing edge, and above the tab strip and any banner. */
@@ -50,11 +50,12 @@ object AskBubbleMetric {
 
 /**
  * The floating "Ask" button, the one door to the chat (iOS `makeAssistantBubble`). Its words stop growing at
- * [AskBubbleMetric.MAXIMUM_FONT_SCALE], so it never passes 120 × 56 dp. A screen reader calls it
- * "Open guide assistant".
+ * [AskBubbleMetric.MAXIMUM_FONT_SCALE] and it never passes 56 dp of height; it is as wide as its word, as iOS's button
+ * is (no width constraint there but the 56 pt minimum; ASV-705: "Preguntar" was cut at 120 dp). A screen reader calls
+ * it "Open guide assistant".
  */
 @Composable
-fun AskBubble(onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun AskBubble(onClick: () -> Unit, modifier: Modifier = Modifier, onLabelLayout: (TextLayoutResult) -> Unit = {}) {
     val colors = StardewTheme.colors
     val density = LocalDensity.current
     val capped = Density(density.density, density.fontScale.coerceAtMost(AskBubbleMetric.MAXIMUM_FONT_SCALE))
@@ -66,7 +67,6 @@ fun AskBubble(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 .sizeIn(
                     minWidth = AskBubbleMetric.minimumSize,
                     minHeight = AskBubbleMetric.minimumSize,
-                    maxWidth = AskBubbleMetric.maximumWidth,
                     maxHeight = AskBubbleMetric.maximumHeight,
                 )
                 .shadow(6.dp, StardewRadius.capsuleShape)
@@ -89,6 +89,7 @@ fun AskBubble(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.textOnFill),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                onTextLayout = onLabelLayout,
             )
         }
     }

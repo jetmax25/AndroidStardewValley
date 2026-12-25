@@ -349,7 +349,8 @@ class ReminderRefreshTest {
 
         runBlocking { ReminderRefresher.create(context, store).refresh() }
 
-        assertEquals(1, shadowOf(context.getSystemService(NotificationManager::class.java)).size())
+        assertEquals("the reminder and its group's summary (ASV-705)", 2,
+                shadowOf(context.getSystemService(NotificationManager::class.java)).size())
         assertEquals(1, alarms().size)
         assertTrue(takePlan().any { it.category == ReminderCategory.TRAVELING_CART })
     }
