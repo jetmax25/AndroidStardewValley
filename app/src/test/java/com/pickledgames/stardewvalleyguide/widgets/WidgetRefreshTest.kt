@@ -493,6 +493,17 @@ class WidgetRefreshTest {
         val gate = CompletableDeferred<Unit>()
         WidgetRefresher.onWidgetAdded = { gate.await() }
         val receiver = BirthdaysWidgetReceiver()
+        val pending = givePendingResult(receiver)
+        receiver.onReceive(context, Intent(SnapshotWidgetReceiver.ACTION_REFRESH))
+        val finished = Shadow.extract<ShadowBroadcastPendingResult>(pending).future
+        // Held while the refresh runs: a receiver that did not join it would finish within this time.
+        assertThrows(TimeoutException::class.java) { finished.get(500, TimeUnit.MILLISECONDS) }
+        gate.complete(Unit)
+        await("the broadcast to be finished") { finished.isDone }
+    }
+
+    /** Gives [receiver] what the framework gives one in a broadcast, for its `goAsync`. */
+    private fun givePendingResult(receiver: BroadcastReceiver): BroadcastReceiver.PendingResult {
         // Robolectric's factory is package-private.
         val pending = ReflectionHelpers.callStaticMethod<BroadcastReceiver.PendingResult>(
             ShadowBroadcastPendingResult::class.java, "create",
@@ -505,21 +516,29 @@ class WidgetRefreshTest {
             receiver, "setPendingResult",
             ReflectionHelpers.ClassParameter.from(BroadcastReceiver.PendingResult::class.java, pending),
         )
-        receiver.onReceive(context, Intent(SnapshotWidgetReceiver.ACTION_REFRESH))
-        val finished = Shadow.extract<ShadowBroadcastPendingResult>(pending).future
-        // Held while the refresh runs: a receiver that did not join it would finish within this time.
-        assertThrows(TimeoutException::class.java) { finished.get(500, TimeUnit.MILLISECONDS) }
-        gate.complete(Unit)
-        await("the broadcast to be finished") { finished.isDone }
+        return pending
     }
 
     // A widget added (no activity is ever started)
 
-    private fun updateBroadcast(receiver: Class<*>) = context.sendBroadcast(
-        Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-            .setComponent(ComponentName(context, receiver))
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(7)),
-    )
+    /**
+     * The update broadcast, handed to [receiver] alone, as the framework does. Not `sendBroadcast`: Robolectric gives a
+     * broadcast naming one component to every manifest receiver whose filter has its action, so all three would answer.
+     */
+    private fun update(receiver: SnapshotWidgetReceiver) {
+        givePendingResult(receiver)
+        receiver.onReceive(
+            context,
+            Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .setComponent(ComponentName(context, receiver.javaClass))
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(7)),
+        )
+    }
+
+    /** The receivers asked to refresh the snapshot so far, one entry per request. */
+    private fun refreshRequests(): List<String> = shadowOf(context as Application).broadcastIntents
+        .filter { it.action == SnapshotWidgetReceiver.ACTION_REFRESH }
+        .map { it.component!!.className }
 
     @Test
     fun eachReceiversUpdateRefreshesTheSnapshotWithNoActivity() {
@@ -529,13 +548,20 @@ class WidgetRefreshTest {
             refresher.refresh()
             runs.incrementAndGet()
         }
-        listOf(
-            BirthdaysWidgetReceiver::class.java, LocatorWidgetReceiver::class.java, PerfectionWidgetReceiver::class.java,
-        ).forEachIndexed { index, receiver ->
+        val receivers = listOf(BirthdaysWidgetReceiver(), LocatorWidgetReceiver(), PerfectionWidgetReceiver())
+        // The manifest is what brings each of them the update.
+        val declared = context.packageManager
+            .queryBroadcastReceivers(Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE).setPackage(context.packageName), 0)
+            .map { it.activityInfo.name }
+        receivers.forEachIndexed { index, receiver ->
+            val name = receiver.javaClass.name
+            assertTrue("$name is not declared for updates", name in declared)
             snapshots.file.delete()
-            updateBroadcast(receiver)
-            await("${receiver.simpleName}") { runs.get() == index + 1 }
-            assertNotNull(snapshots.read())
+            update(receiver)
+            // One update is one refresh: a spare one could finish during a later wait and pass for its refresh.
+            assertEquals(receivers.take(index + 1).map { it.javaClass.name }, refreshRequests())
+            await(receiver.javaClass.simpleName) { runs.get() == index + 1 }
+            assertNotNull(name, snapshots.read())
         }
     }
 
@@ -548,7 +574,7 @@ class WidgetRefreshTest {
         WidgetRefresher.placed = { true }
         WidgetRefresher.redrawWidgets = { redraws.incrementAndGet() }
         snapshots.file.delete()
-        updateBroadcast(BirthdaysWidgetReceiver::class.java)
+        update(BirthdaysWidgetReceiver())
         await("the write") { redraws.get() >= 1 }
         assertEquals("Spring 1, Year 1", snapshots.read()!!.dateLabel)
     }
