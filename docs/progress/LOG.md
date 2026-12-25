@@ -83,7 +83,7 @@
   - **Flaky tests:** #448 (an app fault: a search field lost focus when its list loaded, on mine floors and the Resource Finder) and #449 (the widget language test's own threading).
   - **Android 10 to 14:** Robolectric at SDK 29, 31, 33: 4637 tests, 25 failures, none shown to be an app fault; the SQL ran on SQLite 3.22, 3.28, 3.32. No device or emulator below API 35.
   - **Owner decision (2026-12-24):** the assistant leaves out the three player-written guides (DECISIONS D13); ASV-680 was built without them.
-  - **Exit demo:** step 1 (6.1.2 updated to 7.0.0) passed at `39bdfd68`; steps 2 to 9 ran at `460e0311`, release APK, API 35 emulator, airplane mode: no crash; step 7 failed for bundled reminders and step 8 was partly checked; the visible faults were fixed by ASV-705. The repeat at `b4238f7d` passed: the upgrade from the real 6.1.2 (3 farms, 19 ticks, nothing unmapped), a damaged database kept and reported, the ASV-705 fixes on the release APK, and a smoke run. An emulator with a throwaway key, not a Play update.
+  - **Exit demo:** step 1 (6.1.2 updated to 7.0.0) passed at `39bdfd68`; steps 2 to 9 ran at `460e0311`, release APK, API 35 emulator, airplane mode: no crash; step 7 failed for bundled reminders and step 8 was partly checked; the visible faults were fixed by ASV-705. The repeat at `b4238f7d` passed: the upgrade from the real 6.1.2 (3 farms, 19 ticks, nothing unmapped), a damaged database kept and reported (debuggable build of the release variant), the ASV-705 fixes on the release APK, and a smoke run. An emulator with a throwaway key, not a Play update.
   - **Incident:** agents stopped once on the weekly usage limit (during ASV-673) and were resumed.
   - **Follow-ups:** `docs/sprints/BACKLOG.md` section 19.
 

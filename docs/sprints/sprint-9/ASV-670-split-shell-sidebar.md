@@ -32,7 +32,7 @@ Claim: this ticket owns `ui/shell/StardewShell.kt` while open. ASV-669 (tests an
 - [x] `SplitShellTest.aSizeRoundTripKeepsTheSectionAndItsStack`: villager page open with scrolled list, tablet → phone → tablet with activity re-creation: same route, same scroll (ports `testMovingToSplitAndBackKeepsEveryStackInstanceAndTheSection`, `testASizeClassRoundTripKeepsTheSectionAndItsStack`, `testARotationSizedChangeKeepsTheSplitAndItsChildren`). It fails if the `NavHost` moves in the tree. Evidence: the test; fails with the `NavHost` moved (Close-out).
 - [x] Goldens committed; every existing shell golden unchanged. Evidence: four new `split_*` goldens; `verifyRoborazziDebug` on `*.ui.shell.*` and `*.ui.design.*` green.
 - [x] Not applicable, recorded: stack-instance identity tests (UIKit), `testAFramePinnedContentScreenStandsBesideTheSidebar`, `testInThePortraitOverlayTheBannerStaysOffTheSidebar`, `testGoingFromSidebarAwayToTiledLaysTheBannerOutAgain` (no overlay or hideable sidebar on Android). Recorded in Close-out.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `e0d4c1a2` of #422 (run 51599639466).
 
 ## Decisions taken by agents
 

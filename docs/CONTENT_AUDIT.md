@@ -161,9 +161,9 @@ Adding Fiber, Tea, Mixed Seeds, crab-pot fish, Joja projects, and remix-only bun
 
 The private GitHub repo could not be read by this run. Michael then supplied a read-only copy of the Mac checkout catalogs. The archive used here is `catalogs-01.zip` (2,542 files). Its manifest records:
 
-- Source: `/Users/michaelisasi/Documents/GitHub/StardewValleyGuide/StardewValleyGuide/StardewValleyGuide/Assets`
+- Source: `<iOS checkout>/StardewValleyGuide/StardewValleyGuide/Assets`
 - Packed: 2026-11-06 12:45:48 EST
-- Machine id: `63acca4f-0ea6-4630-b99d-da2b4fb64d70`
+- Machine id: `<machine id>`
 - Catalogs in that archive include Fish, Crop Phases, Seeds, CommunityCenter, Giftable Items, and the other non-Schedule catalogs listed in the manifest. Schedule.xcassets was packed separately and was not in this zip.
 
 No license file or other provenance note was inside the catalog archive. That absence is not treated as a ban on reuse. The images below were copied because they are the user's existing iOS assets and match Android item names. The iOS tree was not modified.

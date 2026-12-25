@@ -37,7 +37,7 @@
 - [x] A finger's drag on each screen above closes the keyboard and keeps the text; a tap opens it again (`KeyboardOnScrollTest`; `FestivalScreenTest.aDragOnThePageClosesTheKeyboardAndNothingElseDoes`).
 - [x] The app's own scrolls, a restored position, a sideways swipe, a tap, and a touch that stops an animated scroll leave it (`KeyboardOnScrollTest`).
 - [x] A new file with a text field fails the build until it says how it is covered (`KeyboardOnScrollSourceTest`).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `85543e2b` of #445 (run 51790030384).
 
 ## Decisions taken by agents
 

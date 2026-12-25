@@ -12,7 +12,7 @@ Code: `app/src/main/java/com/pickledgames/stardewvalleyguide/ui/design/` (packag
 - Text: `StardewTheme.textStyle(role)` is the role's face and size, in `textPrimary`, with the hard shadow (`elevation.textHard`) when the pixel face is drawn. The shadow's 1 or 2 dp offset follows the drawn size, as on iOS; the drawn size is the role's sp converted by the screen's `Density`, so it follows Android 14+'s non-linear font scaling. A place of fixed height passes `maximumSize` (bars: `StardewTypography.BAR_TITLE_MAXIMUM` 28, `BAR_BUTTON_MAXIMUM` 22).
 - Reduce Motion is Android's "Remove animations" (animator duration scale 0): `StardewMotion.rememberReduceMotion()`, which follows a change of the setting while the screen is open. Tokens return 0 ms and `ambient` never starts, as on iOS.
 - Icons: `material-icons-core` is on the classpath (Material 3 no longer brings it). It has no "open in new" glyph, so the external-link mark is drawn as its own `ImageVector`, `StardewExternalMark` (`StardewExternalMark.kt`), tinted `textPrimary`.
-- CJK fallback: the language is the device's first locale. iOS keys on the app's resolved localization, which differs for a locale the app does not ship (for example `ko`): there Android draws the system font where iOS draws Pixellari. To revisit with the S9 languages ticket.
+- CJK fallback: the language is the configuration's first locale, which is the app's own language where one is chosen (Android 13 and later). iOS keys on the app's resolved localization, which differs for a locale the app does not ship (for example `ko`): there the words are English and Android draws them in the system font where iOS draws Pixellari.
 
 ## Material 3 base
 
@@ -62,7 +62,7 @@ Every file in iOS `Packages/CoreUI/Sources/CoreUI/Foundation/` at `034ccf35`:
 | `StardewColorRoles.swift` | `StardewColors.kt` | All 26 roles, values unchanged; `light` and `dark` tables (identical, see above). |
 | `StardewTheme.swift` | `StardewTheme.kt`, `StardewTypography.kt` | `Configuration` → the composable's parameters and composition locals; `FontStyle`, `StardewTextRole`, `primaryFont(textStyle:)` (`StardewTextStyle`), `hardShadowOffset`, `BarFontLimit`, `pixelFaceDraws`. UIKit appearance proxies (`UINavigationBar`, `UISearchBar`) have no Compose equivalent: the bar title and search field are components (`StardewBarTitle`, `StardewSearchField`). |
 | `StardewTheme+SwiftUI.swift` | `StardewTheme.kt` | `StardewPalette` → `StardewTheme.colors`; `StardewFont` → `StardewTheme.textStyle`; `StardewBackground` → `StardewBackground.kt` (ASV-128). |
-| `StardewFontBindings.swift` | `StardewTheme.kt` (by design of Compose) | UIKit views re-reading the font on a style or size change. Compose recomposes on a theme change by itself; nothing to port. The table helpers in it (`stardewHeaderFooter`, `keepLastRowClearOfAssistantBubble`) are components: `stardewHeaderFooter` is `StardewHeaderFooter`; `keepLastRowClearOfAssistantBubble`, later (with the Ask bubble). |
+| `StardewFontBindings.swift` | `StardewTheme.kt` (by design of Compose) | UIKit views re-reading the font on a style or size change. Compose recomposes on a theme change by itself; nothing to port. The table helpers in it (`stardewHeaderFooter`, `keepLastRowClearOfAssistantBubble`) are components: `stardewHeaderFooter` is `StardewHeaderFooter`; `keepLastRowClearOfAssistantBubble` is `StardewBubbleClearance.kt` (`clearOfAskBubble`, `askBubblePadding`; the shell provides `LocalBubbleClearance` while the bubble shows). |
 | `StardewSpacing.swift` | `StardewSpacing.kt` (`StardewSpace`) | `hairline` 2 … `xl` 24, dp. |
 | `StardewRadius.swift` | `StardewRadius.kt` | `field` 4, `plate` 10, `promo` 12.5, `card` 15, `capsule` (height ÷ 2, or `capsuleShape`). |
 | `StardewElevation.swift` | `StardewElevation.kt` | `TextHard` (offset rule, blur 0), `floating`, `promo`. |
@@ -90,7 +90,7 @@ Code: `ui/design/` beside the tokens. Every component reads tokens only, sets th
 | Empty state | `ListEmptyState`, `StardewListEmptyState` | `Components/ListEmptyState.swift` | One button in `tint`; `StardewListSearch.noResultsMessage` for a search that leaves nothing |
 | Pro badge | `StardewProGate`, `StardewPromoButton`, `StardewCard` | `Components/ProGateView.swift`, `StardewButtonStyles.swift`, `StardewCard.swift` | iOS has no separate Pro badge: its one Pro marker in CoreUI is the Pro gate (a card naming the feature, then "Unlock Pro"). The promo button's sparkle (`BG_FX_sparkle`) runs on `motion.ambient` and never starts under Reduce Motion, where it holds at `sparkleStart` |
 
-Words the components say themselves ("Done", "Sort & filter", the empty-state messages, "Unlock Pro") are English constants in `StardewComponentStrings`, until the languages ticket (S9, D9) moves them to string resources.
+Words the components say themselves ("Done", "Sort & filter", the empty-state messages, "Unlock Pro") are in `StardewComponentStrings`, translated when read through `tr` (the iOS catalogs, ASV-660; D9).
 
 ## List display options (ASV-165)
 
@@ -137,7 +137,7 @@ Code: `ui/design/StardewTileGrid.kt`, `StardewHeartMeter.kt`, `StardewHeartsStep
 | `StardewRow(tags = …)`, `StardewRowStat(icon, text, spokenLabel)` | `Variant.tags`, `StardewRowStat`, `StardewTagsFlowLayout` | Under the title: icon (24 dp, growing with `body` to 40) and figure in `body`, wrapping by whole tag; one a line from AX1. TalkBack adds each tag's spoken label |
 | `StardewRow(control = StardewRowControl.button(title) { … })`, `StardewRowControl(actionLabel, onAction, content)` | `StardewRowCell.accessory` (SVG-174, SVG-150) | ASV-265. A control inside the glass, after any figure and before the mark; on its own line under the title from AX1. `button` is a plain titled button (no fill, `body`, 44 dp minimum). The row stays the one TalkBack stop: the control is its last custom action (`actionLabel`), after "Mark done". None by default |
 
-The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") are English constants in `StardewHeartMeter` and `StardewHeartsStepper` until the languages ticket (S9, D9).
+The words these say ("Hearts: 4 of 10", "6 of 10 hearts", "Not set") come from `StardewHeartMeter` and `StardewHeartsStepper`, translated when read through `tr` (D9).
 
 ## Menu button (ASV-209)
 
@@ -165,7 +165,7 @@ Code: `ui/design/StardewFactCard.kt`.
 | `StardewFactCard(lines, spokenLabel)` | `QuestsFactCard` (`QuestsViews.swift:16-35`), and its copies in `CraftingViews.swift`, `SecretNotesViews.swift`, `ExtrasViews.swift` | One shared card for all four features. The lines in `body`, `space.xs` apart, on a `StardewCard`. One TalkBack stop labelled `spokenLabel`, or the lines joined ", " |
 | `StardewStepperCard(text, name, value, canDecrement, canIncrement, onStep)` | `PondCapacityCard` (`ExtrasViews.swift:345-376`), `stardewStepperTint` (`StardewTheme+SwiftUI.swift:308`) | `text` in `body` on a `StardewCard`, at least 44 dp tall; − and + at the trailing end in `StardewHeartsStepper`'s look (white `rowTitle` signs on `fillButton`, 44 dp), dimmed and inert when `canDecrement` / `canIncrement` is false. `onStep(true)` for +, `onStep(false)` for −; the caller owns the value and its writes. One TalkBack stop named `name`, value `value`, adjusted with TalkBack's slider gestures (`setProgress` over three places: bottom end, between, top end; `StardewStepperCard.place`) or its "Increase" / "Decrease" actions, which do nothing at an end; the buttons are hidden from TalkBack |
 
-The action names ("Increase", "Decrease") are English constants in `StardewStepperCard` until the languages ticket (S9, D9).
+The action names ("Increase", "Decrease") come from `StardewStepperCard`, translated when read through `tr` (D9).
 <!-- /ASV-243 -->
 
 ## Components and patterns
@@ -251,7 +251,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | `ChecklistDataSource` | Pattern | — | — | Later |
 | Checklist screen base | Pattern | `ChecklistViewControllerBase` | — | Later |
 | Wood tab strip | Component | `WoodTabStrip` | — | `StardewWoodTabStrip`, `StardewTab` (`StardewWoodTabStrip.kt`) |
-| Ask bubble | Component | `makeAssistantBubble()` | — | Later |
+| Ask bubble | Component | `makeAssistantBubble()` | — | `AskBubble` (`ui/assistant/AskBubble.kt`, ASV-682; no width cap, ASV-705) |
 | Pro gate | Component | — | `ProGateView` | `StardewProGate` (`StardewProGate.kt`) |
 | `PlanGridCell` | Component | — | `StardewPlanGrid` | Later |
 | `PlanGridGlyph` | Component | — | `StardewPlanGridSample` | Later |
@@ -267,7 +267,7 @@ Every row of iOS `docs/design-system/INVENTORY.md` ("Rows") at `034ccf35`, in it
 | Alert | Component | — | `.alert` | `StardewAlert(title, actions, onDismissRequest, modifier, message, content)`, `StardewAlertAction(title, isCancel, testTag, onClick)` (`StardewAlert.kt`, ASV-687): an opaque `surfaceOnArt` card (270 dp at most) over a 32% scrim; title and message centred (one TalkBack stop, pane title = title), an optional field, then actions under hairlines: two side by side, the cancel one leading, stacked when a title does not fit half the card; one, three or more stacked. 48 dp at least, no ripple. A tap outside does nothing; Back and a deep link call `onDismissRequest`. Scrolls when taller than the window; clear of the keyboard. Not an INVENTORY row: iOS uses the system alert |
 | Text field | Component | — | `TextField` | `StardewTextField(value, onValueChange, placeholder, …, focusOnOpen)`, `rememberStardewFocusOnOpen()` (`StardewTextField.kt`, ASV-687): `body` on a `fillButton` box, 44 dp at least. A text the caller sets puts the cursor at its end. `focusOnOpen` focuses once (not after rotation); create it outside any `Dialog`, as the prompts do. Not an INVENTORY row: iOS uses the system text field |
 
-82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 10 ported by ASV-166 (`StardewRowStat`, the tile item, form, section, columns, row, menu action, row cell, stack and grid), 1 ported by ASV-177 (filter sheet), 2 ported by ASV-241 (`TrackerRow`, `TrackerSection`), 1 ported by ASV-242 (tracker list), 3 not ported, 25 later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), ASV-166 2 (heart meter, hearts stepper), ASV-410 1 (`StardewArtFallback`) and ASV-689 2 (removable row, popup menu) and ASV-687 2 (alert, text field), all ported, so the table has 92.
+82 rows: 15 Foundation (14 mapped to a Kotlin file or not ported with a reason, 1 — `StardewBackground` — ported by ASV-128), 67 components and patterns (21 ported by ASV-009, 1 ported by ASV-127 (Button), 3 ported by ASV-165 (display options menu, `ListDisplayOptions`, `ListDisplayOptionsStore`), 10 ported by ASV-166 (`StardewRowStat`, the tile item, form, section, columns, row, menu action, row cell, stack and grid), 1 ported by ASV-177 (filter sheet), 2 ported by ASV-241 (`TrackerRow`, `TrackerSection`), 1 ported by ASV-242 (tracker list), 1 ported by ASV-682 (Ask bubble), 3 not ported, 24 marked later). ASV-127 adds 3 rows that are not INVENTORY rows (switch, slider, screen message), ASV-166 2 (heart meter, hearts stepper), ASV-410 1 (`StardewArtFallback`) and ASV-689 2 (removable row, popup menu) and ASV-687 2 (alert, text field), all ported, so the table has 92.
 
 ## Debug catalog
 

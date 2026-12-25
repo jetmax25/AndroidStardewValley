@@ -1,9 +1,11 @@
 # Implementer dispatch (fill <…> and send as the session prompt)
 
+Placeholders: `<Android checkout>` is the main clone of this repository; `<iOS checkout>` is the read-only clone of the iOS app. Fill both in when dispatching.
+
 You are the implementer for **<ASV-xxx>** in the AndroidStardewValley iOS-parity effort.
 
-- Repo: `/Users/michaelisasi/Documents/GitHub/AndroidStardewValley` (you are in your own worktree; work only there).
-- iOS reference repo (read-only): `/Users/michaelisasi/Documents/GitHub/StardewValleyGuide`, pinned at commit `034ccf35`. Read it with `git -C … show 034ccf35:<path>` when the file may have moved since.
+- Repo: `<Android checkout>` (you are in your own worktree; work only there).
+- iOS reference repo (read-only): `<iOS checkout>`, pinned at commit `034ccf35`. Read it with `git -C … show 034ccf35:<path>` when the file may have moved since.
 - Read first, binding: `docs/parity/DECISIONS.md`, `docs/parity/PROCESS.md`, then the ticket `docs/sprints/<sprint-N>/<ASV-xxx-file>.md`.
 
 Steps:
@@ -17,7 +19,7 @@ Steps:
 
 Rules:
 - Never edit another ticket's file or a file the ticket does not need. Never edit `docs/parity/DECISIONS.md`. If the ticket truly needs a file outside its Files line, record it in "Decisions taken by agents" and in the PR body ("Files outside Scope: …, why") so the orchestrator can claim it (PROCESS "Roles").
-- Never switch or edit the main checkout at `/Users/michaelisasi/Documents/GitHub/AndroidStardewValley`; work only in your worktree.
+- Never switch or edit the main checkout at `<Android checkout>`; work only in your worktree.
 - A question that a product owner must answer (DECISIONS.md does not cover it): stop and reply `ESCALATE:` + the question. Anything else, decide yourself and record it in the ticket.
 - Emulator only for evidence the JVM cannot give (DECISIONS A24), under the lock in PROCESS.md; say in the Close-out what was seen there.
 - Tests must never read the iOS repo at test time (CI has no iOS checkout): copy what a test needs into `app/src/test/resources/` via the ticket's tool.

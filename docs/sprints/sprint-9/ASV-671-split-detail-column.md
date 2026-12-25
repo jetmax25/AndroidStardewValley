@@ -28,7 +28,7 @@
 - [x] `DetailColumnTest.foldAndUnfoldKeepTheDetail`: tablet → phone → tablet with re-creation keeps page and scroll (ports `DetailColumnHostTests.testGoingCompactFoldsTheDetailOntoItsSection` and `testARotationKeepsTheDetail`).
 - [x] `DetailColumnTest.aCheckOffInTheColumnUpdatesTheList`: tick a bundle slot beside the Community Center list; the list's count changes.
 - [x] The banner spans content and detail (ports `testTheBannerSpansTheContentAndTheDetail`). Three goldens committed.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `0b26f579` of #428 (run 51663999857).
 
 ## Decisions taken by agents
 

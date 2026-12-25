@@ -26,7 +26,7 @@
 - [x] A test shows one column draws pixel-identically to the old list, so no existing golden changes.
 - [x] A test ticks a row in a two-column list: it persists and does not change column unless hide-completed is on.
 - [x] Wide goldens show >= 2 columns (Today exactly 2: the split shell's `split_today_tablet.png`); the close-out lists every adopted screen with the grep used.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (CI runs it); see Close-out.
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `b4a6f3f6` of #429 (run 51653917211). Not run locally (CI runs it); see Close-out.
 
 ## Decisions taken by agents
 

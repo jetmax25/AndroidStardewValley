@@ -18,14 +18,14 @@ One check needs a human on a device: whether the old app's screens are unchanged
 
 | APK | Source | Command |
 |---|---|---|
-| Debug | `origin/master` `4a4f3a81` (ASV-487, #291, the last sprint-6b merge) | `ANDROID_HOME=/Volumes/Poker_SSD/MacOffload/Library-Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` (exit 0; 3,507 unit tests, 0 failures) |
+| Debug | `origin/master` `4a4f3a81` (ASV-487, #291, the last sprint-6b merge) | `ANDROID_HOME=<Android SDK> JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug performanceTest` (exit 0; 3,507 unit tests, 0 failures) |
 
 Fresh install: `adb uninstall` first, then `adb install`.
 
 ## Commands
 
 ```sh
-S=/Volumes/Poker_SSD/MacOffload/Library-Android/sdk
+S=<Android SDK>
 A=$S/platform-tools/adb
 P=com.pickledgames.stardewvalleyguide.debug
 mkdir ~/.asv-emulator.lock                                            # PROCESS lock; pid file = the emulator's pid

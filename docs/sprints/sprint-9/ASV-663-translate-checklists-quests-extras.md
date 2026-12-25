@@ -30,7 +30,7 @@ Packages owned (all files, listed in `i18n/migrated`): `checklists` (its root fi
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] `QuestsStrings.daysLeft(1)` returns "1 day left".
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `f0b8dd8d` of #417 (run 51583133863).
 
 ## Decisions taken by agents
 

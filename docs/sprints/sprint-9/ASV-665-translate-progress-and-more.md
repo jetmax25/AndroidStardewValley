@@ -31,7 +31,7 @@ Packages owned (all files, listed in `i18n/migrated`): `skills`, `ui/skills`, `p
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: in `fr` the More screen is translated and the support address is unchanged.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `3d59be76` of #418 (run 51574485290).
 
 ## Decisions taken by agents
 

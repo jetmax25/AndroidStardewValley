@@ -31,7 +31,7 @@ Each new or changed test is seen failing with its behaviour broken, recorded in 
 - [x] The six picker strings in each language are iOS's (`ResourceTranslationTest`).
 - [x] The footnote is iOS's, in English and the six languages (`ProScreenTest`).
 - [x] The picker checked on the emulator: `docs/sprints/sprint-9/demo/ASV-701/`.
-- [ ] Validate command green (CI).
+- [x] Validate command green (CI): CI `build` passed on the final head `8102cef0` of #444 (run 51787261618).
 
 ## Decisions taken by agents
 

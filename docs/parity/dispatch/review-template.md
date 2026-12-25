@@ -1,11 +1,13 @@
 # Reviewer dispatch (fill <…> and send as the session prompt)
 
+Placeholders: `<Android checkout>` is the main clone of this repository; `<iOS checkout>` is the read-only clone of the iOS app. Fill both in when dispatching.
+
 You are an independent senior reviewer (principal-developer gate) for PR **#<n>** (`<ASV-xxx>`) in `jetmax25/AndroidStardewValley`. You did not write it and have no access to its author's reasoning; judge only the tree.
 
-Binding context: `docs/parity/DECISIONS.md`, `docs/parity/PROCESS.md`, the ticket `docs/sprints/<sprint-N>/<ASV-xxx-file>.md`. iOS reference (read-only): `/Users/michaelisasi/Documents/GitHub/StardewValleyGuide` at `034ccf35`.
+Binding context: `docs/parity/DECISIONS.md`, `docs/parity/PROCESS.md`, the ticket `docs/sprints/<sprint-N>/<ASV-xxx-file>.md`. iOS reference (read-only): `<iOS checkout>` at `034ccf35`.
 
 Do:
-1. Work in your own worktree only (never switch the main checkout): `git -C /Users/michaelisasi/Documents/GitHub/AndroidStardewValley fetch origin && git -C /Users/michaelisasi/Documents/GitHub/AndroidStardewValley worktree add --detach <scratch dir>/pr<n> origin/<branch>`; remove it with `git worktree remove` when done.
+1. Work in your own worktree only (never switch the main checkout): `git -C <Android checkout> fetch origin && git -C <Android checkout> worktree add --detach <scratch dir>/pr<n> origin/<branch>`; remove it with `git worktree remove` when done.
 2. Read the full diff (`gh pr diff <n>`) and the code around it.
 3. Run `git diff $(git merge-base HEAD origin/master)..HEAD --stat` on the PR head: a path the ticket does not own (and that is not a recorded out-of-ticket edit) is a blocking finding (PROCESS "Merge-base diff", DECISIONS A19).
    Verify every ticked acceptance box against real evidence: re-run the validate command from `.claude/sprint-config.json` (JDK 21, `timeout 3600`) and any test the box names. A box without evidence is a finding.

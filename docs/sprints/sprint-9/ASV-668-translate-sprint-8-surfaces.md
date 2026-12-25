@@ -31,7 +31,7 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 - [x] `ProL10nTest`: a reminder scheduled in English and posted after the locale is `de` posts German text.
 - [x] `ProL10nTest`: after a locale change the refresher runs before `updateAll`, from both entry points.
 - [x] `ResourceTranslationTest`: every string resource named by a manifest or app-widget XML exists in all six `values-*` folders.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `f4c6a51e` of #421 (run 51591972695).
 
 ## Decisions taken by agents
 

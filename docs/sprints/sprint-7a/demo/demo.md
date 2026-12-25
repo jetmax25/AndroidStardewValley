@@ -16,14 +16,14 @@ One check needs a human on a device: whether the old app's screens are unchanged
 
 | APK | Source | Command |
 |---|---|---|
-| Debug | `origin/master` `e764b9e3` (#342, the sprint-7a close-out part 2, after every sprint-7a ticket) | `ANDROID_HOME=/Volumes/Poker_SSD/MacOffload/Library-Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug` (exit 0) |
+| Debug | `origin/master` `e764b9e3` (#342, the sprint-7a close-out part 2, after every sprint-7a ticket) | `ANDROID_HOME=<Android SDK> JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug` (exit 0) |
 
 Fresh install: `adb uninstall` first, then `adb install`, then "Try the new app" (`ShellActivity`, the debug launcher entry of that name) before the old screens ever loaded. It made the first farm, "Unnamed Farm", on Spring 1, Year 1 (`seed-0-today.png`).
 
 ## Commands
 
 ```sh
-S=/Volumes/Poker_SSD/MacOffload/Library-Android/sdk
+S=<Android SDK>
 A=$S/platform-tools/adb
 P=com.pickledgames.stardewvalleyguide.debug
 mkdir ~/.asv-emulator.lock && echo $$ > ~/.asv-emulator.lock/pid                     # PROCESS lock

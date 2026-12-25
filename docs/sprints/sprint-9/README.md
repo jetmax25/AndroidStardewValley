@@ -134,7 +134,7 @@ C: the **Ask** label and the placeholder in Spanish, French and Brazilian Portug
 
 ![Ask labels and placeholders](demo/repeat-ask-labels.png)
 
-**Not covered by either run:** a real update delivered by Play; a physical device or a hardware keyboard; any API level but 35; the reminder sound; the "To" field in a mail app (step 8). **Not in the repeat:** languages other than es, fr and pt-BR (the first run covered all seven); the Birthdays and Villager Locator widgets; anything on a hub beyond opening it; in B, a failed migration, a newer database version, a full disk and a backup.
+**Not covered by either run:** a real update delivered by Play; a physical device or a hardware keyboard; any API level but 35; the reminder sound; the "To" field in a mail app (step 8). **Not in the repeat:** languages other than es, fr and pt-BR (the first run covered all seven); the Birthdays and Villager Locator widgets; anything on a hub beyond opening it; demo steps 8 and 9; step 3's `plan my day` question; following an "Open in app" link; in B, a failed migration, a newer database version, a full disk and a backup.
 
 Before the exit demo, single tickets saw parts of these steps on an emulator (ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
 
@@ -177,7 +177,7 @@ Release:
 
 Rights and privacy:
 
-- Send the pending clean-up request to GitHub Support about the player-written guides. What to ask for is in the private project notes.
+- One rights-related step for the owner is in the private project notes.
 - Decide about the wiki text: its licence (CC BY-NC-SA 3.0, `docs/CONTENT_AUDIT.md`) does not allow commercial use, and the app has ads and a paid upgrade.
 
 Decisions:

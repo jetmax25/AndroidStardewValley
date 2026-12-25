@@ -71,7 +71,7 @@ Compared with generated `strings.xml` + `R.string` (rejected):
 - [x] `i18n/migrated/component.txt` lists `ui/design` and `farm/FarmDisplayName.kt`; `ComponentL10nTest` sweeps the design-kit components and the farm line in pseudo and `de`.
 - [x] The merged release manifest has no `localeConfig`; the debug one has it.
 - [x] `git diff` shows no golden change and no changed assertion (only `const` → getter compile fixes).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `69d9021f` of #411 (run 51539793326).
 
 ## Decisions taken by agents
 

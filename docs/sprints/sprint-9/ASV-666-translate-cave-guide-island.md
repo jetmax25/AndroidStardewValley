@@ -31,7 +31,7 @@ Packages owned (all files, listed in `i18n/migrated`): `caveguide`, `ui/caveguid
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: in `de` walnut group ids and the Skull Cavern breakdown's lines equal the English run's ids and count.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `cf776180` of #420 (run 51577731393).
 
 ## Decisions taken by agents
 
