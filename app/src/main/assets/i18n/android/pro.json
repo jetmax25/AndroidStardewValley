@@ -26,15 +26,6 @@
   "ja": "Google Playアカウントを確認して、もう一度お試しください。",
   "state": "needs_review"
  },
- "Free for everyone: Today dashboard, friendship tracker, notes & to-dos and save import.": {
-  "es": "Gratis para todos: panel Hoy, seguimiento de amistad, notas y pendientes e importar partidas.",
-  "pt-BR": "Grátis para todos: painel Hoje, controle de amizade, notas e tarefas e importação de save.",
-  "de": "Gratis für alle: „Heute“-Übersicht, Freundschafts-Tracker, Notizen & To-dos und Spielstand-Import.",
-  "fr": "Gratuit pour tous : tableau Aujourd’hui, suivi d’amitié, notes et tâches et import de sauvegarde.",
-  "zh-Hans": "所有人均可免费使用：“今日”面板、友谊追踪、笔记与待办和存档导入。",
-  "ja": "どなたでも無料：「今日」ダッシュボード、友好度トラッカー、メモとToDo、セーブの取り込み。",
-  "state": "needs_review"
- },
  "%lld by %lld": {
   "es": "%1$lld por %2$lld",
   "pt-BR": "%1$lld por %2$lld",
