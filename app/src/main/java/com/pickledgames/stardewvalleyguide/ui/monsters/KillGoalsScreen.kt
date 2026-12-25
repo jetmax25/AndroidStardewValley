@@ -116,7 +116,7 @@ object KillGoalsTags {
     /** The Set kills prompt's card. */
     const val PROMPT: String = "monsters.setKills"
 
-    /** The scrim behind the Set kills prompt (a tap cancels; never a TalkBack stop). */
+    /** The scrim behind the Set kills prompt (a tap does nothing; never a TalkBack stop). */
     const val SCRIM: String = "monsters.setKills.scrim"
 
     /** The Set kills prompt's number field. */
@@ -418,7 +418,7 @@ private fun KillGoalBar(fraction: Float) {
 /**
  * "Set kills" (iOS the row's `.alert`): the goal's name, the "Kills" number field prefilled with the kills, **Set**
  * and **Cancel**. Set writes what the field parses ([KillGoalsModel.setKills]); text that is no whole number writes
- * nothing, as iOS's `Int(text)`. A tap on the scrim or Back cancels.
+ * nothing, as iOS's `Int(text)`. Back cancels; a tap on the scrim does nothing, as iOS's alert.
  *
  * A window-level modal (ASV-445, backlog 11.2.1's first half), as iOS's `.alert` is modal over the whole window, tab
  * bar included (`MonstersViews.swift:156-159`): a full-window Compose [Dialog] holding the scrim (an opaque
@@ -438,7 +438,7 @@ private fun SetKillsPrompt(
 ) {
     // Back handed to the activity (not the dialog's window) cancels too, never the screen under the prompt.
     BackHandler(onBack = onCancel)
-    // Outside the dialog, so it survives a rotation.
+    // Outside the dialog, with the prompt's other state.
     val focus = rememberStardewFocusOnOpen()
     Dialog(
         onDismissRequest = onCancel,
@@ -472,7 +472,7 @@ private fun SetKillsPromptContent(
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.tint)
     val buttonStyle = body.copy(color = colors.tint, shadow = null)
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        // The scrim: a tap on it cancels; TalkBack never stops on it.
+        // The scrim: a tap on it does nothing, as iOS's alert keeps until a button is tapped; TalkBack never stops on it.
         Box(
             Modifier
                 .matchParentSize()
@@ -480,7 +480,7 @@ private fun SetKillsPromptContent(
                 .background(KillGoalsMetric.scrim)
                 // Cleared before the tap, so the tap's semantics are cleared too (ASV-304, amendment (c)).
                 .clearAndSetSemantics {}
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onCancel),
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.m),

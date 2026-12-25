@@ -5,10 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
@@ -17,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
@@ -30,7 +36,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -50,8 +58,9 @@ class StardewAlertAction(
 
 /**
  * The app's alert (iOS `.alert`, BACKLOG 15.7): an opaque `surfaceOnArt` card over a scrim, [title] (bold, a heading)
- * and [message] centred, an optional [content] (a field), then [actions] stacked full width under hairlines, each at
- * least 48 dp and with no ripple (D3).
+ * and [message] centred, an optional [content] (a field), then [actions] under hairlines, each at least 48 dp and with
+ * no ripple (D3). Two actions sit side by side, the cancel one leading, as iOS's alert; they stack when a title does not
+ * fit half the card. One, three or more stack, in the order given with the cancel one last.
  *
  * - A tap outside the card does nothing, as iOS's alert. Only a button, or system Back ([onDismissRequest], as each
  *   Android alert did before this component), closes it.
@@ -86,7 +95,6 @@ fun StardewAlert(
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect { window?.setDimAmount(0f) }
         val colors = StardewTheme.colors
-        val buttonStyle = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.tint, shadow = null)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().background(SCRIM)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,26 +138,61 @@ fun StardewAlert(
                         content()
                     }
                 }
-                actions.forEach { action ->
-                    HorizontalDivider(thickness = (1f / LocalDensity.current.density).dp, color = colors.separator)
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = BUTTON_MINIMUM_HEIGHT)
-                            .then(if (action.testTag == null) Modifier else Modifier.testTag(action.testTag))
-                            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = action.onClick)
-                            .padding(horizontal = StardewSpace.l, vertical = 11.dp),
-                    ) {
-                        Text(
-                            action.title,
-                            style = if (action.isCancel) buttonStyle.copy(fontWeight = FontWeight.Bold) else buttonStyle,
-                            textAlign = TextAlign.Center,
-                        )
+                AlertActions(actions)
+            }
+        }
+    }
+}
+
+/**
+ * The alert's buttons under hairlines. Exactly two sit in one row, the cancel one leading, a hairline between them, as
+ * iOS's alert. Otherwise, or when a title does not fit its half of the card (long German, large text), they stack full
+ * width with the cancel one last.
+ */
+@Composable
+private fun AlertActions(actions: List<StardewAlertAction>) {
+    val colors = StardewTheme.colors
+    val style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = colors.tint, shadow = null)
+    val cancelStyle = style.copy(fontWeight = FontWeight.Bold)
+    val hairline = (1f / LocalDensity.current.density).dp
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val half = with(LocalDensity.current) { (constraints.maxWidth - hairline.toPx()) / 2 - (StardewSpace.l * 2).toPx() }
+        val sideBySide = actions.size == 2 && actions.all { action ->
+            val measured = measurer.measure(action.title, if (action.isCancel) cancelStyle else style, softWrap = false)
+            measured.size.width <= half
+        }
+        Column {
+            if (sideBySide) {
+                HorizontalDivider(thickness = hairline, color = colors.separator)
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                    actions.sortedByDescending { it.isCancel }.forEachIndexed { index, action ->
+                        if (index > 0) VerticalDivider(thickness = hairline, color = colors.separator)
+                        AlertButton(action, if (action.isCancel) cancelStyle else style, Modifier.weight(1f).fillMaxHeight())
                     }
+                }
+            } else {
+                actions.sortedBy { it.isCancel }.forEach { action ->
+                    HorizontalDivider(thickness = hairline, color = colors.separator)
+                    AlertButton(action, if (action.isCancel) cancelStyle else style, Modifier.fillMaxWidth())
                 }
             }
         }
+    }
+}
+
+/** One button: its centred title, at least 48 dp, no ripple. */
+@Composable
+private fun AlertButton(action: StardewAlertAction, style: TextStyle, modifier: Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .defaultMinSize(minHeight = BUTTON_MINIMUM_HEIGHT)
+            .then(if (action.testTag == null) Modifier else Modifier.testTag(action.testTag))
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = action.onClick)
+            .padding(horizontal = StardewSpace.l, vertical = 11.dp),
+    ) {
+        Text(action.title, style = style, textAlign = TextAlign.Center)
     }
 }
 

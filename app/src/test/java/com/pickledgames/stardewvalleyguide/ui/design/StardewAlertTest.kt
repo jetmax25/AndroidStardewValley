@@ -25,6 +25,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,7 +47,7 @@ class StardewAlertTest {
     private var up by mutableStateOf(true)
     private val taps = mutableListOf<String>()
 
-    private fun show(title: String = TITLE, message: String = MESSAGE) {
+    private fun show(title: String = TITLE, message: String = MESSAGE, second: String = "Go") {
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
                 if (up) {
@@ -54,7 +55,7 @@ class StardewAlertTest {
                         title = title,
                         message = message,
                         actions = listOf(
-                            StardewAlertAction("Go") { taps += "go" },
+                            StardewAlertAction(second) { taps += "go" },
                             StardewAlertAction(CANCEL, isCancel = true) { up = false },
                         ),
                         onDismissRequest = {
@@ -102,17 +103,33 @@ class StardewAlertTest {
         assertEquals(listOf(TITLE, MESSAGE), stop.getOrNull(SemanticsProperties.Text)?.map { it.text })
     }
 
-    /** Native graphics: the text is measured as on a device, so the minimum is what sets the height. */
+    /** Two short titles: one row, the cancel one leading though it is given last, as iOS's alert. */
     @Test
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    fun theButtonsAreStackedAndAtLeast48Dp() {
+    fun twoActionsSitSideBySideWithCancelLeading() {
         show()
-        val first = compose.onNodeWithText("Go").getBoundsInRoot()
-        val second = compose.onNodeWithText(CANCEL).getBoundsInRoot()
-        assertTrue("not stacked: $first $second", first.bottom <= second.top)
-        for (bounds in listOf(first, second)) assertTrue("under 48 dp: ${bounds.height}", bounds.height >= 48.dp)
+        val go = compose.onNodeWithText("Go").getBoundsInRoot()
+        val cancel = compose.onNodeWithText(CANCEL).getBoundsInRoot()
+        val card = compose.onNodeWithTag(CARD).getBoundsInRoot()
+        assertEquals("not one row", cancel.top, go.top)
+        assertTrue("Cancel does not lead: $cancel $go", cancel.right <= go.left)
+        assertEquals(card.left, cancel.left)
+        assertEquals(card.right, go.right)
+        for (bounds in listOf(go, cancel)) assertTrue("under 48 dp: ${bounds.height}", bounds.height >= 48.dp)
         compose.onNodeWithText(CANCEL).performClick()
         compose.onNodeWithText(TITLE).assertDoesNotExist()
+    }
+
+    /** A title too long for half the card: stacked, the cancel one last. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun twoActionsStackWhenATitleDoesNotFitHalfTheCard() {
+        show(second = "Einstellungen jetzt zurücksetzen")
+        val long = compose.onNodeWithText("Einstellungen jetzt zurücksetzen").getBoundsInRoot()
+        val cancel = compose.onNodeWithText(CANCEL).getBoundsInRoot()
+        assertTrue("not stacked with Cancel last: $long $cancel", long.bottom <= cancel.top)
+        assertEquals(long.width, cancel.width)
+        for (bounds in listOf(long, cancel)) assertTrue("under 48 dp: ${bounds.height}", bounds.height >= 48.dp)
     }
 
     /** Long German text at twice the font size on a short screen: the card stays on screen and scrolls to its end. */

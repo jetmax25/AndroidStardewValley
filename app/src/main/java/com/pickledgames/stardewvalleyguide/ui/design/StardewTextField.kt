@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * Whether a [StardewTextField] has taken its focus on open. Call it where the field's dialog or screen is composed,
- * **outside** any `Dialog` (a dialog's own saved state is lost on rotation), and pass it to `focusOnOpen`.
+ * outside any `Dialog`, and pass it to `focusOnOpen`.
  */
 @Composable
 fun rememberStardewFocusOnOpen(): MutableState<Boolean> = rememberSaveable { mutableStateOf(false) }

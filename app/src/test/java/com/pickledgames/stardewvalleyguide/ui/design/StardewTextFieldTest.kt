@@ -26,6 +26,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 
 /** [StardewTextField] (ASV-687, BACKLOG 15.31, 15.32, 11.2.1). */
 @RunWith(RobolectricTestRunner::class)
@@ -74,6 +77,33 @@ class StardewTextFieldTest {
         compose.waitForIdle()
         assertEquals("121", shown())
         assertEquals(TextRange(3), selection())
+    }
+
+    /**
+     * A keyboard's composing text (a word still being written) stays composing while the caller echoes it back: the next
+     * one replaces it. Driven through the field's own input connection.
+     */
+    @Test
+    fun composingTextSurvivesTheCallersEcho() {
+        text = ""
+        show()
+        field().performClick()
+        compose.waitForIdle()
+        val connection = compose.runOnIdle {
+            fun editor(view: View): View? = when {
+                view.onCheckIsTextEditor() && view.hasFocus() -> view
+                view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { editor(view.getChildAt(it)) }
+                else -> null
+            }
+            checkNotNull(editor(compose.activity.window.decorView)).onCreateInputConnection(EditorInfo())!!
+        }
+        compose.runOnIdle { connection.setComposingText("ab", 1) }
+        compose.waitForIdle()
+        assertEquals("ab", text)
+        compose.runOnIdle { connection.setComposingText("abc", 1) }
+        compose.waitForIdle()
+        assertEquals("abc", text)
+        assertEquals("abc", shown())
     }
 
     /** A caller's filter decides what the field shows; an edit it drops leaves the field as it was. */

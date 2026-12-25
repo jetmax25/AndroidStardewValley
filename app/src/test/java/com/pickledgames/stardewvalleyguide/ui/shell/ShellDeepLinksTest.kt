@@ -37,6 +37,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.content.ActivityNotFoundException
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithText
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
+import com.pickledgames.stardewvalleyguide.ui.more.MoreRoutes
 
 /**
  * ASV-625 (iOS `WidgetSnapshotWiringTests` routing cases): where [openDeepLink] lands, what [deepLinkOf] accepts, and
@@ -56,9 +61,13 @@ class ShellDeepLinksTest {
     private val db = room.db
     private val preferences = context.getSharedPreferences("shell-deep-links-test", Context.MODE_PRIVATE)
     private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
+    private var noMailApp = false
     private val composer = FeedbackComposer(
         object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) = Unit
+            override fun startActivity(intent: Intent) {
+                if (noMailApp) throw ActivityNotFoundException()
+            }
+
             override fun copyToClipboard(text: String) = Unit
         },
     ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
@@ -154,6 +163,24 @@ class ShellDeepLinksTest {
         push(ShellRoutes.villager(ShellTab.Today, "Abigail"))
         open(WidgetDeepLink.Host.TODAY)
         assertEquals(ShellTab.Today.rootRoute, route())
+    }
+
+    /**
+     * ASV-687: a link that leaves the page closes its "Email Not Available" alert, so the saved alert never comes up on
+     * another page.
+     */
+    @Test
+    fun aLinkAwayFromAnOpenAlertClosesIt() {
+        noMailApp = true
+        showShell()
+        push(MoreRoutes.more(ShellTab.Today))
+        compose.runOnUiThread { composer.present(FeedbackKind.GENERAL) }
+        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertIsDisplayed()
+
+        open(WidgetDeepLink.Host.PERFECTION)
+
+        assertEquals(ChecklistsHubRoute.Perfection.route, route())
+        assertNull("the alert is still pending", composer.alertMessage)
     }
 
     @Test
