@@ -1,5 +1,7 @@
 package com.pickledgames.stardewvalleyguide.ui.animals
 
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -484,6 +486,25 @@ class AnimalsScreenTest {
      * renaming and removing an animal and "Kept inside" write texts, never a completion flag; a chore's box (Pet, then
      * Collect) is one. Removing an animal whose chores are ticked writes none and leaves them.
      */
+    /** ASV-689 (BACKLOG 15.28): the roster row's tap is the screen's own, so it drops a swipe too. */
+    @Test
+    fun aSwipeOnARosterRow_opensNothing_andTheNextTapDoes() {
+        val hen = add("white-chicken", name = "Hen")
+        openTheRoster()
+        waitFor(entryRow(hen))
+
+        entryRow(hen).performTouchInput {
+            down(center)
+            moveBy(Offset(width * 0.25f, 0f))
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("tab/Farm/animals/roster", route())
+
+        entryRow(hen).performTouchInput { click() }
+        waitForRoute("tab/Farm/animals/entry/${hen.id}")
+    }
+
     @Test
     fun aChoreIsACompletionAndKeptInsideIsNot() {
         openTheRoster()

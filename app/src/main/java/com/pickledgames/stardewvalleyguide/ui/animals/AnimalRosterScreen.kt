@@ -46,6 +46,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
+import com.pickledgames.stardewvalleyguide.ui.design.noteDrags
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.farm.FarmDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
@@ -192,6 +193,8 @@ internal fun AnimalRoster(
 @Composable
 private fun AnimalRosterEntryRow(row: AnimalRosterRow, onOpen: () -> Unit, onRemove: () -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
+    // The row's tap is here, not the row's own, so its drag flag is too (BACKLOG 15.28).
+    val dragged = remember { BooleanArray(1) }
     Box(Modifier.stardewRowInset()) {
         StardewRow(
             title = row.title,
@@ -200,12 +203,13 @@ private fun AnimalRosterEntryRow(row: AnimalRosterRow, onOpen: () -> Unit, onRem
             actions = listOf(CustomAccessibilityAction(AnimalsText.REMOVE_ANIMAL) { onRemove(); true }),
             modifier = Modifier
                 .testTag(AnimalRosterMetric.entryTag(row.id))
+                .noteDrags(dragged)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     role = Role.Button,
                     onLongClick = { menuOpen = true },
-                    onClick = onOpen,
+                    onClick = { if (!dragged[0]) onOpen() },
                 ),
         )
         if (menuOpen) {
