@@ -9,6 +9,7 @@ import com.pickledgames.stardewvalleyguide.database.BrokenDatabases
 import com.pickledgames.stardewvalleyguide.database.ProtectedOpenHelperFactory
 import com.pickledgames.stardewvalleyguide.database.SeedDatabases
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
+import com.pickledgames.stardewvalleyguide.database.StoreHealth
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,23 +70,48 @@ class BackupOfADamagedDatabaseTest {
         assertThrows(IOException::class.java) { agent().onFullBackup(data) }
     }
 
-    /** Damage SQLite reports in its answer, without throwing. */
+    /** Its rows read, so it is sent, and the next start shows them, whether or not it was marked. */
     @Test
-    fun aCheckThatAnswersWithAProblemHoldsTheBackup() {
-        val file = BrokenDatabases.nullWhereNotNull(context, StardewDatabase.DATABASE_NAME)
-        assertNotEquals("ok", BrokenDatabases.pragma(file, "quick_check"))
+    fun aFileThatFailsACheckButReadsIsSentAndStillOpens() {
+        val name = StardewDatabase.DATABASE_NAME
+        val fixtures = listOf(
+            BrokenDatabases::wrongFreelistCount, BrokenDatabases::nullWhereNotNull, BrokenDatabases::staleIndex,
+        )
+        fixtures.forEach { fixture ->
+            listOf(false, true).forEach { marked ->
+                context.deleteDatabase(name)
+                marker.delete()
+                val file = fixture(context, name)
+                assertNotEquals("ok", BrokenDatabases.pragma(file, "integrity_check"))
+                if (marked) {
+                    marker.parentFile?.mkdirs()
+                    marker.createNewFile()
+                }
 
-        assertEquals(0, backUp())
+                assertEquals("${fixture.name}, marked $marked: sent", 1, backUp())
+                assertEquals("the agent marks nothing and clears nothing", marked, marker.exists())
+
+                val health = StoreHealth()
+                val database = StardewDatabase.build(context, name, health)
+                val farms = SeedDatabases.offMain {
+                    database.openHelper.writableDatabase.query("SELECT * FROM Farm").use { it.count }
+                        .also { database.close() }
+                }
+                assertFalse("${fixture.name}, marked $marked: served", health.failed.value)
+                assertEquals(2, farms)
+            }
+        }
     }
 
+    /** A page no start reads until a screen asks for it: the agent reads every row. */
     @Test
-    fun aMarkedDatabaseGetsTheWholeCheck() {
-        BrokenDatabases.mismatchedIndex(context, StardewDatabase.DATABASE_NAME)
-        assertEquals("an unmarked one gets the quick check", 1, backUp())
-        marker.parentFile?.mkdirs()
-        marker.createNewFile()
+    fun aDamagedTableIsHeldBackAndMarked() {
+        val file = BrokenDatabases.current(context, StardewDatabase.DATABASE_NAME)
+        BrokenDatabases.damage(file, "tracker_progress")
 
         assertEquals(0, backUp())
+
+        assertTrue(marker.exists())
     }
 
     @Test

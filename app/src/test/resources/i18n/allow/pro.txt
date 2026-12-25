@@ -23,5 +23,3 @@ UTC	id: time zone id
 ${} ${}, Year ${}	id: the English date the widget snapshot stores
 DECLINED_REVIEW	id: preference key the old review dialog wrote
 REVIEWED	id: preference key the old review dialog wrote
-PRAGMA quick_check	id: SQL, never shown (ASV-700)
-PRAGMA integrity_check	id: SQL, never shown (ASV-700)

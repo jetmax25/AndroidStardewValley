@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -19,7 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
-import java.io.RandomAccessFile
 
 /**
  * ASV-700: each way the saved database can fail to open. The file is kept, an empty throwaway database is served and
@@ -132,29 +132,33 @@ class LoadFailureDatabaseTest {
         assertFalse(SeedDatabases.offMain { health.probe().also { database.close() } })
     }
 
-    @Test
-    fun anIndexThatDisagreesWithItsTableIsReportedOnceCorruptionWasSeen() {
-        val file = SeedDatabases.install(context, "seed.db", "index")
-        // Migrated first: the migration's own schema check would refuse the extra index.
-        val first = StardewDatabase.build(context, "index")
-        SeedDatabases.offMain { names(first).also { first.close() } }
-        BrokenDatabases.mismatchIndex(file)
-        assertEquals("quick_check does not see it", "ok", BrokenDatabases.pragma(file, "quick_check"))
-        val marker = ProtectedOpenHelperFactory.corruptMarker(context, "index")
-        marker.parentFile?.mkdirs()
-        marker.createNewFile()
-        assertFalse(opens("index"))
-        assertTrue("still marked", marker.exists())
-
-        // Unmarked, the same file opens: the whole check is paid only after corruption was seen.
-        marker.delete()
-        assertTrue(opens("index"))
-    }
-
-    private fun opens(name: String): Boolean {
+    /** The farms' names when the next start opens [name]; null when it gets the throwaway. */
+    private fun opened(name: String): List<String>? {
         val health = StoreHealth()
         val database = StardewDatabase.build(context, name, health)
-        return SeedDatabases.offMain { health.canUseSaved().also { database.close() } }
+        return SeedDatabases.offMain {
+            if (health.canUseSaved()) names(database).also { database.close() } else null
+        }
+    }
+
+    /** A consistency check's complaint is no reason to shut the player out: what can be read is served. */
+    @Test
+    fun aFileThatFailsACheckButReadsIsServed() {
+        val files = mapOf(
+            "freelist" to BrokenDatabases.wrongFreelistCount(context, "freelist"),
+            "nulls" to BrokenDatabases.nullWhereNotNull(context, "nulls"),
+            "index" to BrokenDatabases.staleIndex(context, "index"),
+        )
+        files.forEach { (name, file) ->
+            assertNotEquals("$name fails the check", "ok", BrokenDatabases.pragma(file, "integrity_check"))
+            assertEquals("$name, unmarked", 2, opened(name)?.size)
+
+            val marker = ProtectedOpenHelperFactory.corruptMarker(context, name)
+            marker.parentFile?.mkdirs()
+            marker.createNewFile()
+            assertEquals("$name, after corruption was seen", 2, opened(name)?.size)
+            assertFalse("$name: marker cleared", marker.exists())
+        }
     }
 
     /** A healthy table of farms over a damaged table of ticks: the open succeeds and a later query meets it. */
@@ -163,7 +167,7 @@ class LoadFailureDatabaseTest {
         val file = SeedDatabases.install(context, "seed.db", "late")
         val first = StardewDatabase.build(context, "late")
         SeedDatabases.offMain { names(first).also { first.close() } }
-        damage(file, "tracker_progress")
+        BrokenDatabases.damage(file, "tracker_progress")
         val bytes = file.length()
 
         val health = StoreHealth()
@@ -182,9 +186,13 @@ class LoadFailureDatabaseTest {
         assertTrue("the file is kept", file.length() >= bytes)
         assertTrue(ProtectedOpenHelperFactory.corruptMarker(context, "late").exists())
 
+        // Past the 100-byte header, whose journal-mode bytes any open in WAL mode sets.
+        val kept = file.readBytes().drop(100).toByteArray()
         val next = StoreHealth()
         use(StardewDatabase.build(context, "late", next))
         assertTrue("the next start reports it", next.failed.value)
+        assertArrayEquals(kept, file.readBytes().drop(100).toByteArray())
+        assertTrue("and goes on reporting it", ProtectedOpenHelperFactory.corruptMarker(context, "late").exists())
     }
 
     @Test
@@ -208,7 +216,7 @@ class LoadFailureDatabaseTest {
         val file = SeedDatabases.install(context, "seed.db", "farms")
         val first = StardewDatabase.build(context, "farms")
         SeedDatabases.offMain { names(first).also { first.close() } }
-        damage(file, "Farm")
+        BrokenDatabases.damage(file, "Farm")
         val bytes = file.readBytes()
         val health = StoreHealth()
 
@@ -242,19 +250,5 @@ class LoadFailureDatabaseTest {
         val after = BrokenDatabases.contents(file)
         assertEquals("version 9", after.first())
         assertEquals(2, after.count { "Only in the log" in it })
-    }
-
-    /** Overwrites [table]'s first page. */
-    private fun damage(file: File, table: String) {
-        val (page, size) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
-            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
-            val root = db.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = '$table'", null)
-                .use { it.moveToFirst(); it.getLong(0) }
-            root to db.pageSize
-        }
-        RandomAccessFile(file, "rw").use {
-            it.seek((page - 1) * size)
-            it.write(ByteArray(size.toInt()) { 0x5A })
-        }
     }
 }

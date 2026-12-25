@@ -3,6 +3,7 @@ package com.pickledgames.stardewvalleyguide.database
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import java.io.File
+import java.io.RandomAccessFile
 
 /** Saved databases the app cannot use (ASV-700), made from the committed seeds, and what is in a file. */
 object BrokenDatabases {
@@ -29,30 +30,65 @@ object BrokenDatabases {
     fun newer(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
         .also { sql(it, "PRAGMA user_version = 9") }
 
-    /** An index that no longer agrees with its table: `quick_check` passes it, `integrity_check` does not. */
-    fun mismatchedIndex(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
-        .also(::mismatchIndex)
-
-    fun mismatchIndex(file: File) = sql(
-        file,
-        "CREATE INDEX probe ON Farm(name)",
-        "PRAGMA writable_schema = ON",
-        "UPDATE sqlite_master SET sql = 'CREATE INDEX probe ON Farm(id)' WHERE name = 'probe'",
-    )
-
-    /** A NULL where the column says NOT NULL: nothing throws, `quick_check` answers with a row that is not "ok". */
-    fun nullWhereNotNull(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name)
-        .also {
-            sql(
-                it,
-                "CREATE TABLE probe (x INTEGER)",
-                "INSERT INTO probe VALUES (NULL)",
-                "PRAGMA writable_schema = ON",
-                "UPDATE sqlite_master SET sql = 'CREATE TABLE probe (x INTEGER NOT NULL)' WHERE name = 'probe'",
-            )
+    /** A database already at the app's version, as after any start: its log folded in and closed. */
+    fun current(context: Context, name: String): File = SeedDatabases.install(context, "seed.db", name).also {
+        val database = StardewDatabase.build(context, name)
+        SeedDatabases.offMain {
+            database.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { c -> c.moveToFirst() }
+            database.close()
         }
+    }
 
-    /** The first row a check such as `quick_check` answers with. */
+    /*
+     * Three files that fail a consistency check while every row of theirs reads.
+     */
+
+    /** The header counts one free page more than there is. */
+    fun wrongFreelistCount(context: Context, name: String): File = current(context, name).also { file ->
+        RandomAccessFile(file, "rw").use {
+            it.seek(36)
+            val count = it.readInt()
+            it.seek(36)
+            it.writeInt(count + 1)
+        }
+    }
+
+    /** A NULL where the column says NOT NULL. */
+    fun nullWhereNotNull(context: Context, name: String): File = current(context, name).also {
+        sql(
+            it,
+            "CREATE TABLE probe (x INTEGER)",
+            "INSERT INTO probe VALUES (NULL)",
+            "PRAGMA writable_schema = ON",
+            "UPDATE sqlite_master SET sql = 'CREATE TABLE probe (x INTEGER NOT NULL)' WHERE name = 'probe'",
+        )
+    }
+
+    /** An index that disagrees with its table: `quick_check` passes it, `integrity_check` does not. */
+    fun staleIndex(context: Context, name: String): File = current(context, name).also {
+        sql(
+            it,
+            "CREATE INDEX probe ON Farm(name)",
+            "PRAGMA writable_schema = ON",
+            "UPDATE sqlite_master SET sql = 'CREATE INDEX probe ON Farm(id)' WHERE name = 'probe'",
+        )
+    }
+
+    /** Overwrites [table]'s first page: its rows cannot be read. */
+    fun damage(file: File, table: String) {
+        val (page, size) = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+            val root = db.rawQuery("SELECT rootpage FROM sqlite_master WHERE name = '$table'", null)
+                .use { it.moveToFirst(); it.getLong(0) }
+            root to db.pageSize
+        }
+        RandomAccessFile(file, "rw").use {
+            it.seek((page - 1) * size)
+            it.write(ByteArray(size.toInt()) { 0x5A })
+        }
+    }
+
+    /** The first row a check such as `integrity_check` answers with. */
     fun pragma(file: File, check: String): String =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
             db.rawQuery("PRAGMA $check", null).use { it.moveToFirst(); it.getString(0) }

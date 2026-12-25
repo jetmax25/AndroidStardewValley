@@ -9,6 +9,7 @@ import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteException
 import android.os.ParcelFileDescriptor
 import com.pickledgames.stardewvalleyguide.database.ProtectedOpenHelperFactory
+import com.pickledgames.stardewvalleyguide.database.SavedData
 import com.pickledgames.stardewvalleyguide.database.StardewDatabase
 import java.io.File
 import java.io.IOException
@@ -30,30 +31,31 @@ open class StardewBackupAgent : BackupAgent() {
     private var liveDatabaseCleared = false
 
     /**
-     * ASV-700: for a damaged database this throws before the framework hands over any file, so the damaged one is not
-     * sent. Android still ends the stream and reports the call complete; whether a transport then keeps its earlier copy
-     * is not proven. The damage is marked for the next start to report, which is what gets backups going again. A
-     * database the app cannot migrate, or one from a newer app, is whole and is backed up as it is.
+     * ASV-700: for a database with a row that cannot be read ([SavedData]) this throws before the framework hands over
+     * any file, so the damaged one is not sent. Android still ends the stream and reports the call complete; whether a
+     * transport then keeps its earlier copy is not proven. The damage is marked, so that the next start reads every row
+     * too and tells the player. Every other database is backed up as it is: one the app cannot migrate, one from a
+     * newer app, one that fails a consistency check while its rows read.
      */
     override fun onFullBackup(data: FullBackupDataOutput) = sendUnlessDamaged { super.onFullBackup(data) }
 
     /** [send] is the framework's own backup of the files the XML rules name. */
     internal fun sendUnlessDamaged(send: () -> Unit) {
-        val marker = ProtectedOpenHelperFactory.corruptMarker(this, StardewDatabase.DATABASE_NAME)
-        if (isDamaged(getDatabasePath(StardewDatabase.DATABASE_NAME), marker.exists())) {
-            runCatching { marker.createNewFile() }
+        if (isDamaged(getDatabasePath(StardewDatabase.DATABASE_NAME))) {
+            runCatching {
+                ProtectedOpenHelperFactory.corruptMarker(this, StardewDatabase.DATABASE_NAME).createNewFile()
+            }
             throw IOException("damaged")
         }
         send()
     }
 
-    /** [reported]: SQLite has called this file corrupt before, so it gets the whole check, as the app's next open does. */
-    private fun isDamaged(database: File, reported: Boolean): Boolean = database.exists() && try {
+    private fun isDamaged(database: File): Boolean = database.exists() && try {
         // Its own error handler: the framework's default one deletes a corrupt file.
         SQLiteDatabase.openDatabase(database.path, null, SQLiteDatabase.OPEN_READONLY) {}.use { db ->
-            val check = if (reported) "PRAGMA integrity_check" else "PRAGMA quick_check"
-            db.rawQuery(check, null).use { !it.moveToFirst() || it.getString(0) != "ok" }
+            SavedData.readEveryRow { db.rawQuery(it, null) }
         }
+        false
     } catch (e: SQLiteDatabaseCorruptException) {
         true
     } catch (e: SQLiteException) {

@@ -1,6 +1,8 @@
 package com.pickledgames.stardewvalleyguide.loadfailure
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -8,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.ads.AdSdk
 import com.pickledgames.stardewvalleyguide.ads.AdStartup
@@ -23,6 +26,7 @@ import com.pickledgames.stardewvalleyguide.l10n.L10nTestAssets
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
+import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsHubRoute
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
 import com.pickledgames.stardewvalleyguide.ui.shell.LoadFailureText
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellActivity
@@ -172,7 +176,29 @@ class LoadFailureShellTest {
             }
 
             compose.waitUntil(TIMEOUT) { viewed.value == farmhand }
-            assertEquals(before.keys, preferences.all.keys)
+            assertEquals(before, preferences.all.toMap())
+        }
+    }
+
+    /** A widget or notification tap closes the app's other alerts (ASV-687); this one is about all of them. */
+    @Test
+    fun aLinkArrivingUnderTheAlert_opensItsPageAndTheAlertStays() {
+        BrokenDatabases.garbage(app, DATABASE)
+
+        ActivityScenario.launch(ShellActivity::class.java).use { scenario ->
+            waitForAlert()
+            scenario.onActivity {
+                val link = Intent(Intent.ACTION_VIEW, Uri.parse("stardewguide://perfection"))
+                InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, link)
+            }
+            compose.waitUntil(TIMEOUT) {
+                var route: String? = null
+                scenario.onActivity { route = it.navigator?.currentRoute() }
+                route == ChecklistsHubRoute.Perfection.route
+            }
+            compose.waitForIdle()
+
+            assertTrue(alertShows())
         }
     }
 

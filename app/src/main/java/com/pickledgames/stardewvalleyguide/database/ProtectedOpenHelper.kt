@@ -14,7 +14,8 @@ import java.io.File
  *   opens an empty one in its place.
  * - A file that cannot be opened or migrated (corrupt, a failing migration, made by a newer app, a full disk) is left as
  *   it was, a migration rolled back, and an in-memory database stands in for it ([StoreHealth.failed]).
- * - Corruption first met by a later query leaves a marker, so that the next open checks the whole file.
+ * - Corruption first met by a later query leaves a marker, so that the next open reads every row ([SavedData]). A file
+ *   whose rows all read is served, whatever else is wrong with it.
  *
  * An ordinary open costs one read of the Farm table and one look for the marker.
  */
@@ -114,15 +115,12 @@ private class ProtectedOpenHelper(
         if (checked) return database
         try {
             if (marker.exists()) {
-                // Not quick_check, which passes an index that disagrees with its table: the write that met it would
-                // fail again at every start.
-                database.query("PRAGMA integrity_check").use {
-                    check(it.moveToFirst() && it.getString(0) == "ok") { "integrity_check failed" }
-                }
+                SavedData.readEveryRow { database.query(it) }
                 marker.delete()
+            } else {
+                // Every start reads these rows anyway; a damaged table is better met here than by a screen.
+                database.query("SELECT * FROM Farm").use { while (it.moveToNext()) Unit }
             }
-            // Every start reads these rows anyway; a damaged table is better met here than by a screen.
-            database.query("SELECT * FROM Farm").use { while (it.moveToNext()) Unit }
         } catch (e: Exception) {
             saved.close()
             throw e
