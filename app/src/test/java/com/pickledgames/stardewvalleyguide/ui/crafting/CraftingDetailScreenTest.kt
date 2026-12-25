@@ -266,4 +266,21 @@ class CraftingDetailScreenTest {
         /** An unticked box: the row reads "Not done" (a ticked one is also selected). */
         val notDone = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, StardewComponentStrings.NOT_DONE)
     }
+    /** ASV-702: the "Learned" box saves the recipe's learned flag, and leaves "Crafted" alone. */
+    @Test
+    fun learned_togglesTheLearnedRowAlone() {
+        show("(BC)10")
+        waitForPage()
+
+        tapBox(CraftingDetailMetric.LEARNED_TAG)
+
+        compose.waitUntil(TIMEOUT) { storedCrafting().isNotEmpty() }
+        assertEquals(listOf(Triple(CraftingProgress.CRAFTING_LEARNED, "(BC)10", true)), storedCrafting())
+        compose.waitUntil(TIMEOUT) { isDone(CraftingDetailMetric.LEARNED_TAG) }
+        compose.onNodeWithTag(CraftingDetailMetric.CRAFTED_TAG).assert(notDone)
+
+        compose.onNodeWithTag(CraftingDetailMetric.LEARNED_TAG).performClick()
+        compose.waitUntil(TIMEOUT) { storedCrafting().none { it.third } }
+    }
+
 }

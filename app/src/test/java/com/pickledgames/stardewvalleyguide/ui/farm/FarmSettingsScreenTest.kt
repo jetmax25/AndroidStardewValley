@@ -1,6 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
-import androidx.compose.ui.test.assert
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
@@ -20,20 +20,26 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -309,6 +315,104 @@ class FarmSettingsScreenTest {
     private object PlayerRecordText {
         /** An unnamed host reads "Host", with no caption (iOS `spoken`). */
         const val HOST = "Host"
+    }
+
+    // ASV-702: the controls nothing had tapped
+
+    private fun menu(title: String, value: String) =
+        compose.onNode(hasContentDescription(FarmSettingsStrings.menuTitle(title, value)) and hasClickAction())
+
+    private fun step(rowTag: String, buttonTag: String) {
+        compose.onNodeWithTag(rowTag).performScrollTo()
+        compose.onNode(hasTestTag(buttonTag) and hasAnyAncestor(hasTestTag(rowTag)), useUnmergedTree = true).performClick()
+    }
+
+    /** The farm type menu and the Remixed Bundles and Ginger Island switches each save their own field, both ways. */
+    @Test
+    fun farmType_remixedBundles_andGingerIsland_saveWhatIsTapped() {
+        showSettings()
+        menu(FarmSettingsStrings.FARM_TYPE, "Standard").performScrollTo().performClick()
+        compose.onNodeWithText("Four Corners").performClick()
+        waitForStored { it.farmType == FarmType.FourCorners }
+        waitFor(hasContentDescription(FarmSettingsStrings.menuTitle(FarmSettingsStrings.FARM_TYPE, "Four Corners")))
+
+        for (on in listOf(true, false)) {
+            compose.onNodeWithTag(FarmSettingsMetric.REMIXED_TAG).performScrollTo().performClick()
+            waitForStored { it.remixedBundles == on }
+            // The next tap reads the drawn state: wait for it too.
+            waitFor(hasTestTag(FarmSettingsMetric.REMIXED_TAG) and if (on) isOn() else isOff())
+            assertEquals("the other switch is untouched", false, stored().gingerIslandUnlocked)
+        }
+        for (on in listOf(true, false)) {
+            compose.onNodeWithTag(FarmSettingsMetric.ISLAND_TAG).performScrollTo().performClick()
+            waitForStored { it.gingerIslandUnlocked == on }
+            // The next tap reads the drawn state: wait for it too.
+            waitFor(hasTestTag(FarmSettingsMetric.ISLAND_TAG) and if (on) isOn() else isOff())
+            assertEquals("the other switch is untouched", false, stored().remixedBundles)
+        }
+        assertEquals(FarmType.FourCorners, stored().farmType)
+    }
+
+    /** The Season menu and both ways of the Year and Players steppers. */
+    @Test
+    fun season_year_andPlayers_saveWhatIsTapped() {
+        showSettings()
+        menu(FarmSettingsStrings.SEASON, "Spring").performClick()
+        compose.onNodeWithText("Fall").performClick()
+        waitForStored { it.season == Season.FALL }
+
+        step(FarmSettingsMetric.YEAR_TAG, StardewStepperCard.PLUS_TAG)
+        waitForStored { it.year == 2 }
+        waitFor(hasTestTag(FarmSettingsMetric.YEAR_TAG) and hasState("2"))
+        step(FarmSettingsMetric.YEAR_TAG, StardewStepperCard.MINUS_TAG)
+        waitForStored { it.year == 1 }
+
+        step(FarmSettingsMetric.PLAYERS_TAG, StardewStepperCard.PLUS_TAG)
+        waitForStored { it.playerCount == 2 }
+        waitFor(hasTestTag(FarmSettingsMetric.PLAYERS_TAG) and hasState("2"))
+        step(FarmSettingsMetric.PLAYERS_TAG, StardewStepperCard.MINUS_TAG)
+        waitForStored { it.playerCount == 1 }
+        assertEquals(1, stored().day)
+    }
+
+    /**
+     * A row's Rename saves the typed name (Cancel keeps the old one), and a hand-added player renamed to an imported
+     * farmhand's name brings up the duplicate warning.
+     */
+    @Test
+    fun renamingAPlayer_savesTheName_andADuplicateOfAnImportedOneIsWarned() {
+        val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
+        runBlocking {
+            coop.addPlayer(home, "Ana")
+            coop.addPlayer(home, PlayerRecord("farmhand-111111", "Ben", uniqueMultiplayerId = "111111"))
+        }
+        // By name: the roster's own order among farmhands goes by their (random) ids.
+        fun names() = runBlocking { coop.players(home).first() }.map { it.name }.sorted()
+        showSettings()
+        compose.onNode(hasContentDescription(FarmSettingsStrings.CO_OP) and isHeading()).performScrollTo()
+        waitFor(hasContentDescription("Ana, farmhand"))
+        compose.onNodeWithTag(FarmSettingsMetric.COOP_WARNING_TAG).assertDoesNotExist()
+
+        fun openRename(name: String) {
+            compose.onNode(hasContentDescription("$name, farmhand")).performScrollTo().performClick()
+            waitFor(prompt())
+            compose.onNode(hasText(FarmSettingsStrings.RENAME) and hasClickAction()).performClick()
+            waitFor(hasTestTag(FarmSettingsMetric.COOP_NAME_TAG))
+        }
+
+        openRename("Ana")
+        compose.onNodeWithTag(FarmSettingsMetric.COOP_NAME_TAG).performTextReplacement("Zed")
+        compose.onNode(hasText(FarmSettingsStrings.CANCEL) and hasClickAction()).performClick()
+        waitForNo(prompt())
+        assertEquals(listOf("", "Ana", "Ben"), names())
+
+        openRename("Ana")
+        compose.onNodeWithTag(FarmSettingsMetric.COOP_NAME_TAG).performTextReplacement("Ben")
+        compose.onNode(hasText(FarmSettingsStrings.SAVE) and hasClickAction()).performClick()
+
+        compose.waitUntil(TIMEOUT) { names() == listOf("", "Ben", "Ben") }
+        waitFor(hasTestTag(FarmSettingsMetric.COOP_WARNING_TAG))
+        compose.waitUntil(TIMEOUT) { !CoopPlayers.lockFor(home).isLocked }
     }
 
     private companion object {

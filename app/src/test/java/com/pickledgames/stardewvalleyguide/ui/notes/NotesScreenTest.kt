@@ -679,4 +679,20 @@ class NotesScreenTest {
         const val LONG = 200
         const val SHORT = 60
     }
+    /** ASV-702: the to-do editor's "Delete to-do" removes that to-do alone and goes back to the list. */
+    @Test
+    fun theEditorsDeleteButton_removesThatToDoAndGoesBack() {
+        blocking { listOf("Keep", "Gone").forEach { todosA.add(it) } }
+        openNotesHub()
+        waitFor(rowMatcher("Gone"))
+        row("Gone").performClick()
+        waitFor(hasTestTag(NotesTags.TITLE_FIELD) and hasText("Gone"))
+
+        click(NotesTags.DELETE)
+
+        waitForRoute("tab/Farm/notes")
+        waitGone(rowMatcher("Gone"))
+        assertEquals(listOf("Keep"), blocking { todosA.all() }.map { it.title })
+    }
+
 }

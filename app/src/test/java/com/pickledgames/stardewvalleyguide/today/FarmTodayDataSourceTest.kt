@@ -251,6 +251,13 @@ class FarmTodayDataSourceTest {
 
     // Crops ready (ASV-418)
 
+    /** ASV-702: a day the bundled Bookseller table names reaches Today through the real calendar. */
+    @Test
+    fun spring11MayBringTheBookseller_andSpring10Not() = runBlocking {
+        assertTrue(snapshot(day(Season.SPRING, 11)).booksellerMayVisit)
+        assertFalse(snapshot(day(Season.SPRING, 10)).booksellerMayVisit)
+    }
+
     private fun planting(id: String, cropItemId: String, plantedOn: FarmDate, quantity: Int? = null) = Planting(
             id = id,
             cropItemId = cropItemId,

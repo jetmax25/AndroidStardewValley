@@ -1,5 +1,8 @@
 package com.pickledgames.stardewvalleyguide.ads
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import org.robolectric.annotation.GraphicsMode
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -563,6 +566,44 @@ class AdHostTest {
 
         val ad48 = compose.onNodeWithTag(AdHost.BANNER_TAG).onChildAt(0).getBoundsInRoot()
         assertEquals("the ad is centred in what is left", (full.right.value - 48f) / 2, (ad48.left + ad48.right).value / 2, 1f)
+    }
+
+    /** ASV-702: an arriving banner fades in over about a second rather than popping up. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun anArrivingBannerFadesIn() {
+        val activity = resumed().get()
+        val ad = host(activity)
+        shell(ad, activity)
+        val banner = sdk.banners.single()
+        banner.view.setBackgroundColor(android.graphics.Color.RED)
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { banner.arrive() }
+        // The clock is held: one frame puts the arrived banner in the composition, its fade not yet run.
+        idle()
+        compose.mainClock.advanceTimeByFrame()
+
+        /** How red the screen is at the banner's middle: the ad is pure red, drawn at the fade's alpha. */
+        fun redness(): Int {
+            val at = compose.onNodeWithTag(AdHost.BANNER_TAG).fetchSemanticsNode().boundsInRoot.center
+            return compose.runOnUiThread {
+                val root = activity.window.decorView
+                val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+                root.draw(Canvas(bitmap))
+                val pixel = bitmap.getPixel(at.x.toInt(), at.y.toInt())
+                android.graphics.Color.red(pixel) - android.graphics.Color.green(pixel)
+            }
+        }
+
+        compose.mainClock.advanceTimeBy(100)
+        val early = redness()
+        compose.mainClock.advanceTimeBy(400)
+        val halfway = redness()
+        compose.mainClock.advanceTimeBy(1_000)
+        val done = redness()
+
+        assertTrue("fading: $early, $halfway, $done", early < halfway && halfway < done)
+        assertTrue("full by the end: $done", done > 250)
     }
 
     private fun shell(ad: AdHost, activity: ComponentActivity) {

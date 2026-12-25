@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.perfection
 
+import androidx.compose.ui.geometry.Offset
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -303,6 +307,27 @@ class PerfectionListsScreenTest {
     private object NoNewHolder : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: KClass<T>, extras: CreationExtras): T =
             throw IllegalStateException("no Perfection holder in this store")
+    }
+
+    /** ASV-702: a shipping row's box ticks that item as shipped, in place. */
+    @Test
+    fun parsnipsBox_onTheShippingList_marksItShipped() {
+        openShipping()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(shipped(PARSNIP)))
+
+        tapRowBox(shipped(PARSNIP))
+
+        compose.waitUntil(TIMEOUT) { isTicked(PerfectionTrackers.SHIPPED, PARSNIP) }
+        waitFor("Shipped, 1 of 154")
+        assertEquals(SHIPPING_ROUTE, route())
+    }
+
+    /** Taps a row's box, at its leading end (the row's inset, its padding, then the 44 dp box). */
+    private fun tapRowBox(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performTouchInput {
+            val x = (StardewRowMetric.glassInset + StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx()
+            click(Offset(x, centerY))
+        }
     }
 
     private companion object {
