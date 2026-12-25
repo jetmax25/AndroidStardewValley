@@ -434,6 +434,7 @@ From the reviews of #411 to #446, the tickets' close-outs, the parity audit (ASV
 | 19.20 | Guide-data words stay English inside translated lines ("Jahreszeit: Spring", "Route: Community Center", Perfection category names) (#430). The season in the date line matches iOS. | later | Mixed languages. |
 | 19.21 | A content page under a covering detail column is still timed for the interstitial (review of #428). | later | Ad timing differs in a narrow sequence. |
 | 19.22 | In columns, TalkBack may skip the hidden rows of a tall Today card beside a short one (review of #429; check on a tablet). | later | Accessibility. |
+| 19.23 | `ui/design/StardewWholeWords.kt` steps the size down by 1 from the full size, so for an odd size the exact half (its floor) is never tried before it gives up (by reading). | later | A word can break where half size would have fitted. |
 | 19.24 | At large text iOS stacks day and face over the name on birthday rows; Android does not (#437). | later | Layout. |
 | 19.25 | A swipe that ends on a self-drawn row still taps it: the Shopping list's out-of-season toggle, `ProgressRow`, `FestivalBringRow`, `MinesFloorRow` (review of #437). | later | A swipe can act. |
 | 19.26 | Farm Settings' Add Player and Rename do not focus "Name" on open; iOS's alert does (#439). | later | One more tap. |
