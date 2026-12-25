@@ -81,7 +81,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
  * - The toggle writes the viewing player's `fish` row ([FishingModel.toggle]) and then goes back, as iOS calls
  *   `onToggle` then `popViewController`, through the shared [rememberToggleThenGoBack] (ASV-216): leaving cannot cancel
  *   the write, and it acts once per visit and only while the page is resumed, so a second tap during the exit fade
- *   changes nothing. TalkBack reads it as a button with the state "Caught, checked" / "Caught, not checked", selected
+ *   changes nothing. TalkBack reads it as a button with the state "Caught, checked" / "Caught, not checked", selected only
  *   when caught (iOS `exposeToggleState`).
  * - The catch is read live from the store, keyed on the farm id, so the title is right whenever the screen shows (iOS
  *   `retitleToggle` in `viewWillAppear`).
@@ -207,7 +207,7 @@ private fun FishDetailBody(detail: FishDetail, sprite: String?, onToggle: () -> 
                         .testTag(FishDetailMetric.TOGGLE_TAG)
                         .semantics {
                             stateDescription = FishingStrings.caughtState(isCaught)
-                            selected = isCaught
+                            if (isCaught) selected = true
                         },
                 )
             }

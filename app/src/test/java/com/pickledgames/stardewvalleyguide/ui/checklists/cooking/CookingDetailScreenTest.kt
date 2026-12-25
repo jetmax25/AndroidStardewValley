@@ -10,7 +10,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
-import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -180,7 +180,9 @@ class CookingDetailScreenTest {
     @Test
     fun markComplete_storesEventIds28_andReadsMarkIncomplete_andActsOncePerVisit() {
         show("(O)194")
-        toggle().assertIsNotSelected()
+        toggle().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Selected))
+        // Unticked, TalkBack still hears the state.
+        toggle().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Cooked, not checked"))
 
         toggle().performScrollTo().performClick()
         compose.waitUntil(TIMEOUT) { stored().isNotEmpty() }

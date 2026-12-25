@@ -24,8 +24,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import java.text.Collator
-import java.util.Locale
 
 // ASV-568: iOS `MinesPrepViewModel` (`Packages/CaveGuideFeature/Sources/CaveGuideFeature/MinesPrepViewModel.swift:1-182`
 // at `034ccf35`) without the view, English word for word.
@@ -225,10 +223,10 @@ class PrepChecklistModel(
             searchText: String,
         ): PrepChecklistState {
             val query = StardewListSearch(searchText)
-            val collator = titleCollator()
+            val order = CaveNameOrder.comparator<Row>(name = { it.title })
             fun arranged(rows: List<Row>): List<Row> {
                 val alphabetical = options.sort == ListSort.ALPHABETICAL
-                val sorted = if (alphabetical) rows.sortedWith(compareBy(collator) { it.title }) else rows
+                val sorted = if (alphabetical) rows.sortedWith(order) else rows
                 return sorted.filter { query.matches(it.title) }
             }
             val all = categories.map { category ->
@@ -265,9 +263,5 @@ class PrepChecklistModel(
             }
             return PrepChecklistState(true, farmId, sections, emptyState, searchText, options)
         }
-
-        /** iOS `localizedCaseInsensitiveCompare`: the device language's order, case ignored, accents kept. */
-        private fun titleCollator(): Collator =
-            Collator.getInstance(Locale.getDefault()).apply { strength = Collator.SECONDARY }
     }
 }

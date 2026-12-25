@@ -205,7 +205,7 @@ internal fun CookingDetail(
                                     .testTag(CookingDetailMetric.TOGGLE_TAG)
                                     .semantics {
                                         stateDescription = CookingStrings.cookedState(detail.isCompleted)
-                                        selected = detail.isCompleted
+                                        if (detail.isCompleted) selected = true
                                     },
                             )
                         }
