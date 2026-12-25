@@ -1,5 +1,9 @@
 package com.pickledgames.stardewvalleyguide.ui.extras
 
+import androidx.compose.ui.geometry.Offset
+import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -337,6 +341,36 @@ class BooksScreenTest {
     }
 
     private fun rowTag(id: String) = StardewTrackerListMetric.rowTag(BooksListModel.LIST_ID, id)
+
+    /** ASV-702: a book's box on the list ticks it read without opening it, and ticks it off again. */
+    @Test
+    fun aBooksBox_onTheList_marksItRead_andUnread() {
+        ListDisplayOptionsStore(context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE))
+            .save(
+                ListDisplayOptions().withExtra(TrackerListState.RELEVANT_NOW_EXTRA, TrackerListState.RELEVANT_NOW_OFF),
+                BooksListModel.LIST_ID,
+            )
+        openFromTheHub()
+
+        tapRowBox(rowTag(PRICE_CATALOGUE))
+
+        compose.waitUntil(TIMEOUT) { isRead(PRICE_CATALOGUE) }
+        waitFor("Books, 1 of 26")
+        compose.waitUntil(TIMEOUT) { state(rowTag(PRICE_CATALOGUE)) == DONE }
+        assertEquals("tab/Checklists/books", route())
+
+        tapRowBox(rowTag(PRICE_CATALOGUE))
+        compose.waitUntil(TIMEOUT) { !isRead(PRICE_CATALOGUE) }
+        waitFor(ALL_PLANK)
+    }
+
+    /** Taps a row's box, at its leading end (the row's inset, its padding, then the 44 dp box). */
+    private fun tapRowBox(tag: String) {
+        compose.onNodeWithTag(tag).performScrollTo().performTouchInput {
+            val x = (StardewRowMetric.glassInset + StardewRowMetric.paddingHorizontal + StardewRowMetric.minimumSide / 2).toPx()
+            click(Offset(x, centerY))
+        }
+    }
 
     private companion object {
         const val TIMEOUT = 10_000L

@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.assert
@@ -303,6 +304,42 @@ class FarmsScreenTest {
         rowNode(beach).performSemanticsAction(SemanticsActions.OnLongClick)
         compose.onNodeWithTag(FarmsMetric.deleteTag(beach)).assertExists()
         assertEquals("tab/Farm/farms", route())
+    }
+
+    /**
+     * ASV-702: another farm's sheet. Cancel closes it and switches nothing; Edit Farm opens that farm's editor, whose
+     * Submit saves the new name and type on it, leaving its date and the current farm alone.
+     */
+    @Test
+    fun theSheetsCancelAndEditFarm_andSubmitInTheEditor() {
+        runBlocking { store.updateContext(beach) { it.copy(day = 5) } }
+        showFarms()
+        rowNode(beach).performClick()
+        compose.onNodeWithText(FarmsStrings.CANCEL).performClick()
+        compose.onNodeWithTag(FarmsMetric.SHEET_TAG).assertDoesNotExist()
+        assertEquals("tab/Farm/farms", route())
+        assertEquals(home, runBlocking { store.currentFarm().first()?.id })
+
+        rowNode(beach).performClick()
+        compose.onNodeWithText(FarmsStrings.EDIT_FARM).performClick()
+        assertEquals("tab/Farm/farms/edit/$beach", route())
+        compose.waitUntil(TIMEOUT) {
+            compose.onAllNodes(hasContentDescription("Farm type: Beach")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(FarmEditorMetric.NAME_TAG).performTextReplacement("Shore")
+        compose.onNodeWithContentDescription("Farm type: Beach").performClick()
+        compose.onNodeWithText("Forest").performClick()
+        compose.onNodeWithTag(FarmEditorMetric.SUBMIT_TAG).performClick()
+
+        compose.waitUntil(TIMEOUT) { runBlocking { store.farms().first() }.single { it.id == beach }.name == "Shore" }
+        val farms = runBlocking { store.farms().first() }
+        assertEquals("Submit edits, it adds nothing", 2, farms.size)
+        val edited = farms.single { it.id == beach }
+        assertEquals(FarmType.Forest, edited.context.farmType)
+        assertEquals(5, edited.context.day)
+        assertEquals("Home", farms.single { it.id == home }.name)
+        assertEquals("tab/Farm/farms", route())
+        assertEquals(home, runBlocking { store.currentFarm().first()?.id })
     }
 
     private companion object {

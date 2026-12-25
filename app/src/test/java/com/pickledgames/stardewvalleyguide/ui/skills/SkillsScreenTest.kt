@@ -353,6 +353,19 @@ class SkillsScreenTest {
             throw IllegalStateException("no Skills holder in this store")
     }
 
+    /** ASV-702: a skill's page draws the Statue of Uncertainty line with the cost and place from the tables. */
+    @Test
+    fun aSkillsPage_drawsTheStatueLine() {
+        openFromTheChecklistsHub()
+        compose.onNodeWithTag(SkillsRootTags.row("farming")).performClick()
+        waitForTag(SkillPageTags.RESPEC)
+
+        compose.onNodeWithTag(SkillPageTags.RESPEC).performScrollTo()
+        val line = label(SkillPageTags.RESPEC).orEmpty()
+        assertTrue(line, line.startsWith("The Statue of Uncertainty (The Sewers) changes this skill's professions for "))
+        assertTrue(line, line.contains("10,000"))
+    }
+
     private companion object {
         const val TIMEOUT = 10_000L
     }
