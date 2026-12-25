@@ -69,7 +69,7 @@ touched packages passed on the same merge.
 Run locally after the first merge of `origin/master`: `assembleDebug lintDebug` and the `ui.shell` and `ads` tests, BUILD
 SUCCESSFUL; before the lint fix, the tests of the touched packages (shell, ads, review, animals, checklists, farm, notes,
 save import, villagers, design, l10n, pro, search) passed. The Python checks passed. The full validate command is left to
-CI, so its box stays open here.
+CI. Its box was ticked at the sprint-9 close from that CI run.
 
 Each behaviour broken once, and what failed:
 

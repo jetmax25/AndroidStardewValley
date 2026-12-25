@@ -55,7 +55,7 @@ Packages owned (all files, listed in `i18n/migrated`): `saveimport`, `ui/saveimp
 | `assembleDebug lintDebug` | BUILD SUCCESSFUL |
 | the five Python checks | all pass |
 
-The full validate command was not run locally (the Mac is shared); CI runs it, so its box stays open.
+The full validate command was not run locally (the Mac is shared); CI runs it. Its box was ticked at the sprint-9 close from that CI run.
 
 ### Tests added
 

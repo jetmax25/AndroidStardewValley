@@ -1,6 +1,8 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: closed** (25 December 2026). All 35 tickets are merged and the exit demo is recorded below. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+**Status: open** (25 December 2026). 35 of 36 tickets are merged; ASV-706 (Target Android 16) is in progress. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+
+<!-- TODO ASV-706: when it is merged, record its result here and set Status. -->
 
 ## Goal
 
@@ -55,6 +57,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
 | [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
 | [ASV-705](ASV-705-demo-findings.md) | Fix what the exit demo found (added from the demo) | ui | the exit demo | done | #450 |
+| ASV-706 | Target Android 16 (API 36): [Google Play has required it](https://developer.android.com/google/play/requirements/target-sdk) for app updates since 31 August 2026 (extensions ran to 1 November 2026), and `master` targets 35, so build 615 could not be uploaded | infra | — | in progress <!-- TODO ASV-706 --> | |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -76,7 +79,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | 12 | ASV-688, ASV-690 |
 | last | ASV-699 (needs every other ticket) |
 
-Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702, 704 and 705 (700, 701, 702 and 704 from ASV-699's audit, 705 from the exit demo).
+Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702, 704, 705 and 706 (700, 701, 702 and 704 from ASV-699's audit, 705 from the exit demo, 706 from Play's target API requirement).
 
 ## Exit demo (orchestrator, emulator, release APK signed with a throwaway key)
 
@@ -116,7 +119,7 @@ Also found, outside the steps: the keyboard came up after **Set kills** → **Se
 |---|---|---|
 | ![Abigail's page](demo/03-link-abigail.png) | ![Today in Japanese](demo/05-ja-JP-today.png) | ![Sidebar, grid and Abigail's page](demo/06-tablet-abigail-detail.png) |
 
-**Repeat: pass** (25 December 2026), on the release APK built from `master` `b4238f7d` (all 35 tickets), on an API 35 emulator in airplane mode, signed with a throwaway key.
+**Repeat: pass** (25 December 2026), on the release APK built from `master` `b4238f7d` (the first 35 tickets; before ASV-706, so at target API 35), on an API 35 emulator in airplane mode, signed with a throwaway key.
 
 | Part | Result |
 |---|---|
@@ -154,9 +157,9 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 
 ## Close-out
 
-The sprint closed on 25 December 2026. It shipped the six languages, the wide-screen layouts, the offline Guide Assistant, the cut-over to the new app (version 7.0.0), the iOS catch-up pass and the parity audit, with seven tickets added along the way. The upgrade from 6.1.2 is shown on an emulator with a throwaway key; it is not a Play-delivered update.
+The sprint is not closed: ASV-706 is in progress. <!-- TODO ASV-706: its result, and what was re-checked after it. --> So far it has shipped the six languages, the wide-screen layouts, the offline Guide Assistant, the cut-over to the new app (version 7.0.0), the iOS catch-up pass and the parity audit, with eight tickets added along the way. The upgrade from 6.1.2 is shown on an emulator with a throwaway key; it is not a Play-delivered update.
 
-35 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment (and the demo pictures). MATRIX ticks the two S8 rows left open and the five S9 rows. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+35 of 36 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment (and the demo pictures). MATRIX ticks the two S8 rows left open and the five S9 rows. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
 
 The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
 
@@ -168,6 +171,7 @@ Release:
 
 - Sign with the real key, upload to Play and roll out in stages. Check the Play Data safety form against what now ships (the old Firebase analytics library is gone).
 - AdMob: publish the GDPR and US-states consent messages.
+- Publish a privacy policy page and enter its address in Play Console. [Play also requires](https://support.google.com/googleplay/android-developer/answer/10144311) a link or the text inside the app, which has none yet (BACKLOG 19.52).
 - Play Console: check that product `pro_update` is active; add licence testers.
 - On a signed test-track build: buy, restore, and a pending purchase.
 - On a phone with a mail app: More → feedback shows the address once in "To".
@@ -211,5 +215,5 @@ The two decisions under "Owner steps".
 | Two alert buttons sit side by side; a tap outside an alert does nothing (ASV-687). | As iOS. |
 | Saved progress that can be read is always served; only a real failure to open, migrate or read it shows the alert, and nothing is repaired (ASV-700). | A check that fails on harmless damage would lock the player out. |
 | The assistant's shown text is cleaned of wiki markup, the **Ask** button has no width cap and its placeholder wraps (ASV-705; DECISIONS A26). | Unreadable answers and cut words. |
-| ASV-674, 675, 700, 701, 702, 704 and 705 were added mid-sprint. | Review findings, a CI failure, the audit and the exit demo. |
+| ASV-674, 675, 700, 701, 702, 704, 705 and 706 were added mid-sprint. | Review findings, a CI failure, the audit, the exit demo and Play's target API requirement. |
 | A4 widened: tickets used the emulator under the lock (DECISIONS A24). | The JVM cannot show these. |

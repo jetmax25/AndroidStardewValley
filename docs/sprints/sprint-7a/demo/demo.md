@@ -23,7 +23,7 @@ Fresh install: `adb uninstall` first, then `adb install`, then "Try the new app"
 ## Commands
 
 ```sh
-S=<Android SDK>
+S="$HOME/Library/Android/sdk"
 A=$S/platform-tools/adb
 P=com.pickledgames.stardewvalleyguide.debug
 mkdir ~/.asv-emulator.lock && echo $$ > ~/.asv-emulator.lock/pid                     # PROCESS lock
