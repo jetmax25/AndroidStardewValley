@@ -57,6 +57,7 @@ Every `ui` dispatch carries this checklist (sprint 4 reviews; DECISIONS A12–A1
 - Route tests assert `ShellNavigator.currentRoute()`; a route registered only on the Checklists tab is never pushed from a screen that can be shown on another tab (backlog 9.1.1).
 - Goldens render the same on the Mac and on Linux CI (no smoothed scaling of sprites).
 - A test of focus or scroll position runs in touch mode (`useTouchMode`, `ui/design/OutsideTap.kt`), as a finger's taps do; out of it a cleared focus can scroll a page (ASV-688).
+- New SQL is checked against SQLite 3.22 to 3.32 (`minSdk` 29: Android 10 to 13): CI runs SDK 35 only, whose SQLite accepts more (ASV-700).
 
 ## Shared status files
 

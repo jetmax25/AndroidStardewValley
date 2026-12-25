@@ -10,7 +10,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | Compose + design system | `Packages/CoreUI`, `docs/design-system/` | AppCompat Views | S1 | ASV-003, ASV-009 | [x] |
 | Guide data tables | `Packages/GuideData/Resources/*.json` | 8 raw JSON | S1 | ASV-004 | [x] |
 | Sprites | `StardewValleyGuide/StardewValleyGuide/Assets/*.xcassets` | ~930 drawables | S1 | ASV-005, ASV-105 (the 93 wiki sprites replaced, DECISIONS A6) | [x] |
-| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006. **Gap found by ASV-699 (G1):** a database that cannot be loaded is not kept or reported; ASV-700 (#446), not merged yet <!-- TODO ASV-700 --> | [x] |
+| Farm model, per-farm trackers, migration | `Packages/FarmStorage` | Room v4 `Farm` | S1 | ASV-008, ASV-006. ASV-699's gap G1 is closed by ASV-700 (#446): a database that cannot be loaded is kept and reported (unit tests and an API 35 emulator; damage that still reads: BACKLOG 19.36) | [x] |
 | 5-tab shell behind debug switch | `Packages/AppShell` | 4-tab fragnav | S1 | ASV-007 | [x] |
 | **Shell content (S2)** | | | | | |
 | Today | `TodayFeature` | — | S2 | ASV-121, ASV-122, ASV-123, ASV-124, ASV-125, ASV-126, ASV-127, ASV-128, ASV-134, ASV-135, ASV-136 (crops ready wired in S6a by ASV-418, #213, and to-dos by ASV-429, #242; goals wired in S8 by ASV-613, #397; special orders under way were wired in S4 by ASV-251) | [x] |
@@ -67,7 +67,7 @@ Source of truth for "done" (D2). iOS paths are in `StardewValleyGuide` at `034cc
 | 6 languages | `*.xcstrings` | en only | S9: ASV-660 to ASV-669 (#411, #413, #415, #417, #414, #418, #420, #419, #421, #423), ASV-674 (#424) (all merged; unit tests and goldens; translations are `needs_review`; some guide-data words stay English, BACKLOG 19.20) | [x] |
 | Tablet / foldable two-pane | `AppShell/SplitShell.swift` | portrait only | S9: ASV-670 (#422), ASV-671 (#428), ASV-672 (#429), ASV-673 (#430) (all merged; unit tests and goldens, and the ASV-699 emulator walk at tablet size; no physical tablet or foldable) | [x] |
 | Offline assistant | `AssistantFeature`, `GuideKnowledge` | — | S9: ASV-680 (#425), ASV-681 (#427), ASV-682 (#431) (all merged). Wiki passages only, an intended difference from iOS (DECISIONS D13, A25) | [x] |
-| Cut-over: new shell default, old screens removed | — | — | S9: ASV-683 (#433), ASV-684 (#434), ASV-685 (#435), ASV-686 (#438) (all merged). Stays open until the exit demo is recorded (`docs/sprints/sprint-9/README.md`) | [ ] |
+| Cut-over: new shell default, old screens removed | — | — | S9: ASV-683 (#433), ASV-684 (#434), ASV-685 (#435), ASV-686 (#438) (all merged). Stays open until the exit demo's repeat run is recorded (`docs/sprints/sprint-9/README.md`) <!-- TODO final demo --> | [ ] |
 | Catch-up vs latest iOS `master` | — | — | S9: ASV-692 (#436): two iOS commits, no Android change (`docs/parity/CATCHUP.md`) | [x] |
 | **Skipped (D5)** | | | | | |
 | Siri / App Intents | `StardewValleyGuide/StardewValleyGuide/Intents` | — | — | n/a | n/a |

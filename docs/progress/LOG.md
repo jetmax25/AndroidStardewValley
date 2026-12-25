@@ -73,13 +73,16 @@
   - **Process note 2 (A4 exception):** ASV-620 used the emulator (`Medium_Phone_API_35`, read-only, local backup transport) for its backup and restore check, outside an exit demo (DECISIONS A23).
   - **Decisions:** Pro is only granted, never revoked (ASV-601); exact reminder alarms below API 31 only (ASV-622); a narrow Glance exemption in `NoRippleSourceTest` (ASV-625).
   - **Follow-ups:** `docs/sprints/BACKLOG.md` section 18 (26 rows); the new sprint-9 ticket ASV-693 takes 23 of them.
-- 2026-12-25: **Sprint 9 (languages, wide screens, assistant, cut-over, catch-up): close-out.** 33 of 34 tickets merged, one PR each (#411 to #445, mapped in the sprint README); ASV-700 (#446) was still open. ASV-674, 675, 700, 701, 702 and 704 were added mid-sprint. `MATRIX.md` ticks the two S8 rows left open and four S9 rows; "Cut-over" waits for the exit demo. <!-- TODO close: ASV-700 and the final demo. -->
+- 2026-12-25: **Sprint 9 (languages, wide screens, assistant, cut-over, catch-up): close-out.** 34 of 35 tickets merged (mapped in the sprint README); ASV-705 (#450) was still in review. ASV-674, 675, 700, 701, 702, 704 and 705 were added mid-sprint. `MATRIX.md` ticks the two S8 rows left open and four S9 rows; "Cut-over" waits for the exit demo. <!-- TODO close: ASV-705 and the demo repeat. -->
   - **Shipped:** six languages from the iOS catalogs (ASV-660 to 669, 674); sidebar, detail column and list columns on wide windows, and the layout rows (670 to 673); the offline Guide Assistant over the wiki passages (680 to 682); the new shell as the release app, version 7.0.0, with the old screens, data layer, resources and unused libraries deleted (683 to 686; release APK 77.1 to 62.2 MB); one alert and one text field, Calendar, swipe and Cave Guide fixes (687 to 690); Sprint 8's follow-ups (693).
   - **ASV-675:** the widget refresh test failed now and then because one test broadcast reached all three receivers under Robolectric; a test fault, fixed.
   - **ASV-692:** iOS catch-up pass: two commits after the pin, no Android change (`docs/parity/CATCHUP.md`).
-  - **Audit (ASV-699):** at `051c7fe4`, 396 rows: 370 done, 9 skipped, 17 missing. Fixes: ASV-701, 702, 704 merged; 700 open; "Open with" and crash reporting wait for the owner.
+  - **Audit (ASV-699):** at `051c7fe4`, 396 rows: 370 done, 9 skipped, 17 missing. Fixes: ASV-700, 701, 702, 704 merged; "Open with" and crash reporting wait for the owner.
+  - **ASV-700 (#446):** saved progress that cannot be loaded is kept and reported; before it, a corrupt database was silently replaced by an empty farm.
+  - **Flaky tests:** #448 (an app fault: a search field lost focus when its list loaded, on mine floors and the Resource Finder) and #449 (the widget language test's own threading).
+  - **Android 10 to 14:** Robolectric at SDK 29, 31, 33: 4637 tests, 25 failures, none shown to be an app fault; the SQL ran on SQLite 3.22, 3.28, 3.32. No device or emulator below API 35.
   - **Owner decision (2026-12-24):** the assistant leaves out the three player-written guides (DECISIONS D13); ASV-680 was built without them.
-  - **Exit demo:** step 1 (6.1.2 updated to 7.0.0) passed at `39bdfd68` on an API 35 emulator; the rest is not yet recorded.
+  - **Exit demo:** step 1 (6.1.2 updated to 7.0.0) passed at `39bdfd68`; steps 2 to 9 ran at `460e0311`, release APK, API 35 emulator, airplane mode: no crash; step 7 failed for bundled reminders and step 8 was partly checked; the visible faults are ASV-705. A short repeat is owed.
   - **Incident:** agents stopped once on the weekly usage limit (during ASV-673) and were resumed.
   - **Follow-ups:** `docs/sprints/BACKLOG.md` section 19.
 

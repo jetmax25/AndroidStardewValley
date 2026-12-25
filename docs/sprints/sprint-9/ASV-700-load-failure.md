@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | data / ui | ASV-686 |
+| done | data / ui | ASV-686 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Farm model + migration (audit ASV-699 row G1; BACKLOG 19.1)
 **iOS reference (at `034ccf35`):** `SceneDelegate.presentStorageFailure`, `StorageCoordinator.openStore`, `AppLaunchCoordinator.wireServices`
@@ -93,6 +93,7 @@ A temporary test opened each case with the code at `051c7fe4`.
 | Reading every row at a marked open (the Farm read only) | `corruptionMetByALaterQueryKeepsTheFile_andTheNextStartReportsIt` |
 | `integrity_check` deciding again, at the open | `aFileThatFailsACheckButReadsIsServed`, `aFileThatFailsACheckButReadsIsSentAndStillOpens` |
 | `integrity_check` deciding again, in the agent | `aFileThatFailsACheckButReadsIsSentAndStillOpens` |
+| Any failure of the agent's check counting as damage (by reading; this mutation's run is not recorded) | `aCheckThatFailsForAnotherReasonSendsTheFile` |
 | The alert surviving a link (made to close on one) | `aLinkArrivingUnderTheAlert_opensItsPageAndTheAlertStays` |
 | The shell's farmhand wiring | `aFarmhandCanStillBeViewed_andTheChoiceIsNotStored` |
 | Controls: alert always up, an untranslated button, backup always refused | `anOrdinaryStartShowsNoAlert`, `theAlertIsInTheDevicesLanguage`, `aHealthyOneANewerOneAndNoneAreSent` |

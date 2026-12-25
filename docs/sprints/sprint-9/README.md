@@ -1,8 +1,8 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: closing** (25 December 2026). 33 of 34 tickets are merged. Open: ASV-700 and the final exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
+**Status: closing** (25 December 2026). 34 of 35 tickets are merged. Open: ASV-705 (#450, in review) and a short repeat of the exit demo. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
 
-<!-- TODO close: when ASV-700 and the final demo are in, set Status to closed. -->
+<!-- TODO close: when ASV-705 and the demo repeat are in, set Status to closed. -->
 
 ## Goal
 
@@ -52,10 +52,11 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-692](ASV-692.md) | Catch up with iOS master after the pin | infra | ASV-686 | done | #436 |
 | [ASV-693](ASV-693.md) | Fix the small follow-ups from the Sprint 8 reviews | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-666, ASV-667, ASV-668 | done | #426 |
 | [ASV-699](ASV-699.md) | Audit the finished app against iOS | infra | every other Sprint 8 and Sprint 9 ticket | done | #442 |
-| ASV-700 | Keep and report saved progress that cannot be loaded (added from the audit) | data / ui | ASV-686 | in review <!-- TODO ASV-700 --> | #446 |
+| [ASV-700](ASV-700-load-failure.md) | Keep and report saved progress that cannot be loaded (added from the audit) | data / ui | ASV-686 | done | #446 |
 | [ASV-701](ASV-701-widget-previews-footnote.md) | Widget picker previews and the Pro footnote (added from the audit) | ui | ASV-625, ASV-668, ASV-699 | done | #444 |
 | [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
 | [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
+| ASV-705 | Fix what the exit demo found (added from the demo) | ui | the exit demo | in review <!-- TODO ASV-705 --> | #450 |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -77,7 +78,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | 12 | ASV-688, ASV-690 |
 | last | ASV-699 (needs every other ticket) |
 
-Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702 and 704 (the last four from ASV-699's audit).
+Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702, 704 and 705 (700, 701, 702 and 704 from ASV-699's audit, 705 from the exit demo).
 
 ## Exit demo (orchestrator, emulator, release APK signed with a throwaway key)
 
@@ -98,28 +99,51 @@ Added mid-sprint and in no wave: ASV-674, 675, 700, 701, 702 and 704 (the last f
 - **Not covered:** a pinned shortcut (6.1.2 has none); a reminder tap; process death (only a force stop); a real update through Play; other API levels.
 - Seen: 6.1.2 saves a farm added and then edited in one visit as "Unnamed / Standard" (a fault of the old app, carried over as saved). The farm list is now in name order. The exported `.activities.MainActivity` is gone, so only hand-made shortcuts to it would break.
 
-**Steps 2 to 9, on the final `master`:** <!-- TODO final demo: the orchestrator sends the results, with a short upgrade re-run (ASV-700 changes how the database opens). Then tick the MATRIX "Cut-over" row. --> not yet recorded.
+**Steps 2 to 9** (25 December 2026), at `master` `460e0311` (before ASV-700 merged), on the release APK on an API 35 emulator in airplane mode. No crash and no "not responding" dialog.
 
-Before this run, single tickets saw parts of these steps on an emulator (their close-outs: ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
+| Step | Result |
+|---|---|
+| 2 | Pass |
+| 3 | Pass; answers showed raw wiki markup (ASV-705) |
+| 4 | Pass |
+| 5 | Pass for the three languages named; the **Ask** label was cut in Spanish, French and Brazilian Portuguese (ASV-705) |
+| 6 | Pass; the status bar icons were unreadable on the tablet size (ASV-705) |
+| 7 | **Fail** for a bundle of reminders: tapping it opened the last screen, not Today (ASV-705) |
+| 8 | Partly checked: the "Email Not Available" alert showed, with its three buttons stacked (correct, by ruling). The "To" field with a mail app was not checked |
+| 9 | Pass |
+
+Also found, outside the steps: the keyboard came up after **Set kills** → **Set**, and typing after a prefilled 0 read "0250" (ASV-705). Not checked in this run: the Perfection and Villager Locator widgets (seen in step 1), the widget picker in other languages, other API levels, a physical device.
+
+| Step 3: Abigail, from the assistant's link | Step 5: 日本語 | Step 6: tablet size |
+|---|---|---|
+| ![Abigail's page](demo/03-link-abigail.png) | ![Today in Japanese](demo/05-ja-JP-today.png) | ![Sidebar, grid and Abigail's page](demo/06-tablet-abigail-detail.png) |
+
+**Repeat still owed:** a short upgrade run (ASV-700 changes how the database opens) and the five points ASV-705 fixes. <!-- TODO final demo: the orchestrator sends the results. Then tick the MATRIX "Cut-over" row. -->
+
+Before the exit demo, single tickets saw parts of these steps on an emulator (ASV-683, 686 and the ASV-699 walk); those runs are not the exit demo.
 
 ## Deferred (named so the MATRIX rows tick only for what ships)
 
 | Item | Where | Why |
 |---|---|---|
-| A database that cannot be loaded is not kept or reported (audit G1) | ASV-700, #446 <!-- TODO ASV-700 --> | Not merged yet. |
+| What the exit demo found | ASV-705, #450 <!-- TODO ASV-705 --> | Not merged yet. |
+| Repair of damage the app can read past | BACKLOG 19.36 | ASV-700 keeps and reports the file; it repairs nothing. |
+| Android 10 to 14 | BACKLOG 19.40 to 19.45 | No device or emulator below API 35 was run. |
 | "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
 | Crash reporting (audit G6) | Owner decision (BACKLOG 19.4) | Needs the Firebase console. |
 | The three player-written guides in the assistant | Not planned (DECISIONS D13) | No licence or permission found. |
 | Siri / App Intents | Not ported (D5) | No Android counterpart planned. |
 | Layout, accessibility and test follow-ups | BACKLOG section 19 | |
 
-## Closed
+## Close-out
 
-<!-- TODO close: add ASV-700 and the demo result. -->
+<!-- TODO close: add ASV-705 and the demo repeat. -->
 
-33 tickets are merged, one PR each (the PR column maps them). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" stays open until the exit demo is recorded. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+34 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment. MATRIX ticks the two S8 rows left open and four of the five S9 rows; "Cut-over" waits for the demo repeat. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
 
-The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G1, G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
+The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
+
+**Android 10 to 14** (an audit of `master` `61589db7`, outside the tickets): the unit tests under Robolectric at SDK 29, 31 and 33 ran 4637 tests with 25 failures, none shown to be a fault of the app (24 assume API 35; one, a sidebar cutout case in `SplitShellTest` at API 29, is unexplained). The app's 42 SQL statements and the database migrations 1 to 5 ran on SQLite 3.22, 3.28 and 3.32. No device or emulator below API 35 was run.
 
 ## Owner steps (nothing here blocks a ticket)
 
@@ -130,6 +154,8 @@ Release:
 - Play Console: check that product `pro_update` is active; add licence testers.
 - On a signed test-track build: buy, restore, and a pending purchase.
 - On an internal-testing build: Play's review dialog appears (subject to Play's quota).
+- Try the app on an Android 10 to 13 phone (or approve installing an older system image on the Mac): nothing below Android 15 has been run.
+- On a real device with Google backup: after a backup fails on a damaged database, the earlier cloud copy is still there (expected, not verified).
 
 Rights and privacy:
 
@@ -165,5 +191,6 @@ The two decisions under "Owner steps".
 | A player who declined or completed the old review dialog is never asked again (ASV-683). | Never nag. |
 | The old launch purchase sheet is not ported (ASV-684). | iOS has none (D1, D8). |
 | Two alert buttons sit side by side; a tap outside an alert does nothing (ASV-687). | As iOS. |
-| ASV-674, 675, 700, 701, 702 and 704 were added mid-sprint. | Review findings, a CI failure and the audit. |
+| Saved progress that can be read is always served; only a real failure to open, migrate or read it shows the alert, and nothing is repaired (ASV-700). | A check that fails on harmless damage would lock the player out. |
+| ASV-674, 675, 700, 701, 702, 704 and 705 were added mid-sprint. | Review findings, a CI failure, the audit and the exit demo. |
 | A4 widened: tickets used the emulator under the lock (DECISIONS A24). | The JVM cannot show these. |
