@@ -1,10 +1,5 @@
 package com.pickledgames.stardewvalleyguide.ui.farm
 
-import androidx.compose.ui.test.performTextReplacement
-import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
-import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
-import com.pickledgames.stardewvalleyguide.farm.Season
-import androidx.compose.ui.test.assert
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -16,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
@@ -24,20 +20,26 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isOff
+import androidx.compose.ui.test.isOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.farm.ActivePlayerPreference
 import com.pickledgames.stardewvalleyguide.farm.CoopPlayers
 import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmRoute
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
+import com.pickledgames.stardewvalleyguide.farm.PlayerRecord
+import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
@@ -337,11 +339,15 @@ class FarmSettingsScreenTest {
         for (on in listOf(true, false)) {
             compose.onNodeWithTag(FarmSettingsMetric.REMIXED_TAG).performScrollTo().performClick()
             waitForStored { it.remixedBundles == on }
+            // The next tap reads the drawn state: wait for it too.
+            waitFor(hasTestTag(FarmSettingsMetric.REMIXED_TAG) and if (on) isOn() else isOff())
             assertEquals("the other switch is untouched", false, stored().gingerIslandUnlocked)
         }
         for (on in listOf(true, false)) {
             compose.onNodeWithTag(FarmSettingsMetric.ISLAND_TAG).performScrollTo().performClick()
             waitForStored { it.gingerIslandUnlocked == on }
+            // The next tap reads the drawn state: wait for it too.
+            waitFor(hasTestTag(FarmSettingsMetric.ISLAND_TAG) and if (on) isOn() else isOff())
             assertEquals("the other switch is untouched", false, stored().remixedBundles)
         }
         assertEquals(FarmType.FourCorners, stored().farmType)

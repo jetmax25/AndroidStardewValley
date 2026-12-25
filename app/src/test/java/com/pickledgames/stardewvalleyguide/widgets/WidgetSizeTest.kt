@@ -111,6 +111,10 @@ class WidgetSizeTest {
 
     private fun isWhole(view: TextView?, host: View): Boolean {
         if (view == null || view.height == 0 || view.height < view.layout.height) return false
+        // Nor cut short sideways: every character is on a line, with no ellipsis and inside the view.
+        val layout = view.layout
+        if (layout.getLineEnd(layout.lineCount - 1) < view.text.length) return false
+        if ((0 until layout.lineCount).any { layout.getEllipsisCount(it) > 0 || layout.getLineMax(it) > view.width }) return false
         var bottom = view.bottom
         var parent = view.parent as View
         while (parent !== host) {

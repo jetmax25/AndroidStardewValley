@@ -35,24 +35,39 @@ A bug found on the way: a one or two line fix with its test; anything larger is 
 |---|---|
 | Tests go into the screens' existing test classes | Reuses their hosts; none of those classes is changed by #439 or #441 |
 | The "Possible:" line is pinned by a one-row golden, in a new class | The row clears its children's semantics, so no semantics query sees the drawn words |
-| Today's Bookseller is pinned at the data source, over the bundled table | The drawn row is already tested; only the real calendar day was missing |
+| Today's Bookseller is pinned at the data source, over the bundled table | The drawn row is already tested; only the real calendar day was missing. This test touches no screen |
+| The icon is pinned by the shipped files' SHA-256 | Size and colour checks passed with old or wrong art. This test reads files and the manifest, no screen |
+| Quest facts and respec lines as drawn stay with the existing goldens | The card clears its children's semantics; `quest_detail_*` and `skill_page_*` already draw them |
+| The Kill goals sort is in a new class | PR #439 changes `KillGoalsScreenTest` |
 
 ## Close-out
 
-**Result:** 22 new tests, about 9.5 s of test time on a Mac Studio. No production code changed.
+**Result:** 27 new tests (22, then 5 sort taps after review). No production code changed.
 
 **Bugs:** none found. Compared with iOS `034ccf35` by reading: the Farm Settings controls and the co-op dialogs
 (farmhands are ordered by id on both), the list and detail boxes, the to-do Delete, the two sorts, the floor line and
 the icon art.
+
+**Still model only (no screen test taps the control and reads the result)**
+- "Show all seasons" on the item page: the screenshot test taps it for a golden; what it lists is asserted on the
+  model.
+- The Mines gear card: its content is asserted on the model; a golden draws it.
+
+The sorts for Community Center, Fishing, Cooking energy and health, Crafting and Kill goals were model only and are
+now tapped on screen.
 
 **Still without a test**
 - Banner fade: the alpha is seen rising; its duration is not pinned.
 - Map: the fling after a drag.
 - Tab icons as drawn, and the co-op chrome with the real bars: not in this ticket's scope.
 
+**Drawn lines of the two fact cards:** with `StardewFactCard` drawing none of its first line, the two spoken-label
+tests stay green and `quest_detail_light`, `quest_detail_dark`, `quest_detail_active_light`, `skill_page_level10_light`
+and `skill_page_four_cards_light` fail (`verifyRoborazziDebug`).
+
 **Commands (local)**
-- `verifyRoborazziDebug` over the 19 test classes touched: `BUILD SUCCESSFUL in 1m 42s`
-- `assembleDebug lintDebug`: `BUILD SUCCESSFUL in 2m 33s`
+- `verifyRoborazziDebug` over the touched test classes, after the review changes: `BUILD SUCCESSFUL in 1m 45s`
+- `lintDebug`: `BUILD SUCCESSFUL in 2m 6s`; `assembleDebug` (first round): `BUILD SUCCESSFUL`
 - `tools/sync_ios_content.py --check`, `tools/build_v4_id_map.py --check`, `tools/sync_ios_strings.py --check`,
   `scripts/check_sprites.py`: all passed
 - The full validate command was not run here; CI runs on the PR.
@@ -81,4 +96,18 @@ the icon art.
 | `AdHostTest.anArrivingBannerFadesIn` | banner drawn at full alpha at once |
 | `WidgetSizeTest.theBirthdaysWidget_isTwoByTwo_andDrawsItsNamesWholeAtThatSize` | target cell width 3; 100 dp pushes the words out |
 | `WidgetSizeTest.thePerfectionWidget_isTwoByTwo_andDrawsItsPercentWholeAtThatSize` | target cell width 3; 100 dp pushes the words out |
-| `LauncherTest.theShippedLauncherIcon_isDrawnAtEveryDensity` | the 192 px art replaced by the 48 px one |
+| `LauncherTest.theShippedLauncherIcon_isTheKnownArtAtEveryDensity` | one byte added to the 192 px file |
+
+**Tightened after review, seen failing again**
+| Test | Broken by |
+|---|---|
+| `FarmSettingsScreenTest.farmType_remixedBundles_andGingerIsland_saveWhatIsTapped` | switches drawn stale (always off) |
+| `MapScreenTest.aDragPansTheZoomedMapAndItsPins_andStopsAtTheEdge` | axes swapped; twice the speed; far edge not clamped |
+| `ShopsScreenTest.choosingAToZ_onAShopsStock_reordersTheRows` | choice not saved; choice does not reach the list |
+| `WidgetSizeTest.theBirthdaysWidget_isTwoByTwo_andDrawsItsNamesWholeAtThatSize` | name in 20 dp on one line |
+| `WidgetSizeTest.thePerfectionWidget_isTwoByTwo_andDrawsItsPercentWholeAtThatSize` | percent in 20 dp on one line |
+| `CommunityCenterScreenTest.choosingAToZ_inTheSheet_reordersABundlesRows_andIsSaved` | not saved; not applied |
+| `FishingScreenTest.choosingAToZ_inTheSheet_reordersTheFish_andIsSaved` | not saved; not applied |
+| `CookingScreenTest.sortEnergyThenHealth_highToLow_reordersTheDishes_andIsSaved` | not saved; not applied |
+| `CraftingListScreenTest.choosingAToZ_inTheSheet_reordersTheRecipes_andIsSaved` | not saved; not applied |
+| `KillGoalsSortScreenTest.choosingAToZ_inTheSheet_reordersTheCards_andIsSaved` | not saved; not applied |

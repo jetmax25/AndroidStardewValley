@@ -1,20 +1,15 @@
 package com.pickledgames.stardewvalleyguide.ui.checklists.communitycenter
 
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.hasScrollToIndexAction
-import kotlinx.coroutines.CompletableDeferred
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.getValue
-import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
-import androidx.compose.ui.semantics.getOrNull
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -24,8 +19,10 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -34,6 +31,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
@@ -41,6 +39,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcBundle
+import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CcRoom
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterListModel
 import com.pickledgames.stardewvalleyguide.checklists.communitycenter.CommunityCenterRooms
 import com.pickledgames.stardewvalleyguide.enums.FarmType
@@ -79,6 +78,7 @@ import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import java.io.ByteArrayInputStream
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -505,6 +505,26 @@ class CommunityCenterScreenTest {
         assertEquals("(UNSOURCED)Carrot", carrot.itemId)
         assertNull(graph.item(carrot.itemId!!)!!.spriteKey)
         assertNull(CommunityCenterListMetric.sprite(carrot, graph))
+    }
+
+    /** ASV-702: A–Z, chosen in the sheet, redraws a bundle's rows by name and is saved. */
+    @Test
+    fun choosingAToZ_inTheSheet_reordersABundlesRows_andIsSaved() {
+        show()
+        // The first bundle on screen holding any of them is Spring Crops; its four rows are together.
+        val four = setOf("Parsnip", "Green Bean", "Cauliflower", "Potato")
+        fun springCrops() = rows().map { it.substringBefore(",") }.let { names -> names.drop(names.indexOfFirst { it in four }).take(4) }
+        assertEquals(listOf("Parsnip", "Green Bean", "Cauliflower", "Potato"), springCrops())
+
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER, substring = true).performClick()
+        compose.waitForIdle()
+        compose.onNode(
+            hasContentDescription(ListDisplayOptionsMenu.ALPHABETICAL_TITLE) and hasClickAction() and
+                hasAnyAncestor(hasTestTag(StardewFilterSheetMetric.TEST_TAG)),
+        ).performScrollTo().performClick()
+
+        compose.waitUntil(TIMEOUT) { springCrops() == listOf("Cauliflower", "Green Bean", "Parsnip", "Potato") }
+        assertEquals(ListSort.ALPHABETICAL, listOptions.options(CommunityCenterListModel.LIST_ID).sort)
     }
 
     // iOS CommunityCenterRemixTests ports (list level, left by ASV-202)

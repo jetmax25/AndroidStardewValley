@@ -644,12 +644,17 @@ class MapScreenTest {
 
         drag(Offset(-100f, -60f))
 
-        val moved = info().pan - corner
+        // The finger's own distance, on each axis, against the way it went; the pin moves with the map.
+        assertClose("panned by the drag", corner + Offset(100f, 60f), info().pan)
         val pinMoved = compose.onNodeWithTag(pinTag).fetchSemanticsNode().positionInRoot - pinBefore
-        assertTrue("dragged left and up: $moved", moved != Offset.Zero)
-        assertTrue("the pin went left and up with the map: $pinMoved", pinMoved.x < -50f && pinMoved.y < -20f)
-        drag(Offset(2000f, 2000f))
+        assertClose("the pin moved with the map", Offset(-100f, -60f), pinMoved)
+
+        repeat(3) { drag(Offset(2000f, 2000f)) }
         assertClose("back at the corner, no further", corner, info().pan)
+        repeat(6) { drag(Offset(-2000f, -2000f)) }
+        val size = info().size
+        val far = Offset(size.width * 2f, size.height * 2f)
+        assertClose("stops at the far corner", far, info().pan)
     }
 
     private companion object {

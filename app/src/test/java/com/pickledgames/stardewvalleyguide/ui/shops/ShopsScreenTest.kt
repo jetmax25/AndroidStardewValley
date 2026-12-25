@@ -1057,7 +1057,10 @@ class ShopsScreenTest {
         compose.waitForIdle()
 
         val shown = stockRowTitles()
+        assertTrue("$shown", shown.size > 1)
         assertEquals(aToZ.take(shown.size), shown)
+        val saved = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        assertEquals(ListSort.ALPHABETICAL, ListDisplayOptionsStore(saved).options(ShopStockModel.LIST_ID).sort)
     }
 
     private companion object {

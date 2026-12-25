@@ -245,6 +245,25 @@ class CookingScreenTest {
         assertEquals(CookingModel.HIGH_FIRST_VALUE, saved.extras[CookingModel.ORDER_EXTRA])
     }
 
+    /** ASV-702: the sheet's Energy and Health sorts, high first, reorder the dishes by that figure and are saved. */
+    @Test
+    fun sortEnergyThenHealth_highToLow_reordersTheDishes_andIsSaved() {
+        openFromTheHub()
+        val dishes = runBlocking { CookingModel.dishRows(guideData) }.associateBy { it.name }
+        compose.onNodeWithContentDescription(StardewComponentStrings.SORT_AND_FILTER).performClick()
+        compose.waitForIdle()
+
+        fun check(title: String, sort: CookingSort, figure: (String) -> Int) {
+            sheetPill(title).performScrollTo().performClick()
+            compose.waitForIdle()
+            sheetPill(ListDisplayOptionsMenu.HIGH_TO_LOW_TITLE).performScrollTo().performClick()
+            waitForRows { names -> names.map(figure).let { it == it.sortedDescending() } }
+            assertEquals(sort.raw, listOptions.options(CookingModel.LIST_ID).customSort)
+        }
+        check(CookingModel.ENERGY_TITLE, CookingSort.ENERGY) { dishes.getValue(it).stats.energy!! }
+        check(CookingModel.HEALTH_TITLE, CookingSort.HEALTH) { dishes.getValue(it).stats.health!! }
+    }
+
     @Test
     fun tickingFriedEgg_storesEventIds28_andMissingHidesIt() {
         openFromTheHub()
