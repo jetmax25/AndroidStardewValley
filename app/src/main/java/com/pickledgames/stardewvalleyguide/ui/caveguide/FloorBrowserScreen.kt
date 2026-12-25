@@ -41,13 +41,14 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
+import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
+import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
-import com.pickledgames.stardewvalleyguide.ui.design.askBubblePadding
 
 /*
  * ASV-570: the floor browser, iOS `MinesFloorBrowserView` and `CaveGuideListHostingController`
@@ -269,7 +270,11 @@ private fun FloorList(
     modifier: Modifier,
     rows: LazyListScope.() -> Unit,
 ) {
-    LazyColumn(modifier = modifier, state = scroll.list, contentPadding = askBubblePadding()) {
+    LazyColumn(
+        modifier = modifier.closesKeyboardOnDrag(scroll.list.interactionSource),
+        state = scroll.list,
+        contentPadding = askBubblePadding(),
+    ) {
         item(key = "stardew.list.header") {
             StardewListHeader(
                 placeholder = FloorBrowserModel.PLACEHOLDER,
