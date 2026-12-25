@@ -190,7 +190,6 @@ private fun ResourceFinder(
     // Before the farm's rows are read, the saved field and pick say which of the two is on screen.
     val scroll = rememberFinderScroll(
         showsResults = if (state.isLoaded) state.showsResults else StardewListSearch(search).isActive && picked == null,
-        search = state.search,
         picked = state.selectedItemId,
     )
     FinderList(scroll, search, { text -> search = text; model.setSearch(text) }, modifier) {
@@ -221,15 +220,13 @@ private fun ResourceFinder(
 
 /**
  * The scroll position of what the finder shows: the result list and the picked item's page (with the chips) each have
- * their own, so a pick from far down the results opens its page at the top. A new search starts the results at the top
- * (where the field is) and a new pick starts its page there. Both are kept for Back and a rotation: the rows arrive
- * after the first measure (header only), which a plain list state would clamp.
+ * their own, so a pick from far down the results opens its page at the top, and a new pick starts its page there. Both
+ * are kept for Back and a rotation: the rows arrive after the first measure (header only), which a plain list state
+ * would clamp. Typing a new search needs no reset: the focused field is brought into view.
  */
 @Composable
-private fun rememberFinderScroll(showsResults: Boolean, search: String, picked: String?): StardewListScrollState {
-    val results = rememberSaveable(StardewListSearch(search).text, saver = StardewListScrollState.Saver) {
-        StardewListScrollState()
-    }
+private fun rememberFinderScroll(showsResults: Boolean, picked: String?): StardewListScrollState {
+    val results = rememberSaveable(saver = StardewListScrollState.Saver) { StardewListScrollState() }
     val page = rememberSaveable(picked, saver = StardewListScrollState.Saver) { StardewListScrollState() }
     LaunchedEffect(results) { results.restoreWhenRowsArrive() }
     LaunchedEffect(page) { page.restoreWhenRowsArrive() }
