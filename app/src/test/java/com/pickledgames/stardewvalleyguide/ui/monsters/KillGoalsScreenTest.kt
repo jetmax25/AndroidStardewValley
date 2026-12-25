@@ -370,6 +370,7 @@ class KillGoalsScreenTest {
         // A tap on the scrim, away from the prompt's card, does nothing, as iOS's alert.
         compose.onNodeWithTag(KillGoalsTags.SCRIM).performTouchInput { click(Offset(width / 2f, 8f)) }
         compose.waitForIdle()
+        assertEquals("the scrim did not take the tap", 1, scrimTaps())
         assertTrue("a tap outside closed the prompt", hasTag(KillGoalsTags.PROMPT))
     }
 
@@ -423,7 +424,7 @@ class KillGoalsScreenTest {
     /**
      * ASV-445 (11.2.1, first half): the Set kills prompt is modal over the whole window, tab strip included, as iOS's
      * `.alert`. A tap lands on the topmost window at the Explore tab's label: with the prompt in its own full-window
-     * dialog that is the prompt's scrim (the prompt stays, ASV-687), and the route stays. With the old in-screen scrim, which stopped
+     * dialog that is the prompt's scrim, which takes it (ASV-687: counted, and the prompt stays), and the route stays. With the old in-screen scrim, which stopped
      * above the tab strip, the same tap reached the tab and switched to Explore: this failed with
      * "expected:<tab/Checklists/monsters/goals> but was:<tab/Explore/root>".
      */
@@ -441,9 +442,13 @@ class KillGoalsScreenTest {
         assertEquals("tab/Checklists/monsters/goals", route())
         // The tap landed on the scrim, not past its window's edge: the scrim covered the tab's label.
         assertTrue("the scrim stops at $scrimSize, the tab's label is at ${label - scrim}", covered)
+        assertEquals("the scrim did not take the tap", 1, scrimTaps())
         assertTrue("a tap outside closed the prompt", hasTag(KillGoalsTags.PROMPT))
         assertEquals(0, storedKills(SLIMES))
     }
+
+    private fun scrimTaps(): Int =
+        compose.onNodeWithTag(KillGoalsTags.SCRIM).fetchSemanticsNode().config[KillGoalsTags.SCRIM_TAPS]
 
     /**
      * ASV-445 (11.9.1): the card's TalkBack actions in iOS's order (`MonstersViews.swift:146-155`: "Mark done", then

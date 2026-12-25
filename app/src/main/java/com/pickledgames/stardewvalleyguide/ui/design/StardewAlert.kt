@@ -24,7 +24,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +50,15 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 
 /**
- * One button of a [StardewAlert]: [title] is already translated, [isCancel] draws it bold (iOS's `.cancel`, put it
- * last). [onClick] closes the alert itself: the alert stays up as long as its caller composes it.
+ * Where each [StardewAlert] that is up puts its `onDismissRequest`, for the shell to close them all as a deep link
+ * arrives (ASV-687). Null where none can.
+ */
+val LocalAlertDismissers = staticCompositionLocalOf<MutableSet<() -> Unit>?> { null }
+
+/**
+ * One button of a [StardewAlert]: [title] is already translated, [isCancel] marks iOS's `.cancel`: drawn bold and
+ * placed by the alert (leading of two side by side, else last), wherever it stands in the list. [onClick] closes the
+ * alert itself: the alert stays up as long as its caller composes it.
  */
 class StardewAlertAction(
     val title: String,
@@ -62,8 +73,9 @@ class StardewAlertAction(
  * no ripple (D3). Two actions sit side by side, the cancel one leading, as iOS's alert; they stack when a title does not
  * fit half the card. One, three or more stack, in the order given with the cancel one last.
  *
- * - A tap outside the card does nothing, as iOS's alert. Only a button, or system Back ([onDismissRequest], as each
- *   Android alert did before this component), closes it.
+ * - A tap outside the card does nothing, as iOS's alert. A button closes it, and so do system Back and a deep link
+ *   ([onDismissRequest] for both; a link reaches it through [LocalAlertDismissers], so the caller's saved flag is
+ *   cleared and the alert never comes up again over another page).
  * - TalkBack: the card's pane title is [title]; [title] and [message] are one stop, so both are read together.
  * - The card keeps clear of the system bars and the keyboard, and scrolls as a whole when it is taller than what is
  *   left (large text, landscape).
@@ -82,6 +94,13 @@ fun StardewAlert(
 ) {
     // Back handed to the activity (not the dialog's window) closes the alert too, never the screen under it.
     BackHandler(onBack = onDismissRequest)
+    val dismissers = LocalAlertDismissers.current
+    val dismiss by rememberUpdatedState(onDismissRequest)
+    DisposableEffect(dismissers) {
+        val close = { dismiss() }
+        dismissers?.add(close)
+        onDispose { dismissers?.remove(close) }
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(

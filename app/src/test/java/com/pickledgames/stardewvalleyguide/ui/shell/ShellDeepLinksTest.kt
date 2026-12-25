@@ -42,6 +42,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.ui.more.MoreRoutes
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.performScrollToNode
+import com.pickledgames.stardewvalleyguide.testing.WideWindows
+import com.pickledgames.stardewvalleyguide.ui.more.MoreScreenTest
+import com.pickledgames.stardewvalleyguide.more.MoreTags
+import com.pickledgames.stardewvalleyguide.more.MoreStrings
+import com.pickledgames.stardewvalleyguide.ui.caveguide.CaveGuideRoutes
+import com.pickledgames.stardewvalleyguide.ui.caveguide.PrepChecklistTags
 
 /**
  * ASV-625 (iOS `WidgetSnapshotWiringTests` routing cases): where [openDeepLink] lands, what [deepLinkOf] accepts, and
@@ -73,6 +83,8 @@ class ShellDeepLinksTest {
     ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
     private val environment = ShellEnvironment(GuideDataTestFiles.guideData(), store, composer)
     private lateinit var nav: NavHostController
+    private lateinit var columns: DetailColumns
+    private val tester by lazy { StateRestorationTester(compose) }
 
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
     private val beach = db.getFarmDao().insertFarm(Farm("Beach", FarmType.Beach))
@@ -87,14 +99,15 @@ class ShellDeepLinksTest {
     private fun showShell() {
         ShellProgressKeys.onRead = { keys += it }
         preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, home).commit()
-        compose.setContent {
+        tester.setContent {
             nav = rememberNavController()
+            columns = rememberDetailColumns(nav)
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(
                     LocalShellEnvironment provides environment,
                     LocalProServices provides ProServices(FakeProPurchases(), MutableStateFlow(false)),
                 ) {
-                    StardewShell(farmName = null, navController = nav)
+                    StardewShell(farmName = null, navController = nav, detailColumns = columns)
                 }
             }
         }
@@ -114,7 +127,7 @@ class ShellDeepLinksTest {
     }
 
     private fun open(link: WidgetDeepLink.Host) {
-        compose.runOnUiThread { nav.openDeepLink(link) }
+        compose.runOnUiThread { nav.openDeepLink(link, columns) }
         compose.waitForIdle()
     }
 
@@ -182,6 +195,81 @@ class ShellDeepLinksTest {
         assertEquals(ChecklistsHubRoute.Perfection.route, route())
         assertNull("the alert is still pending", composer.alertMessage)
     }
+
+    /**
+     * ASV-687: in a wide window the page stands in a detail column, which a link takes off while its back stack entry
+     * is still resumed; the alert closes all the same.
+     */
+    @Test
+    @Config(qualifiers = WideWindows.TABLET)
+    fun aLinkClosesTheAlertOfAPageInTheDetailColumn() {
+        noMailApp = true
+        showShell()
+        compose.runOnUiThread { ShellNavigator(nav, columns).openItem(ShellTab.Today, "(O)24") }
+        compose.waitForIdle()
+        assertEquals("the item stands in the column", ShellTab.Today.rootRoute, route())
+        compose.runOnUiThread { composer.present(FeedbackKind.DATA_ISSUE, "Item: Parsnip") }
+        waitForText(FeedbackComposer.EMAIL_NOT_AVAILABLE)
+
+        open(WidgetDeepLink.Host.PERFECTION)
+
+        assertNull("the alert is still pending", composer.alertMessage)
+        push(MoreRoutes.more(ShellTab.Checklists))
+        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertDoesNotExist()
+    }
+
+    /** ASV-687: the privacy alert is saved with its page, so it stays through a restore, and a link clears the save. */
+    @Test
+    @Config(application = MoreScreenTest.ConsentApp::class)
+    fun aLinkAwayFromThePrivacyAlertClosesItForGood() {
+        val sdk = ApplicationProvider.getApplicationContext<MoreScreenTest.ConsentApp>().sdk
+        sdk.privacyOptionsRequired = true
+        showShell()
+        select(ShellTab.Explore)
+        push(MoreRoutes.more(ShellTab.Explore))
+        waitForTag(MoreTags.ROOT)
+        compose.onNodeWithTag(MoreTags.ROOT).performScrollToNode(hasTestTag(MoreTags.PRIVACY_OPTIONS))
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).performClick()
+        compose.waitForIdle()
+        compose.runOnUiThread { sdk.privacyForms.last()(IllegalStateException("UMP 1")) }
+        waitForText(MoreStrings.PRIVACY_UNAVAILABLE_TITLE)
+        tester.emulateSavedInstanceStateRestore()
+        waitForText(MoreStrings.PRIVACY_UNAVAILABLE_TITLE)
+
+        open(WidgetDeepLink.Host.TODAY)
+        select(ShellTab.Explore)
+
+        assertEquals("the tab keeps its page", MoreRoutes.more(ShellTab.Explore), route())
+        waitForTag(MoreTags.ROOT)
+        compose.onNodeWithText(MoreStrings.PRIVACY_UNAVAILABLE_TITLE).assertDoesNotExist()
+    }
+
+    /** ASV-687: a link closes any [com.pickledgames.stardewvalleyguide.ui.design.StardewAlert], as its Cancel would. */
+    @Test
+    fun aLinkAwayFromTheAddItemPromptClosesItForGood() {
+        showShell()
+        select(ShellTab.Explore)
+        push(CaveGuideRoutes.prep(ShellTab.Explore))
+        waitForTag(PrepChecklistTags.LIST)
+        compose.waitUntil(TIMEOUT) {
+            runCatching { compose.onNodeWithTag(PrepChecklistTags.LIST).performScrollToNode(hasTestTag(PrepChecklistTags.ADD)) }.isSuccess
+        }
+        compose.onNodeWithTag(PrepChecklistTags.ADD).performClick()
+        waitForTag(PrepChecklistTags.PROMPT)
+
+        open(WidgetDeepLink.Host.TODAY)
+        select(ShellTab.Explore)
+
+        assertEquals("the tab keeps its page", CaveGuideRoutes.prep(ShellTab.Explore), route())
+        waitForTag(PrepChecklistTags.LIST)
+        compose.onNodeWithTag(PrepChecklistTags.PROMPT).assertDoesNotExist()
+    }
+
+    private fun waitForTag(tag: String) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun waitForText(text: String) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
     fun aStardewguideLinkGoesToTheRouter() {

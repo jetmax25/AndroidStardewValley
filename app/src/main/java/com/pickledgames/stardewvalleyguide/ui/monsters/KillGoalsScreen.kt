@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +46,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -118,6 +120,9 @@ object KillGoalsTags {
 
     /** The scrim behind the Set kills prompt (a tap does nothing; never a TalkBack stop). */
     const val SCRIM: String = "monsters.setKills.scrim"
+
+    /** How many taps the scrim has taken: no TalkBack service reads it, the tests do. */
+    val SCRIM_TAPS = SemanticsPropertyKey<Int>("MonstersSetKillsScrimTaps")
 
     /** The Set kills prompt's number field. */
     const val KILLS_FIELD: String = "monsters.setKills.field"
@@ -472,15 +477,17 @@ private fun SetKillsPromptContent(
     val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.tint)
     val buttonStyle = body.copy(color = colors.tint, shadow = null)
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
-        // The scrim: a tap on it does nothing, as iOS's alert keeps until a button is tapped; TalkBack never stops on it.
+        // The scrim: it takes a tap and does nothing with it, as iOS's alert keeps until a button is tapped; TalkBack
+        // never stops on it, and nothing on it takes the keyboard's focus.
+        var taps by remember { mutableIntStateOf(0) }
         Box(
             Modifier
                 .matchParentSize()
                 .testTag(KillGoalsTags.SCRIM)
                 .background(KillGoalsMetric.scrim)
-                // Cleared before the tap, so the tap's semantics are cleared too (ASV-304, amendment (c)).
-                .clearAndSetSemantics {}
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+                // ASV-304, amendment (c): no semantics of its own for TalkBack.
+                .clearAndSetSemantics { this[KillGoalsTags.SCRIM_TAPS] = taps }
+                .pointerInput(Unit) { detectTapGestures { taps++ } },
         )
         Column(
             verticalArrangement = Arrangement.spacedBy(StardewSpace.m),

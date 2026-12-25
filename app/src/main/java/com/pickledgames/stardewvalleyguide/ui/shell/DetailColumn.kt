@@ -100,6 +100,9 @@ class DetailColumns internal constructor(
     /** Closes the chat and drops its conversation, while it is open (ASV-682); the chat sets it. */
     internal var dismissChat: (() -> Unit)? = null
 
+    /** Each closes one [com.pickledgames.stardewvalleyguide.ui.design.StardewAlert] that is up (ASV-687). */
+    internal val dismissAlerts = mutableSetOf<() -> Unit>()
+
     /** What takes the content column's page off next is not the player leaving it (ASV-682: a link in the chat). */
     fun forgetContent() {
         contentTracker?.forget()

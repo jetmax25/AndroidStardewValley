@@ -26,6 +26,9 @@ fun NavHostController.openDeepLink(link: WidgetDeepLink.Host, columns: DetailCol
     // ASV-682: a link closes the chat, so that its destination is what the player sees (iOS
     // `ShellHostViewController.open`, `ShellHostViewController.swift:416-421`).
     columns?.dismissChat?.invoke()
+    // ASV-687: and any alert, which would otherwise be saved with the page the link leaves and come up again. Each
+    // closes as its cancel would, before the stacks move.
+    columns?.dismissAlerts?.toList()?.forEach { it() }
     // ASV-671: a link replaces its section's detail (iOS `show(on:)`, `AppShellCoordinator.swift:370-381`), and is not
     // the player leaving it, so it closes before the stack moves. The Pro page keeps it, as iOS `openPurchases` does.
     // ASV-683: nor is the content column's page the link takes off (iOS `show(on:)`'s `dwell.forget`); the Pro page

@@ -7,7 +7,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -17,8 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
@@ -155,18 +152,12 @@ fun rememberFeedbackComposer(): FeedbackComposer {
 /**
  * Draws [composer]'s "Email Not Available" alert while it is up, as iOS's three-action `UIAlertController` draws it
  * (BACKLOG 8.3.2): a [StardewAlert] with the message and "Copy Address", "Copy Address & Device Info" and "OK" in iOS
- * order, "OK" (iOS's `.cancel`) last and bold. A tap outside keeps it; Back dismisses it. Leaving its page (a deep link)
- * closes it, so it never comes up on another one. Place it once in the screen that calls [FeedbackComposer.present]; it
- * needs a [StardewTheme].
+ * order, "OK" (iOS's `.cancel`) last and bold. A tap outside keeps it; Back dismisses it; a deep link closes it
+ * ([StardewAlert]), so it never comes up on another page. Place it once in the screen that calls
+ * [FeedbackComposer.present]; it needs a [StardewTheme].
  */
 @Composable
 fun FeedbackAlertHost(composer: FeedbackComposer) {
-    // The page's own lifecycle (its back stack entry): no longer resumed as it is left. A redraw that only moves this
-    // host happens on a resumed page, and after a rotation the alert was saved before this runs.
-    val page = LocalLifecycleOwner.current
-    DisposableEffect(composer, page) {
-        onDispose { if (!page.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) composer.dismissAlert() }
-    }
     val message = composer.alertMessage ?: return
     StardewAlert(
         title = FeedbackComposer.EMAIL_NOT_AVAILABLE,
