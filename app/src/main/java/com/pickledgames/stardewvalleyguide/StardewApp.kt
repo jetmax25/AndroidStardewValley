@@ -18,14 +18,9 @@ import com.pickledgames.stardewvalleyguide.reminders.ReminderScheduler
 import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
-import dagger.android.AndroidInjector
-import dagger.android.DispatchingAndroidInjector
-import dagger.android.HasAndroidInjector
-import javax.inject.Inject
 
-open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
+open class StardewApp : Application(), AdSdkProvider {
 
-    @Inject lateinit var androidInjector : DispatchingAndroidInjector<Any>
     val component: AppComponent by lazy {
         DaggerAppComponent
                 .builder()
@@ -41,7 +36,6 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
         L10n.install(this)
         // A process started by a language change keeps the channel's old name until something posts.
         renameReminderChannel()
-        component.inject(this)
         registerDailyDomains()
         AndroidThreeTen.init(this)
         Fresco.initialize(this)
@@ -76,8 +70,8 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
     }
 
     /**
-     * Starts the Google Mobile Ads SDK, for the old screens: `MainActivity` calls it for a free player only. The new
-     * shell starts it behind consent (`ads/AdHost.kt`, ASV-605).
+     * Starts the Google Mobile Ads SDK at once. Nothing in the app calls it since the old screens went (ASV-684):
+     * the shell starts the SDK behind consent (`ads/AdHost.kt`, ASV-605). Kept for `StardewAppAdsInitTest`.
      */
     fun startAdsSdk() {
         initializeAds()
@@ -109,10 +103,6 @@ open class StardewApp : Application(), HasAndroidInjector, AdSdkProvider {
      * `NoReviewRequester`.
      */
     open fun reviewRequester(): ReviewRequester = playReviewRequester
-
-    override fun androidInjector(): AndroidInjector<Any> {
-        return androidInjector
-    }
 
     companion object {
         const val PREFS = "PREFS"

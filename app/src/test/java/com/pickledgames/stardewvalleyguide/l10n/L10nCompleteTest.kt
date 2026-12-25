@@ -10,8 +10,8 @@ import java.io.File
  * [L10nSourceTest] proves it has no unwrapped text) or is one that draws nothing on the new shell. A new package, or a
  * new file outside every listed path, fails here until a translation group lists it.
  *
- * The packages in [DRAWS_NOTHING] were checked file by file at ASV-669: they hold the old View app (out of scope until
- * the cut-over deletes it, ASV-684) and code with no words of its own. The strings the new shell reaches in them are
+ * The packages in [DRAWS_NOTHING] were checked file by file at ASV-669: they hold what is left of the old View app
+ * (ASV-684 deleted its screens) and code with no words of its own. The strings the new shell reaches in them are
  * ids, table, column, file and drawable names, log messages, guide data's own game names (D9, never translated) and
  * `repositories/FarmRepository.kt`'s stored farm name "Unnamed" (identity: drawn through `farm/FarmDisplayName.kt`).
  */
@@ -104,8 +104,8 @@ class L10nCompleteTest {
 
     private companion object {
         val DRAWS_NOTHING = setOf(
-            "activities", "adapters", "fragments", "views", "interfaces", "dagger", "database", "repositories",
-            "models", "managers", "utils", "migration", "guidedata", "l10n",
+            "views", "interfaces", "dagger", "database", "repositories", "models", "managers", "utils", "migration",
+            "guidedata", "l10n",
         )
 
         /** File by file, outside those packages: path to why it draws nothing. */
@@ -119,14 +119,13 @@ class L10nCompleteTest {
         /** Platform UI. `android.app.NotificationManager` and `NotificationChannel` alone draw no words. */
         val VIEWS = Regex("""import android\.widget\.|\bToast\.makeText|android\.app\.Notification\b""")
 
-        /** The shipped View app, deleted at the cut-over (ASV-684). */
-        val OLD_VIEW_APP = setOf("activities", "adapters", "fragments", "views", "interfaces")
+        /** What is left of the shipped View app: its layouts still use `views/SignTextView.kt` (ASV-686). */
+        val OLD_VIEW_APP = setOf("views", "interfaces")
 
         /** File by file: View code the old app calls, whose words are Android string resources. */
         val VIEW_EXCEPTIONS = mapOf(
             "managers/PurchasesManager.kt" to "the old app's billing toast, a string resource",
             "utils/Extensions.kt" to "underlines an old View's text",
-            "utils/FragmentUtil.kt" to "the old fragments' helpers, string resources",
             "utils/ImageUtil.kt" to "sets an old View's drawable",
         )
     }

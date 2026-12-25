@@ -15,7 +15,6 @@ import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.migration.TrackerKey
 import com.pickledgames.stardewvalleyguide.migration.V4IdMap
 import com.pickledgames.stardewvalleyguide.pro.LaunchCounter
-import com.pickledgames.stardewvalleyguide.repositories.FarmRepository
 import com.pickledgames.stardewvalleyguide.review.NoReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
@@ -36,7 +35,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 
 /**
- * ASV-683: a version 6.1.2 install (database v4, its preferences) updated and opened from the launcher. The real
+ * ASV-683: a version 6.1.2 install (database v3, as released, and v4; its preferences) updated and opened from the launcher. The real
  * application, database and migration; only the ads SDK and Play's review are fakes.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -62,7 +61,7 @@ class UpgradeFrom612Test(private val seed: SeedDatabases.Seed) {
     fun install() {
         SeedDatabases.install(app, seed.resource, DATABASE)
         preferences.edit()
-            .putLong(FarmRepository.SELECTED_FARM_ID, 2)
+            .putLong(SELECTED_FARM_ID, 2)
             .putBoolean("is_pro", true)
             .putInt(LaunchCounter.NUMBER_OF_LOGINS, 7)
             .commit()
@@ -119,7 +118,7 @@ class UpgradeFrom612Test(private val seed: SeedDatabases.Seed) {
             assertEquals("farm $id", expected, ticked)
         }
 
-        assertEquals(2L, preferences.getLong(FarmRepository.SELECTED_FARM_ID, -1))
+        assertEquals(2L, preferences.getLong(SELECTED_FARM_ID, -1))
         assertEquals(farms.single { it.id == 2L }.displayName, activity.shellFarmName?.value)
         assertTrue("Pro is kept", preferences.getBoolean("is_pro", false))
         assertEquals("one launch, counted once", 8, preferences.getInt(LaunchCounter.NUMBER_OF_LOGINS, 0))
@@ -157,10 +156,13 @@ class UpgradeFrom612Test(private val seed: SeedDatabases.Seed) {
 
     companion object {
         private const val DATABASE = "STARDEW"
+
+        /** 6.1.2's key, spelled out: the update must read what that version wrote. */
+        private const val SELECTED_FARM_ID = "FarmRepository_SELECTED_FARM_ID"
         private const val TIMEOUT = 30_000L
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
-        fun seeds(): List<SeedDatabases.Seed> = SeedDatabases.all.filter { it.userVersion == 4 }
+        fun seeds(): List<SeedDatabases.Seed> = SeedDatabases.all
     }
 }

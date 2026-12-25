@@ -21,6 +21,15 @@ VERSION_NAME = "7.0.0"
 ALIAS = f"{PACKAGE}.activities.SplashActivity"
 SHELL = f"{PACKAGE}.ui.shell.ShellActivity"
 RECEIVERS = [f"{PACKAGE}.widgets.{name}WidgetReceiver" for name in ("Birthdays", "Locator", "Perfection")]
+REMINDER_ALARM = f"{PACKAGE}.reminders.ReminderAlarmReceiver"
+REMINDER_RESCHEDULE = f"{PACKAGE}.reminders.ReminderRescheduleReceiver"
+# What the system sends that must schedule the reminders again.
+RESCHEDULE_ACTIONS = {
+    "android.intent.action.BOOT_COMPLETED",
+    "android.intent.action.MY_PACKAGE_REPLACED",
+    "android.intent.action.TIMEZONE_CHANGED",
+    "android.intent.action.TIME_SET",
+}
 # The app's own components another app may start: the launcher, the shell (its `stardewguide` links) and the three
 # widget receivers, which the home screen's widget host updates.
 EXPORTED = {ALIAS, SHELL, *RECEIVERS}
@@ -171,7 +180,12 @@ def main():
             "the shell has no stardewguide VIEW filter (DEFAULT, not BROWSABLE)",
         )
 
-    for name in RECEIVERS:
+    reschedule = by_name.get(REMINDER_RESCHEDULE)
+    if reschedule is not None:
+        heard = set().union(*(actions for actions, _, _ in filters(reschedule)))
+        check(heard >= RESCHEDULE_ACTIONS, f"{REMINDER_RESCHEDULE} does not hear {sorted(RESCHEDULE_ACTIONS - heard)}")
+
+    for name in [*RECEIVERS, REMINDER_ALARM, REMINDER_RESCHEDULE]:
         receiver = by_name.get(name)
         check(receiver is not None, f"{name} is not declared")
         if receiver is not None:

@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.guidedata.AssetGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.managers.AdsManager
 import com.pickledgames.stardewvalleyguide.managers.AnalyticsManager
 import com.pickledgames.stardewvalleyguide.managers.LoginManager
 import com.pickledgames.stardewvalleyguide.managers.PurchasesManager
@@ -38,12 +37,6 @@ class AppModule(private val stardewApp: StardewApp) {
     @Singleton
     fun providesSharedPreferences(): SharedPreferences {
         return stardewApp.getSharedPreferences(StardewApp.PREFS, MODE_PRIVATE)
-    }
-
-    @Provides
-    @Singleton
-    fun providesAdsManager(stardewApp: StardewApp, purchasesManager: PurchasesManager): AdsManager {
-        return AdsManager(stardewApp, purchasesManager)
     }
 
     @Provides
