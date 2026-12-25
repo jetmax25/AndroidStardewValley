@@ -153,55 +153,63 @@ private fun ResourceFinder(
     val farmId by remember(deps.farmStore) { deps.farmStore.currentFarmId() }.collectAsState(initial = null)
     val id = farmId
     val player = rememberChecklistPlayer()
-    if (tables == null || id == null) {
-        // Only the field draws here: nothing to scroll, and the saved positions wait for the rows.
-        FinderList(remember { StardewListScrollState() }, search, { search = it }, modifier) {}
-        return
-    }
-    val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore)
-    val openers = remember(id) { FinderOpeners() }
-    val model = remember(tables, id, player, deps.farmStore) {
-        ResourceFinderModel(
-            tables = tables,
-            store = deps.farmStore,
-            farmId = id,
-            scope = modelScope,
-            player = player,
-            openItem = { itemId -> openers.openItem?.invoke(itemId) },
-            showMonster = { monsterId -> openers.showMonster?.invoke(monsterId) },
-            initialSearch = search,
-            initialSelection = picked,
-        ).also(onModelBuilt)
-    }
-    LaunchedEffect(model) { model.state.collect { picked = it.selectedItemId } }
-    val currentDeps by rememberUpdatedState(deps)
-    DisposableEffect(model, tab, tables) {
-        val openItem: (String) -> Unit = { itemId -> currentDeps.openItem(itemId) }
-        val showMonster: (String) -> Unit = { monsterId ->
-            pushMonster(tables, tab, monsterId) { route -> currentDeps.push(route) }
+    // One [FinderList] for the field alone and the page under it: a second call would be a second list, and the field
+    // the player is typing in would lose its focus as the farm is read. So the model is null until it can be built.
+    val model = if (tables != null && id != null) {
+        val modelScope = rememberKeyedScope(tables, id, player, deps.farmStore)
+        val openers = remember(id) { FinderOpeners() }
+        val model = remember(tables, id, player, deps.farmStore) {
+            ResourceFinderModel(
+                tables = tables,
+                store = deps.farmStore,
+                farmId = id,
+                scope = modelScope,
+                player = player,
+                openItem = { itemId -> openers.openItem?.invoke(itemId) },
+                showMonster = { monsterId -> openers.showMonster?.invoke(monsterId) },
+                initialSearch = search,
+                initialSelection = picked,
+            ).also(onModelBuilt)
         }
-        openers.openItem = openItem
-        openers.showMonster = showMonster
-        onDispose {
-            if (openers.openItem === openItem) openers.openItem = null
-            if (openers.showMonster === showMonster) openers.showMonster = null
+        LaunchedEffect(model) { model.state.collect { picked = it.selectedItemId } }
+        val currentDeps by rememberUpdatedState(deps)
+        DisposableEffect(model, tab, tables) {
+            val openItem: (String) -> Unit = { itemId -> currentDeps.openItem(itemId) }
+            val showMonster: (String) -> Unit = { monsterId ->
+                pushMonster(tables, tab, monsterId) { route -> currentDeps.push(route) }
+            }
+            openers.openItem = openItem
+            openers.showMonster = showMonster
+            onDispose {
+                if (openers.openItem === openItem) openers.openItem = null
+                if (openers.showMonster === showMonster) openers.showMonster = null
+            }
         }
+        model
+    } else {
+        null
     }
-    val state by model.state.collectAsState()
+    val state = model?.state?.collectAsState()?.value
+    val loaded = state?.takeIf { it.isLoaded }
     // Before the farm's rows are read, the saved field and pick say which of the two is on screen.
-    val scroll = rememberFinderScroll(
-        showsResults = if (state.isLoaded) state.showsResults else StardewListSearch(search).isActive && picked == null,
-        picked = state.selectedItemId,
-    )
-    FinderList(scroll, search, { text -> search = text; model.setSearch(text) }, modifier) {
-        if (!state.isLoaded) return@FinderList
-        if (state.showsResults) {
-            state.noResultsMessage?.let { message ->
+    val scroll = if (model != null && state != null) {
+        rememberFinderScroll(
+            showsResults = loaded?.showsResults ?: (StardewListSearch(search).isActive && picked == null),
+            picked = state.selectedItemId,
+        )
+    } else {
+        // Only the field draws here: nothing to scroll, and the saved positions wait for the rows.
+        remember { StardewListScrollState() }
+    }
+    FinderList(scroll, search, { text -> search = text; model?.setSearch(text) }, modifier) {
+        if (tables == null || model == null || loaded == null) return@FinderList
+        if (loaded.showsResults) {
+            loaded.noResultsMessage?.let { message ->
                 item(key = "caveGuide.finder.noResults") {
                     StardewCenteredRow(message, Modifier.stardewRowInset().testTag(ResourceFinderTags.NO_RESULTS))
                 }
             }
-            items(state.results, key = { "caveGuide.finder.result.${it.id}" }) { item ->
+            items(loaded.results, key = { "caveGuide.finder.result.${it.id}" }) { item ->
                 StardewRow(
                     title = item.name,
                     sprite = ItemSprite.of(tables.items, item.id, item.name),
@@ -211,10 +219,10 @@ private fun ResourceFinder(
                 )
             }
         } else {
-            if (state.chips.isNotEmpty()) {
-                item(key = "caveGuide.finder.chips") { FinderChipFlow(state.chips, onSelect = model::select) }
+            if (loaded.chips.isNotEmpty()) {
+                item(key = "caveGuide.finder.chips") { FinderChipFlow(loaded.chips, onSelect = model::select) }
             }
-            state.selection?.let { selection -> detail(selection, tables, model) }
+            loaded.selection?.let { selection -> detail(selection, tables, model) }
         }
     }
 }
