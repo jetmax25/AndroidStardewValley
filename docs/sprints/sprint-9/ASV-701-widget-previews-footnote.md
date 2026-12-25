@@ -48,6 +48,8 @@ Each new or changed test is seen failing with its behaviour broken, recorded in 
 
 **Commands** (local; the full validate command is left to CI): `assembleDebug assembleRelease lintDebug testDebugUnitTest` over `widgets`, `pro`, `l10n` and `assistant`, and the Python checks. `verifyRoborazziDebug`'s goldens were recorded for the preview, Pro, language and widget screenshot classes.
 
+**APK size** (release, unsigned): 62,182,354 → 62,514,456 bytes, +332,102 (the 42 WebP files are 267,532 of it).
+
 **Goldens changed, opened:** `pro_{free,owned}_{light,dark}`, `l10n_paywall_{de,zh-Hans}`: the footnote now ends with the assistant and is one line longer. The widget goldens are unchanged by moving their renderer to `WidgetRendering.kt`.
 
 **Each new or changed test seen failing:**
