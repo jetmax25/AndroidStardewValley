@@ -24,6 +24,7 @@ import com.pickledgames.stardewvalleyguide.review.ReviewPromptPolicy
 import com.pickledgames.stardewvalleyguide.review.ReviewPrompter
 import com.pickledgames.stardewvalleyguide.review.ReviewSuppression
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
+import com.pickledgames.stardewvalleyguide.widgets.WidgetSnapshotStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,7 +64,7 @@ class LoadFailureBackgroundTest {
     private val redraw = WidgetRefresher.redrawWidgets
 
     private val planFile get() = File(context.noBackupFilesDir, "reminders/plan.json")
-    private val snapshotFiles get() = context.filesDir.walk().filter { it.isFile }.map { it.name }.toList()
+    private val snapshotFile get() = File(context.noBackupFilesDir, WidgetSnapshotStore.FILE_NAME)
 
     @Before
     fun broken() {
@@ -73,6 +74,7 @@ class LoadFailureBackgroundTest {
         store = FarmStore(database.getFarmDao(), database.getTrackerProgressDao(), preferences, health)
         WidgetRefresher.placed = { true }
         WidgetRefresher.redrawWidgets = {}
+        snapshotFile.writeText("made from the player's data")
         preferences.edit().putBoolean(ProEntitlement.KEY, true).commit()
         ReminderPreferences.create(context).save(ReminderSettings(isEnabled = true))
         ReminderScheduler(context).replace(
@@ -101,13 +103,13 @@ class LoadFailureBackgroundTest {
 
     private fun nothingIsWritten() {
         val plan = planFile.readText()
-        val files = snapshotFiles
+        val snapshot = snapshotFile.readText()
         val stored = preferences.all.toMap()
 
         refreshAll()
 
         assertEquals("the reminder plan", plan, planFile.readText())
-        assertEquals("no widget snapshot", files, snapshotFiles)
+        assertEquals("the widget snapshot", snapshot, snapshotFile.readText())
         assertEquals("no preference", stored, preferences.all.toMap())
         assertArrayEquals(bytes, file.readBytes())
     }

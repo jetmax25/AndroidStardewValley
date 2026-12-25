@@ -58,4 +58,26 @@ A temporary test opened each case with the code at `051c7fe4`.
 
 ## Close-out
 
-(filled below)
+**Local (`--no-daemon`):** `testDebugUnitTest` over the new classes, `Migration4To5Test`, `UpgradeFrom612Test`, `backup`, `FarmStore*`, `Coop*`, `WidgetRefresh*`, `Reminder*`, `Review*`, `Perfection*`, `LauncherTest`, `L10n*`, `assembleDebug lintDebug`: BUILD SUCCESSFUL. `check_sprites.py`, `sync_ios_content.py --check`, `build_v4_id_map.py --check`, `sync_ios_strings.py --check`: pass. Full validate: CI only.
+
+**Each new test fails with its behaviour removed** (one mutation at a time, then restored):
+
+| Removed | Fails |
+|---|---|
+| The open helper factory | 11 database tests, 4 background, the corrupt-file shell test |
+| The no-delete `onCorruption` (stock one runs) | the corrupt, truncated, later-query and damaged-Farm tests, background, shell |
+| The Farm read at the open | `aDamagedFarmTableIsReportedAtTheOpen` |
+| `quick_check`; clearing the marker | the later-query and marker tests; the marker test |
+| `probe` in `canUseSaved` | the no-screen tests |
+| `isSaved` in widgets, reminders, milestones (each) | `LoadFailureBackgroundTest` |
+| The review filter; the viewed-player guard | their own tests |
+| The unsaved farm selection | background and shell tests |
+| The alert | the corrupt-file shell test |
+| The backup check | `aCorruptDatabaseIsNotSentAndIsKept` |
+| Controls: alert always up, an untranslated button, backup always refused | `anOrdinaryStartShowsNoAlert`, `theAlertIsInTheDevicesLanguage`, `aHealthyOneANewerOneAndNoneAreSent` |
+
+**Emulator** (`Medium_Phone_API_35`, read-only, airplane mode, under the lock; A4 exception as A23), debug APK, database overwritten with 8 KB of random bytes: the alert shows over the app on a throwaway farm; the file's md5 is the same after two starts; no `FATAL EXCEPTION`; with the good file put back the next start shows the farm again.
+
+**Backup, local transport only:** a good database backs up and restores. With the damaged one the agent throws and the transport rejects the package; the file on the device is unchanged. The local transport then restores nothing: it deletes its own earlier archive when a backup is cancelled. Whether Google's transport keeps the earlier cloud copy is **not proven**.
+
+**Not proven:** Google's backup transport (above); a real full disk; a zero-length file (SQLite reads it as a new database, so nothing is left to keep); corruption met while running still fails that query, which can end the app once before the next start reports it; SQLite itself discards a side file that is not valid.
