@@ -4,7 +4,6 @@ import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
-import org.robolectric.util.ReflectionHelpers
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.input.key.Key
@@ -92,6 +91,7 @@ import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -552,13 +552,7 @@ class CalendarScreenTest {
             }
         }
         // A keyboard's Enter still opens it (first, out of touch mode: in it a clickable takes no focus).
-        compose.runOnUiThread {
-            ReflectionHelpers.callInstanceMethod<Any>(
-                compose.activity.window.decorView.parent,
-                "ensureTouchMode",
-                ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, false),
-            )
-        }
+        compose.runOnUiThread { useTouchMode(compose.activity, touching = false) }
         cell(4).performSemanticsAction(SemanticsActions.RequestFocus)
         cell(4).performKeyInput { pressKey(Key.Enter) }
         compose.waitForIdle()

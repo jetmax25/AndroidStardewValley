@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideDomains
 import com.pickledgames.stardewvalleyguide.caveguide.MinesHomeModel
 import com.pickledgames.stardewvalleyguide.caveguide.LuckTier
@@ -132,6 +133,10 @@ class CaveGuideScreenshotTest {
 
     @Test fun prep_dark() = prep("caveguide_prep_dark", dark = true)
 
+    @Test fun prep_prompt_light() = prepPrompt("caveguide_prep_prompt_light", dark = false)
+
+    @Test fun prep_prompt_dark() = prepPrompt("caveguide_prep_prompt_dark", dark = true)
+
     @Test fun skull_light() = skull("caveguide_skull_light", dark = false)
 
     @Test fun skull_dark() = skull("caveguide_skull_dark", dark = true)
@@ -205,6 +210,18 @@ class CaveGuideScreenshotTest {
         ) { PrepChecklistScreen(deps) }
     }
 
+    /** "Add an item" over the list: the whole screen is captured, as the alert is its own window. */
+    private fun prepPrompt(name: String, dark: Boolean) {
+        capture(
+            name, dark, ready = PrepChecklistTags.RESET, wholeScreen = true,
+            then = {
+                compose.onNodeWithTag(PrepChecklistTags.LIST).performScrollToNode(hasTestTag(PrepChecklistTags.ADD))
+                compose.onNodeWithTag(PrepChecklistTags.ADD).performClick()
+                compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(PrepChecklistTags.PROMPT_FIELD)).fetchSemanticsNodes().isNotEmpty() }
+            },
+        ) { PrepChecklistScreen(deps) }
+    }
+
     private fun floors(name: String, dark: Boolean) {
         runBlocking { MinesProgress(farmStore, farm).setDeepestFloor(37) }
         capture(name, dark, ready = MinesFloorRowTags.floor(41)) { FloorBrowserScreen(deps, ShellTab.Explore, focusFloor = 41) }
@@ -218,7 +235,14 @@ class CaveGuideScreenshotTest {
         capture(name, dark, ready = TreasureTags.row(10)) { TreasureScreen(deps, ShellTab.Explore) }
     }
 
-    private fun capture(name: String, dark: Boolean, ready: String, then: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun capture(
+        name: String,
+        dark: Boolean,
+        ready: String,
+        then: () -> Unit = {},
+        wholeScreen: Boolean = false,
+        content: @Composable () -> Unit,
+    ) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         val environment = shellTestEnvironment(guideData, farmStore)
@@ -230,7 +254,11 @@ class CaveGuideScreenshotTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(ready)).fetchSemanticsNodes().isNotEmpty() }
         then()
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        if (wholeScreen) {
+            captureScreenRoboImage("src/test/screenshots/$name.png")
+        } else {
+            compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        }
     }
 
     private companion object {

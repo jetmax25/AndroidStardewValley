@@ -1,34 +1,23 @@
 package com.pickledgames.stardewvalleyguide.ui.caveguide
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,24 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.paneTitle
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.pickledgames.stardewvalleyguide.caveguide.CaveGuideTables
 import com.pickledgames.stardewvalleyguide.caveguide.PrepChecklistModel
@@ -71,12 +49,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheet
 import com.pickledgames.stardewvalleyguide.ui.design.StardewListScreen
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberKeyedScope
@@ -85,6 +61,10 @@ import com.pickledgames.stardewvalleyguide.ui.design.stardewColumnItems
 import com.pickledgames.stardewvalleyguide.ui.design.stardewRowInset
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.rememberShellFarmName
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
+import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextField
+import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewFocusOnOpen
 
 /*
  * ASV-571: the prep checklist, iOS `MinesPrepView`, `MinesPrepRowView`, `MinesPrepRemoveButton` and
@@ -363,101 +343,29 @@ internal fun PrepRemoveButton(onClick: () -> Unit, modifier: Modifier = Modifier
 }
 
 /**
- * "Add an item" (iOS the screen's `.alert`): the "Item" field, **Add** and **Cancel**. Add hands the text to the model,
- * which trims it and keeps nothing empty or already listed; Cancel and Back close it; a tap on the scrim does nothing,
- * as iOS's alert keeps until a button is tapped. A window-level modal drawn as the Kill goals "Set kills" prompt is
- * (ASV-445): a full-window Compose [Dialog] with its own scrim and an opaque `surfaceOnArt` card, not Material's
- * `AlertDialog` (whose text field never let Robolectric's Compose test go idle, ASV-303).
+ * "Add an item" (iOS the screen's `.alert`): a [StardewAlert] with the "Item" field, focused on open, then **Add** and
+ * **Cancel**. Add hands the text to the model, which trims it and keeps nothing empty or already listed; Cancel and Back
+ * close it; a tap outside does nothing, as iOS's alert keeps until a button is tapped.
  */
 @Composable
 private fun AddItemPrompt(text: String, onTextChange: (String) -> Unit, onAdd: () -> Unit, onCancel: () -> Unit) {
-    BackHandler(onBack = onCancel)
-    Dialog(
-        onDismissRequest = onCancel,
-        properties = DialogProperties(
-            dismissOnBackPress = true,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
+    val focus = rememberStardewFocusOnOpen()
+    StardewAlert(
+        title = PrepChecklistStrings.ADD_AN_ITEM,
+        actions = listOf(
+            StardewAlertAction(PrepChecklistStrings.ADD, testTag = PrepChecklistTags.PROMPT_ADD, onClick = onAdd),
+            StardewAlertAction(PrepChecklistStrings.CANCEL, isCancel = true, testTag = PrepChecklistTags.PROMPT_CANCEL, onClick = onCancel),
         ),
+        onDismissRequest = onCancel,
+        modifier = Modifier.testTag(PrepChecklistTags.PROMPT),
     ) {
-        // The prompt draws its own scrim: the window's dim would darken twice.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
-        val colors = StardewTheme.colors
-        val body = StardewTheme.textStyle(StardewTextRole.Body)
-        val buttonColors = ButtonDefaults.textButtonColors(contentColor = colors.tint)
-        val buttonStyle = body.copy(color = colors.tint, shadow = null)
-        val fieldStyle = body.copy(color = colors.textOnFill)
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-            // The scrim: TalkBack never stops on it, and a tap on it does nothing.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .background(PROMPT_SCRIM)
-                    .clearAndSetSemantics {}
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
-            )
-            Column(
-                verticalArrangement = Arrangement.spacedBy(StardewSpace.m),
-                modifier = Modifier
-                    .padding(StardewSpace.xl)
-                    .widthIn(max = PROMPT_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .background(colors.surfaceOnArt, RoundedCornerShape(StardewRadius.card))
-                    .pointerInput(Unit) { detectTapGestures {} }
-                    .semantics { paneTitle = PrepChecklistStrings.ADD_AN_ITEM }
-                    .testTag(PrepChecklistTags.PROMPT)
-                    .padding(StardewSpace.l),
-            ) {
-                Text(
-                    PrepChecklistStrings.ADD_AN_ITEM,
-                    style = StardewTheme.textStyle(StardewTextRole.RowTitle).copy(color = colors.textPrimary),
-                    modifier = Modifier.semantics { heading() },
-                )
-                BasicTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    singleLine = true,
-                    textStyle = fieldStyle,
-                    cursorBrush = SolidColor(colors.textOnFill),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(PrepChecklistTags.PROMPT_FIELD)
-                        .semantics { contentDescription = PrepChecklistStrings.ITEM },
-                    decorationBox = { field ->
-                        Box(
-                            contentAlignment = Alignment.CenterStart,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
-                                .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
-                                .padding(horizontal = StardewSpace.s),
-                        ) {
-                            if (text.isEmpty()) Text(PrepChecklistStrings.ITEM, style = fieldStyle, maxLines = 1)
-                            field()
-                        }
-                    },
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.s, Alignment.End),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    TextButton(onClick = onCancel, colors = buttonColors, modifier = Modifier.testTag(PrepChecklistTags.PROMPT_CANCEL)) {
-                        Text(PrepChecklistStrings.CANCEL, style = buttonStyle)
-                    }
-                    TextButton(onClick = onAdd, colors = buttonColors, modifier = Modifier.testTag(PrepChecklistTags.PROMPT_ADD)) {
-                        Text(PrepChecklistStrings.ADD, style = buttonStyle)
-                    }
-                }
-            }
-        }
+        StardewTextField(
+            value = text,
+            onValueChange = onTextChange,
+            placeholder = PrepChecklistStrings.ITEM,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            focusOnOpen = focus,
+            modifier = Modifier.fillMaxWidth().testTag(PrepChecklistTags.PROMPT_FIELD),
+        )
     }
 }
-
-/** Behind the alert (Material's scrim: black at 32%). */
-private val PROMPT_SCRIM = Color.Black.copy(alpha = 0.32f)
-
-/** The alert's widest (an alert's width on a phone, never the whole tablet). */
-private val PROMPT_MAX_WIDTH = 320.dp

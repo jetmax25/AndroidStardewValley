@@ -173,7 +173,7 @@ class ShellActivity : ComponentActivity() {
                         // After the shell, which sets the graph.
                         LaunchedEffect(pendingLink) {
                             pendingLink?.let {
-                                navController.openDeepLink(it, columns)
+                                navController.openDeepLink(it, columns, feedback)
                                 pendingLink = null
                             }
                         }

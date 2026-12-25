@@ -44,6 +44,7 @@ import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.monsters.EradicationProgress
 import com.pickledgames.stardewvalleyguide.monsters.KillGoalsModel
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
+import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsMenu
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewComponentStrings
@@ -67,6 +68,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.text.TextRange
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.junit4.StateRestorationTester
 
 /**
  * ASV-303: the Monsters root ([MonstersRootScreen]) and the Kill goals list ([KillGoalsScreen]) in the shell, opened
@@ -112,8 +118,8 @@ class KillGoalsScreenTest {
     // Hosts
 
     /** The shell on the Checklists tab, the hub's "Monsters" row tapped, the root's rows drawn. */
-    private fun openTheRoot() {
-        compose.setContent {
+    private fun openTheRoot(tester: StateRestorationTester? = null) {
+        val content: @Composable () -> Unit = {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides remember { liveShellEnvironment(guideData, store, composer, room.scope()) }) {
@@ -121,6 +127,7 @@ class KillGoalsScreenTest {
                 }
             }
         }
+        if (tester != null) tester.setContent(content) else compose.setContent { content() }
         compose.waitForIdle()
         compose.onNodeWithTag(StardewWoodTabStripMetric.testTag(ShellTab.Checklists.key)).performClick()
         compose.onNode(
@@ -131,8 +138,8 @@ class KillGoalsScreenTest {
     }
 
     /** The root, then its "Kill goals" row tapped and the Slimes card drawn. */
-    private fun openTheGoals() {
-        openTheRoot()
+    private fun openTheGoals(tester: StateRestorationTester? = null) {
+        openTheRoot(tester)
         compose.onNodeWithTag(GOALS_ROW).performClick()
         waitForRoute("tab/Checklists/monsters/goals")
         waitForTag(KillGoalsTags.goal(SLIMES))
@@ -230,6 +237,43 @@ class KillGoalsScreenTest {
         assertEquals("every action stays on the screen", "tab/Checklists/monsters/goals", route())
     }
 
+    /** ASV-687 (BACKLOG 11.2.1): the field has the focus on open, the cursor after the prefilled kills. */
+    @Test
+    fun setKills_focusesItsFieldOnOpen() {
+        useTouchMode()
+        openTheGoals()
+        compose.onNodeWithTag(KillGoalsTags.step(SLIMES, 10)).performClick()
+        waitForCard(SLIMES, "10 / 1000", "990 to go")
+
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsFocused()
+        assertEquals(
+            TextRange(2),
+            compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).fetchSemanticsNode().config[SemanticsProperties.TextSelectionRange],
+        )
+    }
+
+    /** ASV-687: a restore keeps the prompt and does not take the focus, and so the keyboard, again. */
+    @Test
+    fun aRestoredSetKillsPromptDoesNotFocusItsFieldAgain() {
+        useTouchMode()
+        val restoration = StateRestorationTester(compose)
+        openTheGoals(restoration)
+        compose.onNodeWithTag(KillGoalsTags.setKills(SLIMES)).performClick()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        compose.waitForIdle()
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsFocused()
+
+        restoration.emulateSavedInstanceStateRestore()
+        waitForTag(KillGoalsTags.KILLS_FIELD)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsNotFocused()
+    }
+
     @Test
     fun setKills_cancelWritesNothing_andJunkWritesNothing() {
         openTheGoals()
@@ -315,7 +359,7 @@ class KillGoalsScreenTest {
         assertEquals(1, storedKills(SLIMES))
     }
 
-    /** ASV-304, amendment (c): the Set kills scrim takes a tap but is never a TalkBack stop. */
+    /** ASV-304, amendment (c): the Set kills scrim takes a tap but is never a TalkBack stop; ASV-687: the tap keeps it. */
     @Test
     fun theSetKillsScrim_isNoTalkBackStop() {
         openTheGoals()
@@ -323,9 +367,11 @@ class KillGoalsScreenTest {
         waitForTag(KillGoalsTags.SCRIM)
         val scrim = compose.onNodeWithTag(KillGoalsTags.SCRIM).fetchSemanticsNode().config
         assertFalse("the scrim's tap is in TalkBack's tree", SemanticsActions.OnClick in scrim)
-        // A tap on the scrim, away from the prompt's card, still cancels.
+        // A tap on the scrim, away from the prompt's card, does nothing, as iOS's alert.
         compose.onNodeWithTag(KillGoalsTags.SCRIM).performTouchInput { click(Offset(width / 2f, 8f)) }
-        compose.waitUntil(TIMEOUT) { !hasTag(KillGoalsTags.PROMPT) }
+        compose.waitForIdle()
+        assertEquals("the scrim did not take the tap", 1, scrimTaps())
+        assertTrue("a tap outside closed the prompt", hasTag(KillGoalsTags.PROMPT))
     }
 
     @Test
@@ -378,7 +424,7 @@ class KillGoalsScreenTest {
     /**
      * ASV-445 (11.2.1, first half): the Set kills prompt is modal over the whole window, tab strip included, as iOS's
      * `.alert`. A tap lands on the topmost window at the Explore tab's label: with the prompt in its own full-window
-     * dialog that is the prompt's scrim (it cancels), and the route stays. With the old in-screen scrim, which stopped
+     * dialog that is the prompt's scrim, which takes it (ASV-687: counted, and the prompt stays), and the route stays. With the old in-screen scrim, which stopped
      * above the tab strip, the same tap reached the tab and switched to Explore: this failed with
      * "expected:<tab/Checklists/monsters/goals> but was:<tab/Explore/root>".
      */
@@ -396,9 +442,13 @@ class KillGoalsScreenTest {
         assertEquals("tab/Checklists/monsters/goals", route())
         // The tap landed on the scrim, not past its window's edge: the scrim covered the tab's label.
         assertTrue("the scrim stops at $scrimSize, the tab's label is at ${label - scrim}", covered)
-        compose.waitUntil(TIMEOUT) { !hasTag(KillGoalsTags.PROMPT) }
+        assertEquals("the scrim did not take the tap", 1, scrimTaps())
+        assertTrue("a tap outside closed the prompt", hasTag(KillGoalsTags.PROMPT))
         assertEquals(0, storedKills(SLIMES))
     }
+
+    private fun scrimTaps(): Int =
+        compose.onNodeWithTag(KillGoalsTags.SCRIM).fetchSemanticsNode().config[KillGoalsTags.SCRIM_TAPS]
 
     /**
      * ASV-445 (11.9.1): the card's TalkBack actions in iOS's order (`MonstersViews.swift:146-155`: "Mark done", then
