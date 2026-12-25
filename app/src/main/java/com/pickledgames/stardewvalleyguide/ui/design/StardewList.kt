@@ -17,15 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Text
@@ -51,6 +45,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -207,55 +203,46 @@ private fun SearchFieldBody(
     trailing: (@Composable () -> Unit)?,
 ) {
     val colors = StardewTheme.colors
-    // A [TextFieldState] field, not the `value` one, which shows the keyboard on every focus. [value] stays the
-    // truth: the player's edits are reported as they are made, and a change from outside (Clear) is written back.
-    val state = rememberTextFieldState(value)
-    val report by rememberUpdatedState(onValueChange)
-    // Typing brings the field back into view when the list has moved past it, as the `value` field does by itself:
-    // after a frame, when the page the words ask for has been laid out.
-    val view = remember { BringIntoViewRequester() }
-    var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(value) {
-        if (!state.text.contentEquals(value)) state.setTextAndPlaceCursorAtEnd(value)
-        if (focused) {
+    // ASV-705: out of touch mode (after a key press) Android hands the page's first field the focus by itself, as when
+    // a dialog over it closes, and the field shows the keyboard on any focus. It goes down again a frame later; a tap
+    // is in touch mode and keeps it.
+    val view = LocalView.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var handed by remember { mutableStateOf(false) }
+    LaunchedEffect(handed) {
+        if (handed) {
             withFrameNanos {}
-            view.bringIntoView()
+            keyboard?.hide()
         }
     }
     BasicTextField(
-        state = state,
-        inputTransformation = InputTransformation {
-            if (!asCharSequence().contentEquals(originalText)) report(asCharSequence().toString())
-        },
-        lineLimits = TextFieldLineLimits.SingleLine,
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
         textStyle = style,
         cursorBrush = SolidColor(colors.textOnFill),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             imeAction = ImeAction.Search,
-            // Only a tap brings the keyboard. Out of touch mode (after a key press) Android hands the page's first
-            // field the focus by itself, as when a dialog over it closes, and the keyboard came up (ASV-705).
-            showKeyboardOnFocus = false,
         ),
         modifier = modifier
-            .bringIntoViewRequester(view)
-            .onFocusChanged { focused = it.isFocused }
+            .onFocusChanged { handed = it.isFocused && !view.isInTouchMode }
             .semantics { contentDescription = placeholder },
-        decorator = { field ->
+        decorationBox = { field ->
             val surface = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = StardewListMetric.minimumHeight)
                 .background(colors.fillButton, RoundedCornerShape(StardewRadius.field))
             if (trailing == null) {
                 Box(contentAlignment = Alignment.CenterStart, modifier = surface.padding(horizontal = StardewSpace.s)) {
-                    if (state.text.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                    if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
                     field()
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = surface.padding(start = StardewSpace.s)) {
                     Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f)) {
-                        if (state.text.isEmpty()) Text(placeholder, style = style, maxLines = 1)
+                        if (value.isEmpty()) Text(placeholder, style = style, maxLines = 1)
                         field()
                     }
                     trailing()

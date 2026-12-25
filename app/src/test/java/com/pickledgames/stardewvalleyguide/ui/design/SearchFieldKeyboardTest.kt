@@ -48,8 +48,9 @@ class SearchFieldKeyboardTest {
     }
 
     @Test
-    fun focusAloneBringsUpNoKeyboard() {
+    fun focusHandedOutOfTouchModeBringsUpNoKeyboard() {
         show()
+        compose.runOnUiThread { useTouchMode(compose.activity, touching = false) }
         // As the platform's focus hand-out does: the focus alone, with no tap and no screen reader's action.
         compose.runOnUiThread { requester.requestFocus() }
         compose.waitForIdle()
@@ -60,6 +61,7 @@ class SearchFieldKeyboardTest {
     @Test
     fun aTapBringsUpTheKeyboard() {
         show()
+        compose.runOnUiThread { useTouchMode(compose.activity) }
         field().performClick()
         compose.waitForIdle()
         assertTrue(keyboardShown())
