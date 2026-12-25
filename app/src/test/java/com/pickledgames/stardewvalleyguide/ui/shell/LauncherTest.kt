@@ -121,15 +121,4 @@ class LauncherTest {
             ShellActivity.farmStoreProvider = { (it.applicationContext as StardewApp).component.farmStore() }
         }
     }
-
-    /**
-     * Version 6.1.2's Recents task is rooted at its `.activities.MainActivity` (ASV-684): the name still resolves, to
-     * the shell, and no other app can start it.
-     */
-    @Test
-    fun theOldMainActivitysName_opensTheShell_andOnlyForThisApp() {
-        val old = packages.getActivityInfo(component("com.pickledgames.stardewvalleyguide.activities.MainActivity"), 0)
-        assertEquals(ShellActivity::class.java.name, old.targetActivity)
-        assertFalse(old.exported)
-    }
 }

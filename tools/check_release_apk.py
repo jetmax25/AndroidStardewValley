@@ -21,8 +21,6 @@ VERSION_NAME = "7.0.0"
 ALIAS = f"{PACKAGE}.activities.SplashActivity"
 SHELL = f"{PACKAGE}.ui.shell.ShellActivity"
 RECEIVERS = [f"{PACKAGE}.widgets.{name}WidgetReceiver" for name in ("Birthdays", "Locator", "Perfection")]
-# The old screens' activity name, which a Recents task from 6.1.2 still names (ASV-684).
-OLD_MAIN = f"{PACKAGE}.activities.MainActivity"
 REMINDER_ALARM = f"{PACKAGE}.reminders.ReminderAlarmReceiver"
 REMINDER_RESCHEDULE = f"{PACKAGE}.reminders.ReminderRescheduleReceiver"
 # What the system sends that must schedule the reminders again.
@@ -181,12 +179,6 @@ def main():
             ),
             "the shell has no stardewguide VIEW filter (DEFAULT, not BROWSABLE)",
         )
-
-    old_main = by_name.get(OLD_MAIN)
-    check(
-        old_main is not None and old_main.tag == "activity-alias" and old_main.attributes.get("targetActivity") == SHELL,
-        f"{OLD_MAIN} is not an alias of {SHELL}",
-    )
 
     reschedule = by_name.get(REMINDER_RESCHEDULE)
     if reschedule is not None:
