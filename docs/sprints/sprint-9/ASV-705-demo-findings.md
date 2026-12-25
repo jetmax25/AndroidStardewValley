@@ -16,7 +16,7 @@ The six findings are the sprint-9 exit demo's, on the release APK, API 35.
 | 1 | An assistant answer ends in raw wiki tables, `imageURL:` lines, addresses, `*` bullets and cut words | The passages are the wiki's text, shown as stored and cut at 420 characters, as iOS does | `assistant/PassageText.kt`, applied only to the shown text |
 | 2 | "Preguntar" / "Perguntar" cut on the Ask button; the French placeholder cut | The bubble was capped at 120 dp; the placeholder at one line | No width cap; the placeholder wraps and keeps its room while the player types |
 | 3 | A tap on the bundle of reminders opens the app where it was left | No group summary of the app's own, so Android made one that opens the launcher | One group, `reminders`, with a silent summary that opens Today |
-| 4a | After "Set", the keyboard comes up on the page's search field | Out of touch mode (a key press: `adb input text`, a hardware keyboard) Android gives the page's first field the focus when the dialog closes, and the `value` text field shows the keyboard on any focus | `StardewSearchField` is a `TextFieldState` field with `showKeyboardOnFocus = false`: only a tap brings the keyboard |
+| 4a | After "Set", the keyboard comes up on the page's search field | Out of touch mode (a key press: `adb input text`, a hardware keyboard) Android gives the page's first field the focus when the dialog closes, and the text field shows the keyboard on any focus | `StardewSearchField` puts the keyboard down again when the focus arrives outside touch mode; a tap is in touch mode and keeps it |
 | 4b | Typing 250 after the prefilled 0 shows "0250" | iOS does the same (below) | None; a test pins it |
 | 5 | Tablet: dark status icons over the dark sidebar | The light theme's status icons are dark | Beside the sidebar the icons are light (`ui/shell/StardewShell.kt`); tabs are unchanged |
 | 6 | Season names in English; blank art; the chat gone on reopening; Kent in the Calendar in year 1 | All as iOS | None |
@@ -85,8 +85,7 @@ iOS's alert field is prefilled with `String(row.kills)` and nothing in the app s
 | The summary alerts nothing (`GROUP_ALERT_CHILDREN`) | One sound per reminder, as before |
 | The summary is posted for one reminder too | Android shows the single notification alone; no second case to keep |
 | Tapping the bundle clears its reminders | The summary auto-cancels, and Android clears its group with it |
-| The search field changes type rather than hiding the keyboard after the fact | The option that keeps the keyboard down on focus exists only on `TextFieldState` fields |
-| The field asks to be brought into view when its words change | The `value` field did that itself; the Resource Finder relies on it |
+| The keyboard is hidden a frame after such a focus, and the field keeps its type | A `TextFieldState` field has an option for this, but with it `FestivalScreenTest.aRestoredListKeepsItsSearch` failed on CI and once locally, the typed words not reaching the screen; the cause was not found, so it was dropped |
 | Light icons beside the sidebar in both themes | Both halves under the bar are dark enough for white; dark icons fail on the sidebar |
 
 ## Close-out
@@ -106,11 +105,9 @@ New tests, each seen to fail with its fix removed:
 | the summary not posted | `theRemindersAreOneGroupWhoseSilentSummaryOpensToday` and two count tests |
 | `maxWidth = 120.dp` back on the bubble | the three whole-word tests of `AskBubbleTest` |
 | `maxLines = 1` on the placeholder | `thePlaceholderIsWholeInEveryLanguage`, both scales |
-| `showKeyboardOnFocus = true` | `focusAloneBringsUpNoKeyboard` |
+| the hide removed | `focusHandedOutOfTouchModeBringsUpNoKeyboard` |
 | the light-icon call removed | `besideTheSidebar_theIconsAreLight` |
 | the set-kills field not prefilled | `setKills_typingAfterThePrefill_appendsAsOnIos` |
-
-`FestivalScreenTest.aRestoredListKeepsItsSearch` failed once while the field was being changed, then passed in two runs of its class and alone.
 
 Emulator (API 35, airplane mode, debug build, demo data), pictures in `demo/ASV-705/`:
 
@@ -121,4 +118,4 @@ Emulator (API 35, airplane mode, debug build, demo data), pictures in `demo/ASV-
 | 4 | `before-kg-after-set` | `after-kg-after-set` |
 | 5 | `before-tablet-light` | `after-tablet-light`, `after-tablet-dark` |
 
-Not proven: iOS's behaviour on a device or simulator (read from its source); a physical device or a hardware keyboard; API 29 and 30; TalkBack on the changed search field; the release APK; the sound itself (the emulator ran with no audio).
+Not proven: iOS's behaviour on a device or simulator (read from its source); a physical device or a hardware keyboard; API 29 and 30; TalkBack on the search field; whether the keyboard flashes for that one frame; the release APK; the sound itself (the emulator ran with no audio).
