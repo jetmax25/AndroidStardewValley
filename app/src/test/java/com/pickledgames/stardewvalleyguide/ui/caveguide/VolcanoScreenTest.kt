@@ -294,7 +294,7 @@ class VolcanoScreenTest {
             assertTrue("floor $floor's node has child nodes", compose.onNodeWithTag(tag).fetchSemanticsNode().children.isEmpty())
             assertEquals(row.accessibilityLabel, descriptionOf(tag))
             assertEquals("Not reached", stateOf(tag))
-            assertEquals(false, compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
+            assertNull("an unreached floor is selectable", compose.onNodeWithTag(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected))
             assertEquals("floor $floor's custom actions", row.actions.map { it.name }, actions(tag).map { it.label })
             clickRow(tag)
             assertEquals("activating floor $floor did not check it", 1, toggles[floor])
