@@ -135,6 +135,16 @@ class BackupOfADamagedDatabaseTest {
         }
     }
 
+    /** The walk cannot be prepared, which says nothing about the data. */
+    @Test
+    fun aCheckThatFailsForAnotherReasonSendsTheFile() {
+        BrokenDatabases.unpreparableIndex(context, StardewDatabase.DATABASE_NAME)
+
+        assertEquals(1, backUp())
+
+        assertFalse(marker.exists())
+    }
+
     @Test
     fun aHealthyOneANewerOneAndNoneAreSent() {
         assertEquals("no database yet", 1, backUp())

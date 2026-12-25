@@ -13,7 +13,7 @@ import android.database.sqlite.SQLiteFullException
 internal object SavedData {
     /**
      * Whether [e], thrown by [readEveryRow], says the data cannot be read. Anything else (a statement that cannot be
-     * prepared, a lock, a cancellation) is a failed check, not a damaged file. SQLite up to 3.32 (Android 10 to 12)
+     * prepared, a lock, a cancellation) is a failed check, not a damaged file. SQLite up to 3.32 (Android 10 to 13)
      * reports a page number far past the end of the file, as a damaged long value holds, as a full disk; a read fills
      * none, so that counts too.
      */

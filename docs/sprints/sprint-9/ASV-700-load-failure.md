@@ -24,7 +24,7 @@
 - [x] No failure kind deletes, replaces or writes over the saved data: `LoadFailureDatabaseTest`.
 - [x] The alert shows with iOS's words and closes by its button: `LoadFailureShellTest`.
 - [x] Background work writes nothing and does not crash: `LoadFailureBackgroundTest`.
-- [x] A database with a table or index that cannot be read is not sent to a backup: `BackupOfADamagedDatabaseTest`, `PageDamageTest`. Damage outside those is sent (table below). True from API 29 for what SQLite reports: on 3.22 to 3.32 one damaged long value can read wrong without an error, and is sent ("Older Android", below).
+- [x] A database with a table or index that cannot be read is not sent to a backup: `BackupOfADamagedDatabaseTest`, `PageDamageTest`. Damage outside those is sent (table below). True from API 29 for what SQLite reports: on 3.22 to 3.32 one damaged long value can read wrong without an error, and is sent; and on 3.28 (Android 11) damaged `CREATE` text in page 1 reads as a plain error, so the alert shows but the file is still sent ("Older Android", below).
 - [x] `UpgradeFrom612Test` and `Migration4To5Test` stay green.
 - [x] Validate command green (`.claude/sprint-config.json`): CI `build` on the head of [PR 446](https://github.com/jetmax25/AndroidStardewValley/pull/446/checks).
 
@@ -103,7 +103,8 @@ A temporary test opened each case with the code at `051c7fe4`.
 
 - Without `ORDER BY`, 3.22 to 3.32 refuse the walk of a healthy file. With it, all four serve the healthy and stale-index files, and report the dangling-entry file and each damaged table and index.
 - All 81 pages of `PageDamageTest`'s two databases: the same held-back or sent verdict on all four.
-- On 3.22 to 3.32 the damaged pages of a long value report "database or disk is full", not corruption. The open and the agent count it (above). Android does not mark the file for it: in a Farm row the open's Farm read still shows the alert at once; in a tick the app's query fails at each start until a backup run finds it and marks the file.
+- On 3.22 to 3.32 the damaged pages of a long value report "database or disk is full", not corruption. The open and the agent count it (above). Android does not mark the file for it: in a Farm row the open's Farm read still shows the alert at once; in a tick the app's query fails at each start until a backup run finds it and marks the file (with backup off, no run comes).
+- On 3.28 damaged `CREATE` text in page 1 reports a plain error, not corruption: the open fails and shows the alert, but the agent does not count it, so the file is sent. 3.22, 3.32 and 3.39 report corruption.
 - On 3.22 to 3.32 a wrong next-page number on some middle pages of such a chain is not noticed: it reads wrong, is served and is sent.
 - Writes on the older versions were not exercised.
 
