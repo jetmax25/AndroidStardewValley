@@ -19,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.pickledgames.stardewvalleyguide.monsters.MonsterListModel
 import com.pickledgames.stardewvalleyguide.monsters.MonsterListRow
 import com.pickledgames.stardewvalleyguide.monsters.MonsterListSection
@@ -99,9 +100,13 @@ private fun MonsterList(source: MonstersSource, deps: ChecklistsDependencies, mo
             onEmptyState = { model.resolve(it) },
             modifier = modifier,
         ) {
-            state.sections.forEach { section ->
+            state.sections.forEachIndexed { index, section ->
                 item(key = MonsterListTags.plank(section)) {
-                    StardewPlank(StardewPlankForm.Plain(section.title), Modifier.testTag(MonsterListTags.plank(section)))
+                    // A gap between sections, none above the first (iOS `StardewSpace.m`, BACKLOG 11.2.4).
+                    StardewPlank(
+                        StardewPlankForm.Plain(section.title),
+                        Modifier.padding(top = if (index > 0) StardewSpace.m else 0.dp).testTag(MonsterListTags.plank(section)),
+                    )
                 }
                 stardewColumnItems(section.rows, "monsters.${MonsterListTags.plank(section)}", key = { MonsterListTags.row(it) }) { row, _ ->
                     StardewRow(

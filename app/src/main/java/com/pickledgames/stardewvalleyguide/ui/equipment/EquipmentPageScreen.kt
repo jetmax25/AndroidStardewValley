@@ -181,20 +181,12 @@ private fun EquipmentPageContent(
         }
         if (model.facts.isNotEmpty()) {
             StardewPlank(StardewPlankForm.Plain(EquipmentPageModel.STATS_TITLE))
-            // iOS draws the facts as one text joined by line breaks, one VoiceOver stop.
-            StardewFactCard(
-                model.facts,
-                Modifier.testTag(EquipmentPageTags.STATS),
-                spokenLabel = model.facts.joinToString("\n"),
-            )
+            // iOS draws the facts as one text joined by line breaks, with no gap between lines, one VoiceOver stop.
+            StardewFactCard(listOf(model.facts.joinToString("\n")), Modifier.testTag(EquipmentPageTags.STATS))
         }
         if (model.sources.isNotEmpty()) {
             StardewPlank(StardewPlankForm.Plain(EquipmentPageModel.SOURCES_TITLE))
-            StardewFactCard(
-                model.sources,
-                Modifier.testTag(EquipmentPageTags.SOURCES),
-                spokenLabel = model.sources.joinToString("\n"),
-            )
+            StardewFactCard(listOf(model.sources.joinToString("\n")), Modifier.testTag(EquipmentPageTags.SOURCES))
         }
     }
 }

@@ -327,8 +327,9 @@ class SkillsScreenTest {
     @Test
     fun theCardsStack_atFourOrAtLargeText() {
         assertFalse(ProfessionCardMetric.isStacked(2, 1f))
-        assertFalse(ProfessionCardMetric.isStacked(2, 1.29f))
-        assertTrue(ProfessionCardMetric.isStacked(2, 1.3f))
+        // BACKLOG 11.3.2: from 1.65 (iOS: the accessibility text sizes), so 1.3 and 1.6 stay side by side.
+        assertFalse(ProfessionCardMetric.isStacked(2, 1.6f))
+        assertTrue(ProfessionCardMetric.isStacked(2, 1.65f))
         assertTrue(ProfessionCardMetric.isStacked(4, 1f))
     }
 

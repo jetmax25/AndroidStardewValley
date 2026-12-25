@@ -223,6 +223,18 @@ class PerfectionScreenTest {
         assertTrue(second.left >= first.right)
     }
 
+    /** ASV-673: the other checklists stand in the same columns. */
+    @Test
+    @Config(qualifiers = "w1194dp-h4000dp")
+    fun onAWideWindowTheOtherChecklistsStandInColumns() {
+        openTheScreen()
+        val (first, second) = with(PerfectionText) { listOf(COMMUNITY_CENTER_BUNDLES, MUSEUM_DONATIONS, LOST_BOOKS) }
+            .map { compose.onNodeWithTag(PerfectionTags.goal(it)).getUnclippedBoundsInRoot() }
+            .sortedWith(compareBy({ it.top }, { it.left }))
+        assertEquals("the first two share a line", first.top, second.top)
+        assertTrue(second.left >= first.right)
+    }
+
     @Test
     fun walnutsObelisksAndClockOpenTheirScreens() {
         openTheScreen()

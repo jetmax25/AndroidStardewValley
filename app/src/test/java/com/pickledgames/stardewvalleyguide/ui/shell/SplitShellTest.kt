@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.captureToImage
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowKeyCharacterMap
@@ -428,6 +433,30 @@ class SplitShellTest {
             compose.onNode(hasSetTextAction()).assertIsFocused()
             compose.onNodeWithText(ShellStrings.CANCEL_SEARCH).assertIsDisplayed()
         }
+    }
+
+    /** BACKLOG 11.8.3: the hub's "Cancel" is drawn as the bar's Report: `callout`, its word dimmed while pressed. */
+    @Test
+    fun theHubSearchsCancelIsStyledAsTheReportButton() {
+        showShell()
+        tapRow(ShellTab.Villagers)
+        press(KeyEvent.KEYCODE_F)
+        val cancel = compose.onNodeWithText(ShellStrings.CANCEL_SEARCH)
+        val results = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(ShellStrings.CANCEL_SEARCH, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        assertEquals(StardewTextStyle.Callout.defaultSize.sp, results.single().layoutInput.style.fontSize)
+
+        fun brightest(): Int {
+            val image = cancel.captureToImage()
+            val pixels = IntArray(image.width * image.height).also { image.readPixels(it) }
+            return pixels.sumOf { (it shr 16 and 0xFF) + (it shr 8 and 0xFF) + (it and 0xFF) }
+        }
+        val rest = brightest()
+        cancel.performTouchInput { down(center) }
+        compose.waitForIdle()
+        assertNotEquals("pressed, the word dims", rest, brightest())
+        cancel.performTouchInput { cancel() }
     }
 
     /** iOS `testFocusingTheHubSearchPopsToTheHubAndActivatesIt`; the text field keeps its own keys meanwhile. */

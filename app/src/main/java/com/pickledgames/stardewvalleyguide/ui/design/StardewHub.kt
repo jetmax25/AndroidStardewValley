@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * The bar title (`chrome.barTitle`): the screen's name in `sectionHeader`, and the farm's display
@@ -39,6 +40,9 @@ import androidx.compose.ui.text.style.TextAlign
  * title keeps the same centring between two margins as wide as the trailing items. The shell builds it
  * (`rememberCoopChrome`) only on a farm with more than one player; null (the default) draws exactly the bar without it.
  *
+ * With [clipsTitle], [screen] stays on one line and ends in an ellipsis, as a plain iOS navigation title does (the
+ * museum detail and bundle pages, BACKLOG 11.8.6).
+ *
  * iOS source: `Packages/CoreUI/Sources/CoreUI/Components/StardewBarTitle.swift` (`StardewBarTitle`); the button:
  * `Packages/MoreFeature/Sources/MoreFeature/FeedbackComposer.swift` (`installReportIncorrectInfoButton`); the co-op
  * item: `Packages/AppShell/Sources/AppShell/AppShellCoop.swift` (`installCoopChrome`).
@@ -50,14 +54,15 @@ fun StardewBarTitle(
     farm: String? = null,
     onReport: (() -> Unit)? = null,
     coop: CoopChrome? = null,
+    clipsTitle: Boolean = false,
 ) {
     if (onReport == null && coop == null) {
-        BarTitleText(screen, farm, modifier)
+        BarTitleText(screen, farm, modifier, clipsTitle)
         return
     }
     Layout(
         content = {
-            BarTitleText(screen, farm, Modifier)
+            BarTitleText(screen, farm, Modifier, clipsTitle)
             if (coop == null) {
                 StardewReportButton(checkNotNull(onReport), Modifier.padding(end = StardewSpace.s))
             } else {
@@ -86,7 +91,7 @@ fun StardewBarTitle(
 }
 
 @Composable
-private fun BarTitleText(screen: String, farm: String?, modifier: Modifier) {
+private fun BarTitleText(screen: String, farm: String?, modifier: Modifier, clipsTitle: Boolean) {
     val maximum = StardewTypography.BAR_TITLE_MAXIMUM
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -97,7 +102,13 @@ private fun BarTitleText(screen: String, farm: String?, modifier: Modifier) {
                 heading()
             },
     ) {
-        Text(screen, style = StardewTheme.textStyle(StardewTextRole.SectionHeader, maximum), textAlign = TextAlign.Center)
+        val style = StardewTheme.textStyle(StardewTextRole.SectionHeader, maximum).copy(textAlign = TextAlign.Center)
+        if (clipsTitle) {
+            Text(screen, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else {
+            // A long word ("Gemeinschaftszentrum") is drawn smaller, not broken (ASV-673).
+            StardewWholeWordsText(screen, style)
+        }
         if (farm != null) {
             Text(
                 farm,

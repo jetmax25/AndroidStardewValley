@@ -335,8 +335,10 @@ internal fun CalendarDayCell(cell: CalendarCell, onOpen: () -> Unit, modifier: M
             .padding(StardewSpace.xxs),
     ) {
         CalendarFittingText("${cell.day}", textStyle)
+        // iOS `CalendarIconFlow`: the icons as one block, centred in the cell by the column, its wrapped lines
+        // starting at the block's leading edge, not centred line by line (BACKLOG 15.15).
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(StardewSpace.hairline, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(StardewSpace.hairline),
             verticalArrangement = Arrangement.spacedBy(StardewSpace.hairline),
         ) {
             // A missing sprite is a blank frame, never a stand-in (StardewArtImage).

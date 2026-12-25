@@ -62,6 +62,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTileForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileItem
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileMenuAction
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTileSection
+import com.pickledgames.stardewvalleyguide.ui.design.isAccessibilityTextSize
 import com.pickledgames.stardewvalleyguide.ui.design.launchEdit
 import com.pickledgames.stardewvalleyguide.ui.design.rememberStardewTileColumns
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
@@ -296,15 +297,19 @@ private fun VillagerDetailBody(
                 }
             }
             item(key = "villager.links") {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(StardewSpace.s),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .padding(horizontal = StardewSpace.m, vertical = StardewSpace.s / 2),
-                ) {
-                    VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxHeight())
-                    StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.weight(1f).fillMaxHeight())
+                val inset = Modifier.fillMaxWidth().padding(horizontal = StardewSpace.m, vertical = StardewSpace.s / 2)
+                // Side by side, until the words need the width for themselves: at the accessibility text sizes one
+                // under the other, each the full width (iOS `links.axis`, BACKLOG 10.5.2).
+                if (isAccessibilityTextSize()) {
+                    Column(inset, verticalArrangement = Arrangement.spacedBy(StardewSpace.s)) {
+                        VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxWidth())
+                        StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(StardewSpace.s), modifier = inset.height(IntrinsicSize.Min)) {
+                        VillagerScheduleButton(onOpenSchedule, Modifier.fillMaxHeight())
+                        StardewButton(VillagerDetailStrings.events(events), onOpenEvents, Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
             }
             mapLink?.let { link ->
@@ -349,6 +354,8 @@ private fun VillagerDetailBody(
                         onOpenSheet = { sheetOpen = true },
                         pills = listOf(reactionPills(reaction)),
                         onSelectPill = { _, choice -> reaction = VillagerDetailGifts.pillReaction(choice.title) },
+                        // A lone last pill ("Hates") takes the one before it along (BACKLOG 10.5.2).
+                        keepsPillsTogether = true,
                         modifier = Modifier.padding(top = StardewSpace.s),
                     )
                 }

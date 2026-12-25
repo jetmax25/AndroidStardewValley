@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailStrings
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
@@ -404,7 +405,7 @@ class DetailColumnTest {
         assertEquals(first, column(villagers))
 
         // The page under it loads again off the main thread.
-        scrollColumnTo(hasContentDescription("Schedule"))
+        waitFor(schedule)
         compose.onNode(schedule).performClick()
         compose.waitForIdle()
         tapTile(tileNames()[1])
@@ -900,6 +901,42 @@ class DetailColumnTest {
         compose.waitForIdle()
         runCatching { compose.waitUntil(TIMEOUT) { seen(inColumn) == scrolled } }
         assertEquals(scrolled, seen(inColumn))
+    }
+
+    /** ASV-673: a gift opened from a scrolled villager page in the column, and Back to the same gift. */
+    @Test
+    fun backFromAGiftOpenedInTheColumnFindsTheSameGift() {
+        val launched = showActivity()
+        tapRow(villagers)
+        launched.onActivity { it.navigator!!.push(ShellRoutes.villagerList(villagers)) }
+        waitFor(tiles)
+        tapTile(tileNames()[1])
+        fun page() = activityColumn(launched, villagers)
+        val villagerPage = page()
+        // The late rows are in before anything is measured.
+        waitFor(hasTestTag(VillagerDetailMetric.SHOW_ON_MAP_TAG))
+        waitFor(hasTestTag(VillagerRelationshipTags.HEARTS))
+        compose.waitForIdle()
+        compose.onNode(hasScrollToIndexAction() and inColumn).performScrollToIndex(8)
+        compose.waitForIdle()
+        val gift = SemanticsMatcher("a gift tile") { node ->
+            node.config.getOrElse(SemanticsActions.CustomActions) { emptyList() }
+                .any { it.label == VillagerDetailStrings.GAVE_GIFT_TODAY } &&
+                SemanticsActions.OnClick in node.config
+        } and inColumn
+        fun onScreen(node: SemanticsNode) = node.boundsInRoot.height > 0
+        val name = nodes(gift).first(::onScreen).config[SemanticsProperties.ContentDescription].first()
+        val same = gift and hasContentDescription(name)
+        val before = nodes(same).first(::onScreen).boundsInRoot
+        compose.onNode(same).performClick()
+        compose.waitForIdle()
+        assertTrue("the item's page: ${page()}", page()!!.startsWith("tab/Villagers/item/"))
+
+        launched.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertEquals(villagerPage, page())
+        runCatching { compose.waitUntil(TIMEOUT) { nodes(same).any { it.boundsInRoot == before } } }
+        assertEquals(before, nodes(same).single().boundsInRoot)
     }
 
     // Two pages, one store

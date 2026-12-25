@@ -1,5 +1,10 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTypography
+import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
+import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
+import androidx.compose.ui.draw.alpha
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import com.pickledgames.stardewvalleyguide.l10n.trc
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import android.net.Uri
@@ -797,26 +802,25 @@ private fun rememberHubSearch(tab: ShellTab): HubSearch {
 }
 
 /**
- * iOS `showCancelSearch`'s "Cancel" bar button: a word in the bar's [StardewTheme.colors] tint, 44 to hit, no
- * Material ripple (D3), as the field's own Clear.
+ * iOS `showCancelSearch`'s "Cancel" bar button, drawn as the bar's Report ([StardewReportButton]): `callout` capped as a
+ * bar button's title, in the tint, the word dimmed while pressed, 44 to hit, no Material ripple (D3) (BACKLOG 11.8.3).
  */
 @Composable
 private fun CancelSearchButton(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .defaultMinSize(minWidth = StardewNamedSize.Button.minimumHeight, minHeight = StardewNamedSize.Button.minimumHeight)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = StardewSpace.s),
     ) {
         Text(
             ShellStrings.CANCEL_SEARCH,
-            style = StardewTheme.textStyle(StardewTextRole.Body).copy(color = StardewTheme.colors.tint),
+            style = StardewTheme.textStyle(StardewTextStyle.Callout, StardewTypography.BAR_BUTTON_MAXIMUM)
+                .copy(color = StardewTheme.colors.tint),
+            modifier = Modifier.alpha(if (pressed) StardewReportButtonMetric.PRESSED_ALPHA else 1f),
         )
     }
 }
