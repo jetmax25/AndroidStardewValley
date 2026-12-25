@@ -44,7 +44,7 @@ internal object PassageText {
                 line.startsWith("!") -> if (ID_ATTRIBUTE.containsMatchIn(line)) add(plain(line.substringAfterLast('|')), true)
                 line.startsWith("{|") || line.startsWith("|}") -> Unit
                 line.startsWith("*") || line.startsWith("- ") || line == "-" -> {
-                    val text = plain(line.trimStart('*', '-', ' ', ':'))
+                    val text = plain(line.replaceFirst(BULLET, ""))
                     // "- -" is a wiki table's row break.
                     if (text.any(Char::isLetterOrDigit)) add("• $text", breaks = true)
                 }
@@ -93,6 +93,8 @@ internal object PassageText {
         return kept.trimEnd(' ', '\n', ',', ';', ':', '•', '—', '-', '(') + "…"
     }
 
+    /** A list line's markers; a "-" before a digit is the number's, not a marker. */
+    private val BULLET = Regex("^(?:[*: ]|-(?!\\d))+")
     private val SPACES = Regex("[ \\t\\u00A0]+")
     private val SEPARATOR = Regex("\\|?(\\s*:?-{3,}:?\\s*\\|)+(\\s*:?-{3,}:?)?\\s*")
     private val ID_ATTRIBUTE = Regex("\\bid\\s*=")
@@ -118,7 +120,7 @@ internal object PassageText {
         Regex("\\|(?:link=[^|\\n]*|\\d+px)") to "",
         // A page's section, written bare: "Ginger Island#Beach Resort".
         Regex("(?<=\\p{L})#(?=\\p{L})") to " ",
-        Regex("\\{\\{[^}\\n]*}}|\\|class=inline|}}|\\{\\{") to "",
+        Regex("\\{\\{[^}\\n]*\\}\\}|\\|class=inline|\\}\\}|\\{\\{") to "",
         Regex("<ref[^>]*/>|<ref[^>]*>.*?</ref>|<ref\\b.*$", RegexOption.MULTILINE) to "",
         Regex("</?[a-zA-Z!][^>\\n]*>") to "",
         Regex("\\[\\d+]") to "",

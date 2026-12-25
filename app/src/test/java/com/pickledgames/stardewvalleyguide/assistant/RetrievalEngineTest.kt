@@ -84,6 +84,14 @@ class RetrievalEngineTest {
     }
 
     @Test
+    fun aCitationsHeadingIsShownCleaned() {
+        // The fixture's title is "T <id>".
+        val reply = ask("zebra", engineOver(Triple("[[File:Egg.png]] ''Gifts''", "zebra", emptyList())))
+        assertEquals(listOf("T Gifts"), reply.citations.map { it.title })
+        assertEquals("• T Gifts: zebra", reply.answer)
+    }
+
+    @Test
     fun theBodyIsTheFirstThreeHitsCutAt420Characters() {
         // "e" + a combining accent is one Swift character: a cut by UTF-16 units would fall inside one.
         val long = "zebra\nline " + "e\u0301".repeat(500)

@@ -39,6 +39,11 @@ class PassageTextTest {
     }
 
     @Test
+    fun aBulletKeepsItsNumbersMinusSign() {
+        assertEquals("• -20/day\n• -5 energy\n• 3 eggs", PassageText.clean("- -20/day\n*-5 energy\n*- 3 eggs"))
+    }
+
+    @Test
     fun aLongPassageIsCutAtAWordWithAnEllipsis() {
         assertEquals("alpha beta…", PassageText.shown("alpha beta gamma delta", 14))
         assertEquals("alpha beta…", PassageText.shown("alpha beta gamma", 11))
