@@ -33,7 +33,7 @@ iOS composes the same answer and shows the stored text (`AssistantEngine.swift:1
 
 `DECISIONS.md` has no rule about a fault that iOS has too; this difference rests on the ticket.
 
-The 85 sample questions of the assistant tests, answered before and after: 53 answers changed, 32 did not (no result, or an answer with nothing to clean), and no question's citations or links changed.
+The 85 sample questions of the assistant tests, answered before and after: 53 answers changed, 32 did not (no result, or an answer with nothing to clean). No question's citation ids or links changed. Citation headings are cleaned too: eight headings of the corpus read differently (for example `[[Tailoring#Pants|Shorts]]` as "Shorts").
 
 | Seen in the old answers | Questions before | After |
 |---|---|---|
@@ -43,6 +43,20 @@ The 85 sample questions of the assistant tests, answered before and after: 53 an
 | `==` headings | 14 | 0 |
 | `*` bullets | 12 | 0 |
 | " - " inside a line | 26 | 1 |
+
+### Finding 1: the crash the review found
+
+The first version of `PassageText` had a pattern with an unescaped `}`. The JVM of the tests accepts it; Android's ICU engine does not, so every answer with a passage closed the app (`ExceptionInInitializerError`, `PatternSyntaxException` near index 13). Fixed by escaping it. `AndroidRegexSourceTest` reads every `Regex(`, `toRegex` and `Pattern.compile` of `src/main` and failed on that line.
+
+Sweep of `src/main`: 44 patterns, all literals. Compiled by Android's own engine on API 35, all 44 pass; the old pattern is refused. The source test found no other. `PassageText` run on the device over all 582 passages gives the same text as on the JVM, byte for byte.
+
+The test knows two differences (an unescaped `}`, a `\p{java…}` class). Patterns given to a Java `String` method are outside it; `src/main` has none.
+
+### Known limits
+
+- A table's column titles written as `!` lines are dropped, so those rows show values without their column names.
+- Some markup is left further into a few cleaned passages, past the 420-character cut, where it is not shown.
+- On a landscape tablet in the light theme, the white status icons at the right sit on mid-blue (2.9:1, measured on the picture). They can be seen but are faint. Follow-up.
 
 ### Finding 2: what differs from iOS
 
@@ -69,11 +83,12 @@ iOS's alert field is prefilled with `String(row.kills)` and nothing in the app s
 
 ## Acceptance criteria
 
-- [x] No sample answer shows a table separator, an `imageURL`, an address or a passage cut mid-word; sources, links and the length limit are iOS's (`PassageTextTest`, `RetrievalEngineTest`).
+- [x] No sample answer shows a table separator, an `imageURL`, an address or a passage cut mid-word; citation ids, links and the length limit are iOS's (`PassageTextTest`, `RetrievalEngineTest`).
+- [x] Questions are answered on Android without a crash (`AndroidRegexSourceTest`; emulator).
 - [x] The Ask button and the placeholder show whole words in all seven languages at font scale 1.0 and 1.3 (`AskBubbleTest`, `AssistantScreenTest`; emulator es, fr, pt-BR).
 - [x] The bundle and each reminder open Today, with one sound and the same count (`ReminderReceiversTest`; emulator).
 - [x] No keyboard after "Set"; a tap on the search field brings it (`SearchFieldKeyboardTest`; emulator).
-- [x] Both halves of the tablet's status bar read in light and dark; a phone's icons are as before (`ShellStatusBarTest`; emulator).
+- [x] Both halves of the tablet's status bar can be seen in light and dark (faint at the right in landscape light, above); a phone's icons are as before (`ShellStatusBarTest`; emulator).
 - [ ] Validate command green (`.claude/sprint-config.json`).
 
 ## Decisions taken by agents
@@ -108,14 +123,19 @@ New tests, each seen to fail with its fix removed:
 | the hide removed | `focusHandedOutOfTouchModeBringsUpNoKeyboard` |
 | the light-icon call removed | `besideTheSidebar_theIconsAreLight` |
 | the set-kills field not prefilled | `setKills_typingAfterThePrefill_appendsAsOnIos` |
+| the unescaped `}` (the first version's line) | `everyPatternOfTheAppCompilesOnAndroid` |
+| a bullet's markers trimmed with every `-` | `aBulletKeepsItsNumbersMinusSign` |
+| citation headings not cleaned | `aCitationsHeadingIsShownCleaned` |
+| the icons not put back on leaving the split | `leavingTheSidebar_putsTheIconsBack` |
 
-Emulator (API 35, airplane mode, debug build, demo data), pictures in `demo/ASV-705/`:
+Emulator (API 35, airplane mode, debug build, demo data), pictures in `demo/ASV-705/`. Findings 1, 2, 3 and 5 were run after `master` was merged and the review's fixes were in; 4 after the merge, before those fixes, which do not touch it.
 
-| Finding | Before | After |
-|---|---|---|
-| 2 | `before-ask-es`, `before-ask-fr`, `before-field-fr` | `after-ask-es`, `after-ask-fr`, `after-field-fr` |
-| 3 | `before-group`, `before-group-tap` (stays on Checklists) | `after-group`, `after-group-tap` (Today) |
-| 4 | `before-kg-after-set` | `after-kg-after-set` |
-| 5 | `before-tablet-light` | `after-tablet-light`, `after-tablet-dark` |
+| Finding | Before | After | Seen |
+|---|---|---|---|
+| 1 | `before-assistant-crash` (the app closed) | `after-assistant-abigail` | Abigail, friendship decay, geode, marriage, farmer pants and the Abigail question with the app in Spanish: answered, no `FATAL EXCEPTION` |
+| 2 | `before-ask-es`, `before-ask-fr`, `before-field-fr` | `after-ask-es`, `after-ask-fr`, `after-ask-pt-br`, `after-field-fr` | whole words; French also at 1.3 |
+| 3 | `before-group`, `before-group-tap` (stays on Checklists) | `after-reminder-one`, `after-group`, `after-group-dismissed` | one reminder shows alone and opens Today, leaving no summary; the bundle and one of three open Today; swiping the bundle away leaves nothing, and the next delivery posts again |
+| 4 | `before-kg-after-set` | `after-kg-after-set` | no keyboard after "Set"; a tap brings it |
+| 5 | `before-tablet-light` | `after-tablet-light`, `after-tablet-landscape-light`, `after-tablet-landscape-dark` | a phone's icons are as before |
 
 Not proven: iOS's behaviour on a device or simulator (read from its source); a physical device or a hardware keyboard; API 29 and 30; TalkBack on the search field; whether the keyboard flashes for that one frame; the release APK; the sound itself (the emulator ran with no audio).
