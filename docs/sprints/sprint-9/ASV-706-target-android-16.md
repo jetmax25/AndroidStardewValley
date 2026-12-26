@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** none (a Google Play rule; iOS has nothing to match)
 **iOS reference:** none
@@ -55,7 +55,7 @@ release APK built from this branch and its merged manifest.
 | Abandoned jobs' stop reason; `setImportantWhileForeground` ignored | No | No `JobScheduler` use of its own |
 | Ordered broadcast priority no longer global | No | No receiver sets a priority |
 | ART internal changes | No | No reflection into the platform in `src/main` |
-| 16 KB page size compatibility mode | No | The only native library (`libandroidx.graphics.path.so`, four ABIs) is 16 KB aligned (`zipalign -c -P 16` passes) |
+| 16 KB page size compatibility mode | No | The only native library (`libandroidx.graphics.path.so`, four ABIs) passes `zipalign -c -P 16`, which checks its offset in the APK only; the reviewer checked the libraries' own 16 KB segment alignment, in all four ABIs |
 | `announceForAccessibility` deprecated | **Yes, not changed** | `ui/assistant/AssistantScreen.kt` says each new answer this way. The call still works; it came with Android 16 for every target, so it is not this ticket's. Follow-up: a live region |
 | Predictive back for three-button navigation | Yes | As predictive back above |
 | Themed icons made by the system (16 QPR2) | Yes, cosmetic | The launcher icon has no monochrome layer, so Android tints it itself. Not changed |
@@ -74,7 +74,7 @@ Release notes searched for target 36, at the versions the app has. None states t
 | UMP 4.0.0 | Nothing about 36; 3.0.0 fixed the consent form in edge-to-edge apps ([notes](https://developers.google.com/admob/android/privacy/release-notes)) |
 | billing 9.1.0, review-ktx 2.0.2 | Nothing about 36 ([billing](https://developer.android.com/google/play/billing/release-notes), [review](https://developer.android.com/reference/com/google/android/play/core/release-notes-in_app_reviews)) |
 | Glance 1.2.0, Room 2.8.5, WorkManager 2.12.0 | Nothing about 36 in the pages read ([Jetpack releases](https://developer.android.com/jetpack/androidx/versions)) |
-| Navigation 2.10.2, Activity 1.13.0, Compose BOM 2026.09.00 | Predictive back supported (Navigation since 2.8.0); no requirement about 36 found |
+| Navigation 2.10.2, Activity 1.13.0, Compose BOM 2026.09.00 | Predictive back supported (Navigation since 2.8.0); no requirement about 36 found (no source cited) |
 
 The long Jetpack pages were read only in part.
 
@@ -82,9 +82,9 @@ The long Jetpack pages were read only in part.
 
 - `tools/check_release_apk.py`: the release manifest's target is at least 36.
 - `ui/shell/Android16BackTest.kt`, Robolectric SDK 36 (the jar is a Gradle dependency, as SDK 35's is): the target is
-  at least 36, and the system's Back pops a page, cancels a hub's search, closes a confirmation sheet, closes a menu and
-  closes the detail column. Robolectric does not opt a window in by the target, so the test does what an Android 16
-  system does; with a target below 36 it does not, and every test fails.
+  at least 36, and the system's Back pops a page, cancels a hub's search, closes a confirmation dialog, closes a menu and
+  closes the detail column. It has no Material bottom sheet; the emulator run covered the filter and assistant sheets. Robolectric does not opt a window in by the target, so the test sets the opt-in flag
+  itself when the target is 36 or more. Its failing below 36 therefore proves that gate only, not the system's behaviour.
 - Edge-to-edge got no test: nothing about the insets changes with this target, and the app was edge-to-edge already.
 
 | Broken by | Failed |
@@ -104,7 +104,7 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 
 | Expected | Observed | Evidence |
 |---|---|---|
-| A clean install opens; every tab and hub page opens | As expected. Every hub row was opened and left by the back swipe, landing on its hub (Checklists' Skills row was missed by the script both times it has one) | UI dumps |
+| A clean install opens; every tab and hub page opens | As expected for every page opened: each was left by the back swipe, landing on its hub. Checklists' Skills page was never opened (Not run, below) | UI dumps |
 | No crash, ANR or StrictMode report of the app | None of each in logcat, the crash buffer and the drop box | logcat |
 | An update over build 615 at target 35 keeps progress | Farm day Spring 2, Minerals 2 of 53 and both farms kept | UI dumps |
 | Back swipe: detail to list; second tab to Today; the first screen leaves the app, which comes back warm | As expected | UI dumps |
@@ -121,18 +121,21 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 | A single reminder, and three grouped, are delivered and open Today | As expected, by moving the clock past the planned time; Pro was set in the app's preferences as root | `surfaces` |
 | A widget is placed and tapped | The Perfection widget was placed, showed 0% and opened Perfection | `surfaces` |
 | A `stardewguide` link, app running and not | Perfection and paywall open their pages; another host opens Today; Back from a cold link goes to its section | UI dumps |
-| The Pro page opens | As expected, without a price (offline); no purchase | `surfaces` |
+| The Pro page opens | As expected. The picture shows "You have Pro" (set in the preferences for the reminders) and **Restore**; no purchase | `surfaces` |
 | The consent entry opens | **Not run**: the entry shows only where consent is required, which needs the network | — |
 
 ### Found, not from this target (not changed)
 
+- Light theme: the system's status-bar icons are dim on Today and on Pro (`surfaces`, about 2:1). The app code is the same at both targets (BACKLOG 19.53).
 - Phone in landscape: pages are not kept clear of a side display cutout, nor of the three-button bar at the side: rows
   and buttons run under it (the tab strip stays clear of the bar). The cutout case is the same on `master` at target
   35; the side bar was looked at on this build only, and no layout code differs.
+- `cutout`, left to right: gesture navigation; the three-button bar at the right, over the ends of the rows; gesture navigation again, with another farm name. No frame shows a visible display cutout, so the picture is evidence for the side bar only; the cutout finding rests on the run.
 - Phone in landscape: the keyboard covers the new farm's name field while it is typed in. The same on `master`.
 
 ### Not run on Android 16
 
+- Checklists' Skills page.
 - A physical device, and so the feel of the gesture and animations.
 - Ads: offline, no banner, interstitial or consent form loaded, so the ads SDK's `AdActivity` was never opened.
 - Play Billing's purchase sheet and the review prompt.
@@ -143,9 +146,9 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 
 - [x] The app targets 36, and a build below that fails the release check.
 - [x] Every Android 16 behaviour change is recorded with whether it applies.
-- [x] Each back surface has a callback the system can invoke (`Android16BackTest`).
+- [x] Each back surface has a callback the system can invoke: a pushed page, a hub's search, a confirmation dialog, a menu and the detail column (`Android16BackTest`); the filter and assistant bottom sheets on the emulator run only.
 - [x] Run on an Android 16 system (emulator).
-- [ ] Validate command green (CI).
+- [x] Validate command green (CI): `build` passed on `6e1d45ef` (run 51874391822; 5936 tests, 0 failures).
 
 ## Decisions taken by agents
 

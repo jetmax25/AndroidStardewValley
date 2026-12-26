@@ -16,8 +16,9 @@ playReview = "2.0.2"
 robolectric = "4.16"
 # UMP consent (ASV-605); the version play-services-ads already brings.
 ump = "4.0.0"
-# The android-all-instrumented jar Robolectric runs SDK 35 tests on (every test
-# uses @Config(sdk = [35])). Gradle fetches it so tests run offline (ASV-109).
+# The android-all-instrumented jar Robolectric runs SDK 35 tests on. SDK 35 is the
+# default (app/src/test/resources/robolectric.properties); a test that needs another
+# level names it with @Config(sdk = ...). Gradle fetches the jar so tests run offline (ASV-109).
 # Must match what this Robolectric version expects: its DefaultSdkProvider
 # names the build (13954326) and the "-i7" instrumentation version. A
 # Robolectric upgrade must update it, or tests fail with "Path is not a file:

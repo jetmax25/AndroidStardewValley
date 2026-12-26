@@ -1,8 +1,6 @@
 # Sprint 9: languages, wide screens, assistant, cut-over, catch-up
 
-**Status: open** (25 December 2026). 35 of 36 tickets are merged; ASV-706 (Target Android 16) is in progress. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
-
-<!-- TODO ASV-706: when it is merged, record its result here and set Status. -->
+**Status: closed** (25 December 2026). All 36 tickets are merged and the exit demo is recorded below. Status lives in each ticket; this file is updated only by the orchestrator at sprint close.
 
 ## Goal
 
@@ -57,7 +55,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
 | [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
 | [ASV-705](ASV-705-demo-findings.md) | Fix what the exit demo found (added from the demo) | ui | the exit demo | done | #450 |
-| ASV-706 | Target Android 16 (API 36): [Google Play has required it](https://developer.android.com/google/play/requirements/target-sdk) for app updates since 31 August 2026 (extensions ran to 1 November 2026), and `master` targets 35, so build 615 could not be uploaded | infra | — | in progress <!-- TODO ASV-706 --> | |
+| [ASV-706](ASV-706-target-android-16.md) | Target Android 16 (API 36): [Google Play has required it](https://developer.android.com/google/play/requirements/target-sdk) for app updates since 31 August 2026 (extensions ran to 1 November 2026), and `master` targeted 35, so build 615 could not be uploaded | infra | — | done | #451 |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -147,7 +145,9 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 |---|---|---|
 | Small gaps left by ASV-705 (faint status icons on a landscape tablet in the light theme; API 29 and 30 and a hardware keyboard not run; test gaps) | BACKLOG 19.46 to 19.50 | Found in review, none blocks. |
 | Repair of damage the app can read past | BACKLOG 19.36 | ASV-700 keeps and reports the file; it repairs nothing. |
-| Android 10 to 14 | BACKLOG 19.40 to 19.45 | No device or emulator below API 35 was run. |
+| Android 10 to 14 | BACKLOG 19.40 to 19.45 | Not run on a device or emulator, by the owner's choice. |
+| Android 16 on a physical device, ads, Play purchase and review, TalkBack, split-screen, a foldable | BACKLOG 19.57 | Android 16 was run on an emulator only. |
+| Phone landscape cover-ups, no prompt before Back drops typed text, dim status icons | BACKLOG 19.53 to 19.56 | Found by ASV-706; older than the target change. |
 | "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
 | Crash reporting (audit G6) | Owner decision (BACKLOG 19.4) | Needs the Firebase console. |
 | The three player-written guides in the assistant | Not planned (DECISIONS D13) | No licence or permission found. |
@@ -157,13 +157,15 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 
 ## Close-out
 
-The sprint is not closed: ASV-706 is in progress. <!-- TODO ASV-706: its result, and what was re-checked after it. --> So far it has shipped the six languages, the wide-screen layouts, the offline Guide Assistant, the cut-over to the new app (version 7.0.0), the iOS catch-up pass and the parity audit, with eight tickets added along the way. The upgrade from 6.1.2 is shown on an emulator with a throwaway key; it is not a Play-delivered update.
+The sprint closed on 25 December 2026. It shipped the six languages, the wide-screen layouts, the offline Guide Assistant, the cut-over to the new app (version 7.0.0), the iOS catch-up pass and the parity audit, with eight tickets added along the way. The upgrade from 6.1.2 is shown on an emulator with a throwaway key; it is not a Play-delivered update.
 
-35 of 36 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment (and the demo pictures). MATRIX ticks the two S8 rows left open and the five S9 rows. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
+36 tickets are merged; the PR column maps each to its own PR. Two flaky tests got their own PRs: #448 (a fault in the app: a search field lost focus when its list loaded, on the mine floors and the Resource Finder) and #449 (a fault in the widget language test's own threading). This close-out adds the ticket statuses and text corrections, the MATRIX ticks, the BACKLOG, DECISIONS, PROCESS and LOG rows, the demo record, two small test edits and one code comment (and the demo pictures). MATRIX ticks the two S8 rows left open and the five S9 rows. Follow-ups: `docs/sprints/BACKLOG.md` section 19.
 
 The parity audit (ASV-699) is not a claim that the apps match: it was made at `051c7fe4`, its gaps G3 and G6 are open (table above), and it was not re-run after the fixes. Some behaviour is proven by unit tests and goldens only; no physical device was used in the sprint.
 
-**Android 10 to 14** (an audit of `master` `61589db7`, outside the tickets): the unit tests under Robolectric at SDK 29, 31 and 33 ran 4637 tests with 25 failures, none shown to be a fault of the app (24 assume API 35; one, a sidebar cutout case in `SplitShellTest` at API 29, is unexplained). The app's 42 SQL statements and the database migrations 1 to 5 ran on SQLite 3.22, 3.28 and 3.32. No device or emulator below API 35 was run.
+**Android 16** (ASV-706, after the exit demo): the release APK at the new target was run on an API 36 emulator: a clean install, an update over build 615 at target 35 that kept progress, back navigation, rotation and tablet size, reminders, a widget and links. Nothing was found that comes from the target. It was run on an emulator only; the 6.1.2 upgrade was not repeated there. What else was not run is in the ticket.
+
+**Android 10 to 14** (an audit of `master` `61589db7`, outside the tickets): the unit tests under Robolectric at SDK 29, 31 and 33 ran 4637 tests with 25 failures, none shown to be a fault of the app (24 assume API 35; one, a sidebar cutout case in `SplitShellTest` at API 29, is unexplained). The app's 42 SQL statements and the database migrations 1 to 5 ran on SQLite 3.22, 3.28 and 3.32. Android 10 to 14 were not run on a device or emulator, by the owner's choice.
 
 ## Owner steps (nothing here blocks a ticket)
 
@@ -176,7 +178,6 @@ Release:
 - On a signed test-track build: buy, restore, and a pending purchase.
 - On a phone with a mail app: More → feedback shows the address once in "To".
 - On an internal-testing build: Play's review dialog appears (subject to Play's quota).
-- Try the app on an Android 10 to 13 phone (or approve installing an older system image on the Mac): nothing below Android 15 has been run.
 - On a real device with Google backup: after a backup fails on a damaged database, the earlier cloud copy is still there (expected, not verified).
 
 Rights and privacy:
@@ -195,6 +196,7 @@ For information:
 
 Optional:
 
+- Try the app on an Android 10 to 14 phone: it was not run there, by the owner's choice.
 - Native speakers review the translations, which ship as `needs_review`, as on iOS.
 - On an iPhone, look at how much a pressed Calendar day dims; Android uses a guess (BACKLOG 19.28).
 
@@ -216,4 +218,5 @@ The two decisions under "Owner steps".
 | Saved progress that can be read is always served; only a real failure to open, migrate or read it shows the alert, and nothing is repaired (ASV-700). | A check that fails on harmless damage would lock the player out. |
 | The assistant's shown text is cleaned of wiki markup, the **Ask** button has no width cap and its placeholder wraps (ASV-705; DECISIONS A26). | Unreadable answers and cut words. |
 | ASV-674, 675, 700, 701, 702, 704, 705 and 706 were added mid-sprint. | Review findings, a CI failure, the audit, the exit demo and Play's target API requirement. |
+| ASV-706's run used an API 36 emulator outside the exit demo (DECISIONS A27). | The target change is what the emulator had to prove; the owner approved the Android 16 image. |
 | A4 widened: tickets used the emulator under the lock (DECISIONS A24). | The JVM cannot show these. |
