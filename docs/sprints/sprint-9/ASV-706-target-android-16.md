@@ -97,20 +97,54 @@ The detail column's test was not seen to fail from a broken handler.
 
 ## Run on Android 16
 
-<!-- ASV-706 device results -->
-Not run yet.
+Emulator `ASV_API_36` (API 36, google_apis, arm64, 1080x2400), airplane mode from before the first start. The release
+APK of this branch at `66a85e96`, signed with a throwaway key kept outside the repository; build 615 at target 35 is
+`master` (`b4238f7d`) signed with the same key. The commits after `66a85e96` change documents only. Pictures are in
+`demo/ASV-706/`. Nothing was found that comes from Android 16 or the new target.
 
-## Not covered
+| Expected | Observed | Evidence |
+|---|---|---|
+| A clean install opens; every tab and hub page opens | As expected. Every hub row was opened and left by the back swipe, landing on its hub (Checklists' Skills row was missed by the script both times it has one) | UI dumps |
+| No crash, ANR or StrictMode report of the app | None of each in logcat, the crash buffer and the drop box | logcat |
+| An update over build 615 at target 35 keeps progress | Farm day Spring 2, Minerals 2 of 53 and both farms kept | UI dumps |
+| Back swipe: detail to list; second tab to Today; the first screen leaves the app, which comes back warm | As expected | UI dumps |
+| Three-button Back: the same | As expected | UI dumps |
+| Back with a sheet, a confirmation or a menu open closes only it | As expected: filter sheet, farm switch sheet, farm type menu. The assistant sheet at full height first goes to half height, then closes (Material's sheet) | `surfaces`, UI dumps |
+| Back with the keyboard up hides it first; with search active then closes the search | As expected | UI dumps |
+| Back on a form with typed text | The app has no unsaved-changes prompt, at either target: Back leaves the form and nothing is saved | UI dumps |
+| A held back swipe previews; pulled back, the screen returns unharmed | As expected for a detail page, the first screen (back-to-home), a sheet, the assistant with typed text, a confirmation, the farm form with typed text and the detail column | `back`, `split` |
+| Split layout: Back closes the detail column, the list stays | As expected | `split` |
+| Rotation and resizing keep the state (tablet size 800 x 1280 dp by `wm size`) | The open page was kept over rotations and the change back to phone size; the detail column folds onto the page and returns; typed text in the farm form was kept | `split`, UI dumps |
+| Status and navigation bars readable, light and dark, both orientations | As expected on the screens pictured (Today on a phone, villagers on a tablet) | `bars-phone`, `split` |
+| Nothing hidden under a bar or cutout | **Not so on a phone in landscape**, at either target (below) | `cutout` |
+| The keyboard does not cover fields | Portrait as expected. **Not so on a phone in landscape**, at either target (below) | `keyboard` |
+| A single reminder, and three grouped, are delivered and open Today | As expected, by moving the clock past the planned time; Pro was set in the app's preferences as root | `surfaces` |
+| A widget is placed and tapped | The Perfection widget was placed, showed 0% and opened Perfection | `surfaces` |
+| A `stardewguide` link, app running and not | Perfection and paywall open their pages; another host opens Today; Back from a cold link goes to its section | UI dumps |
+| The Pro page opens | As expected, without a price (offline); no purchase | `surfaces` |
+| The consent entry opens | **Not run**: the entry shows only where consent is required, which needs the network | — |
 
-- Android 10 to 14: not run, by the owner's choice.
-- A physical device.
+### Found, not from this target (not changed)
+
+- Phone in landscape: pages are not kept clear of a side display cutout, nor of the three-button bar at the side: rows
+  and buttons run under it (the tab strip stays clear of the bar). The cutout case is the same on `master` at target
+  35; the side bar was looked at on this build only, and no layout code differs.
+- Phone in landscape: the keyboard covers the new farm's name field while it is typed in. The same on `master`.
+
+### Not run on Android 16
+
+- A physical device, and so the feel of the gesture and animations.
+- Ads: offline, no banner, interstitial or consent form loaded, so the ads SDK's `AdActivity` was never opened.
+- Play Billing's purchase sheet and the review prompt.
+- TalkBack, including the deprecated announcement.
+- Split-screen and desktop windowing, a foldable, the other two widgets, languages other than English.
 
 ## Acceptance criteria
 
 - [x] The app targets 36, and a build below that fails the release check.
 - [x] Every Android 16 behaviour change is recorded with whether it applies.
 - [x] Each back surface has a callback the system can invoke (`Android16BackTest`).
-- [ ] Run on an Android 16 system.
+- [x] Run on an Android 16 system (emulator).
 - [ ] Validate command green (CI).
 
 ## Decisions taken by agents
