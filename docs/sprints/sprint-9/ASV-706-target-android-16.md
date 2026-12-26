@@ -99,7 +99,7 @@ The detail column's test was not seen to fail from a broken handler.
 
 Emulator `ASV_API_36` (API 36, google_apis, arm64, 1080x2400), airplane mode from before the first start. The release
 APK of this branch at `66a85e96`, signed with a throwaway key kept outside the repository; build 615 at target 35 is
-`master` (`b4238f7d`) signed with the same key. The commits after `66a85e96` change documents only. Pictures are in
+`master` (`b4238f7d`) signed with the same key. The commits after `66a85e96` change documents and the test-only Robolectric setup, not the APK. Pictures are in
 `demo/ASV-706/`. Nothing was found that comes from Android 16 or the new target.
 
 | Expected | Observed | Evidence |
