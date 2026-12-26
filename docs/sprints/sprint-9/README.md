@@ -55,7 +55,7 @@ The parity effort is finished (D2): six more languages, the two-pane layout on t
 | [ASV-702](ASV-702-missing-tests.md) | Test what the parity audit found untested (added from the audit) | test | ASV-699 | done | #443 |
 | [ASV-704](ASV-704-keyboard-on-scroll.md) | Close the keyboard when the player scrolls (added from the audit) | ui | — | done | #445 |
 | [ASV-705](ASV-705-demo-findings.md) | Fix what the exit demo found (added from the demo) | ui | the exit demo | done | #450 |
-| [ASV-706](ASV-706-target-android-16.md) | Target Android 16 (API 36): [Google Play has required it](https://developer.android.com/google/play/requirements/target-sdk) for app updates since 31 August 2026 (extensions ran to 1 November 2026), and `master` targeted 35, so build 615 could not be uploaded | infra | — | done | #451 |
+| [ASV-706](ASV-706-target-android-16.md) | Target Android 16 (API 36): [Google Play has required it](https://developer.android.com/google/play/requirements/target-sdk) for app updates since 31 August 2026 (extensions ran to 1 November 2026), and `master` targeted 35, so build 615 could not be uploaded | ui | — | done | #451 |
 
 [BACKLOG-TRIAGE.md](BACKLOG-TRIAGE.md) sorts every backlog row tagged S9.
 
@@ -147,7 +147,7 @@ Before the exit demo, single tickets saw parts of these steps on an emulator (AS
 | Repair of damage the app can read past | BACKLOG 19.36 | ASV-700 keeps and reports the file; it repairs nothing. |
 | Android 10 to 14 | BACKLOG 19.40 to 19.45 | Not run on a device or emulator, by the owner's choice. |
 | Android 16 on a physical device, ads, Play purchase and review, TalkBack, split-screen, a foldable | BACKLOG 19.57 | Android 16 was run on an emulator only. |
-| Phone landscape cover-ups, no prompt before Back drops typed text, dim status icons | BACKLOG 19.53 to 19.56 | Found by ASV-706; older than the target change. |
+| Phone landscape cover-ups, no prompt before Back drops typed text, dim status icons | BACKLOG 19.53 to 19.56 | Found by ASV-706; older than the target change. For the side button bar that is read from the code (no layout or inset code changed, none branches on the target); it was seen on the 36 build only. |
 | "Open with" for a save file (audit G3) | Owner decision (BACKLOG 19.9) | Android save files have no extension. |
 | Crash reporting (audit G6) | Owner decision (BACKLOG 19.4) | Needs the Firebase console. |
 | The three player-written guides in the assistant | Not planned (DECISIONS D13) | No licence or permission found. |
@@ -182,7 +182,6 @@ Release:
 
 Rights and privacy:
 
-- One rights-related step for the owner is in the private project notes.
 - Decide about the wiki text: its licence (CC BY-NC-SA 3.0, `docs/CONTENT_AUDIT.md`) does not allow commercial use, and the app has ads and a paid upgrade.
 
 Decisions:

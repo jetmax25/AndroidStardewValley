@@ -18,7 +18,8 @@ robolectric = "4.16"
 ump = "4.0.0"
 # The android-all-instrumented jar Robolectric runs SDK 35 tests on. SDK 35 is the
 # default (app/src/test/resources/robolectric.properties); a test that needs another
-# level names it with @Config(sdk = ...). Gradle fetches the jar so tests run offline (ASV-109).
+# level names it with @Config(sdk = ...). Gradle fetches the jar so tests run offline
+# (ASV-109), so a level other than 35 or 36 also needs its jar added (see app/build.gradle).
 # Must match what this Robolectric version expects: its DefaultSdkProvider
 # names the build (13954326) and the "-i7" instrumentation version. A
 # Robolectric upgrade must update it, or tests fail with "Path is not a file:

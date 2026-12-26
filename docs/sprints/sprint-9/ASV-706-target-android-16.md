@@ -115,7 +115,7 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 | A held back swipe previews; pulled back, the screen returns unharmed | As expected for a detail page, the first screen (back-to-home), a sheet, the assistant with typed text, a confirmation, the farm form with typed text and the detail column | `back`, `split` |
 | Split layout: Back closes the detail column, the list stays | As expected | `split` |
 | Rotation and resizing keep the state (tablet size 800 x 1280 dp by `wm size`) | The open page was kept over rotations and the change back to phone size; the detail column folds onto the page and returns; typed text in the farm form was kept | `split`, UI dumps |
-| Status and navigation bars readable, light and dark, both orientations | As expected on the screens pictured (Today on a phone, villagers on a tablet) | `bars-phone`, `split` |
+| Status and navigation bars readable, light and dark, both orientations | As expected on the screens pictured (Today on a phone, villagers on a tablet), except that the light theme's status-bar icons are dim on Today (below) | `bars-phone`, `split` |
 | Nothing hidden under a bar or cutout | **Not so on a phone in landscape**, at either target (below) | `cutout` |
 | The keyboard does not cover fields | Portrait as expected. **Not so on a phone in landscape**, at either target (below) | `keyboard` |
 | A single reminder, and three grouped, are delivered and open Today | As expected, by moving the clock past the planned time; Pro was set in the app's preferences as root | `surfaces` |
@@ -136,6 +136,7 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 ### Not run on Android 16
 
 - Checklists' Skills page.
+- The calendar-day, save-import-help and planting-editor bottom sheets (not in `Android16BackTest` either).
 - A physical device, and so the feel of the gesture and animations.
 - Ads: offline, no banner, interstitial or consent form loaded, so the ads SDK's `AdActivity` was never opened.
 - Play Billing's purchase sheet and the review prompt.
@@ -146,7 +147,7 @@ APK of this branch at `66a85e96`, signed with a throwaway key kept outside the r
 
 - [x] The app targets 36, and a build below that fails the release check.
 - [x] Every Android 16 behaviour change is recorded with whether it applies.
-- [x] Each back surface has a callback the system can invoke: a pushed page, a hub's search, a confirmation dialog, a menu and the detail column (`Android16BackTest`); the filter and assistant bottom sheets on the emulator run only.
+- [x] The back surfaces tested or run have a callback the system can invoke: a pushed page, a hub's search, a confirmation dialog, a menu and the detail column (`Android16BackTest`); the filter and assistant bottom sheets on the emulator run only. The calendar-day, save-import-help and planting-editor sheets were neither tested nor run.
 - [x] Run on an Android 16 system (emulator).
 - [x] Validate command green (CI): `build` passed on `6e1d45ef` (run 51874391822; 5936 tests, 0 failures).
 
