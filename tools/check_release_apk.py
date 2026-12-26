@@ -17,6 +17,8 @@ OUTPUT = ROOT / "app/build/outputs/apk/release"
 PACKAGE = "com.pickledgames.stardewvalleyguide"
 VERSION_CODE = "615"
 VERSION_NAME = "7.0.0"
+# Google Play takes no update below this target (ASV-706).
+MINIMUM_TARGET_SDK = 36
 
 ALIAS = f"{PACKAGE}.activities.SplashActivity"
 SHELL = f"{PACKAGE}.ui.shell.ShellActivity"
@@ -151,6 +153,11 @@ def main():
     check(
         manifest.attributes.get("versionName") == VERSION_NAME,
         f"versionName is {manifest.attributes.get('versionName')}, not {VERSION_NAME}",
+    )
+    target = [int(sdk.attributes.get("targetSdkVersion", "0"), 0) for sdk in manifest.find("uses-sdk")]
+    check(
+        target != [] and target[0] >= MINIMUM_TARGET_SDK,
+        f"targetSdkVersion is {target}, below {MINIMUM_TARGET_SDK}",
     )
     check(application.attributes.get("debuggable") != "true", "the release APK is debuggable")
     check("localeConfig" in application.attributes, "the application declares no localeConfig")
