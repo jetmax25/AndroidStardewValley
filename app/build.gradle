@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId "com.pickledgames.stardewvalleyguide"
         minSdkVersion 29
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode 615
         versionName "7.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -215,6 +215,7 @@ dependencies {
     testImplementation libs.robolectric
     // The SDK jar Robolectric would otherwise download at test time (ASV-109).
     robolectricRuntime libs.robolectric.android.all.sdk35
+    robolectricRuntime libs.robolectric.android.all.sdk36
     testImplementation "androidx.test:core:1.7.0"
     // Compose (ASV-003). Versions live in gradle/libs.versions.toml.
     implementation platform(libs.compose.bom)
