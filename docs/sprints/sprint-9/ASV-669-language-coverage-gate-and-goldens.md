@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
+| done | ui | ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** `scripts/check_translations.py`; `Packages/AppShell/Tests/AppShellTests/AppShellLocalizationTests.swift`; `docs/sprints/sprint-11/demo/SVG-464-de-paywall.png`, `SVG-464-de-save-import-preview.png`
@@ -128,7 +128,7 @@ Guide words that are also catalog keys (seasons, skill names, "Community Center"
 | the five Python checks | all pass |
 
 The full validate command was not run locally (the Mac is shared). CI passed on `ab24c48a` (run 51646626430, job 24 min,
-against the merge tool's 25 min); any later commit changes only this file. The new tests take about 2 min here (sweep
+against the merge tool's wait, then 25 min and now 50); any later commit changes only this file. The new tests take about 2 min here (sweep
 about 105 s, goldens 17 s, coverage 1 s).
 
 After merging ASV-670 (split shell) the `l10n` tests passed again with unchanged goldens. The sweep and the goldens

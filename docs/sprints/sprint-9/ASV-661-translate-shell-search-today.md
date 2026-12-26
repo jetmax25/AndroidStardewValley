@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `AppShell`, `CoreUI`, `TodayFeature`, `SearchFeature`
@@ -31,7 +31,7 @@ Packages owned (all files, listed in `i18n/migrated`): `ui/shell`, `ui/search`, 
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: with `de`, the tabs read "Heute", "Dorfbewohner", "Checklisten", "Farm", "Erkunden", and a hub row still opens its route.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `440e24e9` of #413 (run 51551234768).
 
 ## Decisions taken by agents
 

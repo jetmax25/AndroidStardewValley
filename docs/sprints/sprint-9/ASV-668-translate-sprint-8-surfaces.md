@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `PurchasesFeature`, `GoalPlannerFeature`, `FarmPlannerFeature`, `WidgetSupport`, `StardewValleyGuide/StardewGuideWidgets`, `AppShell` (reminder text); `docs/sprints/sprint-11/SVG-559-reminder-language.md`
@@ -31,7 +31,7 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 - [x] `ProL10nTest`: a reminder scheduled in English and posted after the locale is `de` posts German text.
 - [x] `ProL10nTest`: after a locale change the refresher runs before `updateAll`, from both entry points.
 - [x] `ResourceTranslationTest`: every string resource named by a manifest or app-widget XML exists in all six `values-*` folders.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `f4c6a51e` of #421 (run 51591972695).
 
 ## Decisions taken by agents
 
@@ -74,5 +74,5 @@ From Sprint 8 (pointers, no change of scope): the iOS-keys note in [ASV-624](../
 
 **Left:** longer-German layouts were not checked on a device (ASV-673).
 
-**Follow-up, `aRunningWidgetIsRedrawnInTheNewLanguage` timed out on CI (run 51804976532, first attempt):** a test fault. The test ran the widget's session on several threads. Glance 1.2.0 draws a frame only when its watcher of `Recomposer.currentState`, a `StateFlow`, sees the recomposer leave idle and come back; a recomposition that finishes before the watcher runs is never drawn. A placed widget's session runs on the main thread (`SessionWorker`), where the watcher runs first, so the test's session now has one thread too. The CI failure was reproduced with a last-in-first-out dispatcher and a 400 ms gap before the language change (the gap lets Glance's frame clock send the frame at once).
+**Follow-up, `aRunningWidgetIsRedrawnInTheNewLanguage` timed out on CI (run 51804976532, first attempt):** a test fault. The test ran the widget's session on several threads. Glance 1.2.0 draws a frame only when its watcher of `Recomposer.currentState`, a `StateFlow`, sees the recomposer leave idle and come back; a recomposition that finishes before the watcher runs is never drawn. A placed widget's session runs on the main thread (`SessionWorker`), where the watcher runs first, so the test's session now has one thread too (the Glance behaviour is read from bytecode, no device). The CI failure was reproduced with a last-in-first-out dispatcher and a 400 ms gap before the language change (the gap lets Glance's frame clock send the frame at once).
 

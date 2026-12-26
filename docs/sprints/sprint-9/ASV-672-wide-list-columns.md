@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-670, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666 |
+| done | ui | ASV-670, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Tablet / foldable two-pane
 **iOS reference (at `034ccf35`):** `Packages/CoreUI/Sources/CoreUI/Patterns/List/StardewListColumns.swift:1-164`, `Patterns/List/Tracker/TrackerListView.swift:150-170`, `Packages/TodayFeature/Sources/TodayFeature/TodayView.swift:45-135`; the 30 `StardewAdaptiveColumns(` adopters (`git grep -n 'StardewAdaptiveColumns(' 034ccf35`), `PerfectionViewController.swift:50`; `Packages/CoreUI/Tests/CoreUITests/StardewListColumnsTests.swift`; `docs/sprints/sprint-11/SVG-461-ipad-multicolumn-trackers.md`, `SVG-537-ipad-uikit-list-columns.md`
@@ -26,7 +26,7 @@
 - [x] A test shows one column draws pixel-identically to the old list, so no existing golden changes.
 - [x] A test ticks a row in a two-column list: it persists and does not change column unless hide-completed is on.
 - [x] Wide goldens show >= 2 columns (Today exactly 2: the split shell's `split_today_tablet.png`); the close-out lists every adopted screen with the grep used.
-- [ ] Validate command green (`.claude/sprint-config.json`). Not run locally (CI runs it); see Close-out.
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `b4a6f3f6` of #429 (run 51653917211). Not run locally (CI runs it); see Close-out.
 
 ## Decisions taken by agents
 

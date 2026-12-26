@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `FarmCreationFeature`, `FarmStorage`, `CropsFeature`, `ArtisanFeature`, `AnimalsFeature`, `BuildingsFeature`, `NotesFeature`
@@ -31,7 +31,7 @@ Packages owned (all files, listed in `i18n/migrated`): `farm` (not `FarmDisplayN
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: a farm saved in `ja` stores the same farm type, season and date values as in English.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `9e2aecdf` of #414 (run 51580321400).
 
 ## Decisions taken by agents
 

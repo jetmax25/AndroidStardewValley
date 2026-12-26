@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | infra | every Sprint 8 ticket merged |
+| done | infra | every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** all 49 `*.xcstrings` (`Packages/*/Sources/*/Resources/Localizable.xcstrings`, `Packages/GuideData/Resources/Localizable.xcstrings`, `StardewValleyGuide/StardewGuideWidgets/Localizable.xcstrings`, `StardewValleyGuide/StardewValleyGuide/{Localizable,InfoPlist,AppShortcuts}.xcstrings`); `scripts/check_translations.py`; `Packages/CoreUI/Sources/CoreUI/Foundation/StardewTheme.swift:300-320` (`pixelFaceDraws`); `docs/sprints/sprint-11/SVG-462-string-catalogs.md`, `SVG-463-spanish.md`, `SVG-464-more-languages.md`, `SVG-540-cjk-languages.md` (close-out glossaries)
@@ -71,7 +71,7 @@ Compared with generated `strings.xml` + `R.string` (rejected):
 - [x] `i18n/migrated/component.txt` lists `ui/design` and `farm/FarmDisplayName.kt`; `ComponentL10nTest` sweeps the design-kit components and the farm line in pseudo and `de`.
 - [x] The merged release manifest has no `localeConfig`; the debug one has it.
 - [x] `git diff` shows no golden change and no changed assertion (only `const` → getter compile fixes).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `69d9021f` of #411 (run 51539793326).
 
 ## Decisions taken by agents
 

@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `VillagersFeature`, `FriendshipFeature`, `GiftsFeature`, `BirthdaysFeature`, `EventsFeature`, `ScheduleFeature`, `ItemDetailFeature`, `CalendarFeature`, `MapFeature`, `ShopsFeature`
@@ -31,7 +31,7 @@ Packages owned (all files, listed in `i18n/migrated`): `villagers`, `ui/villager
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: in `de` the item page's domain button shows the German label and opens the same route as in English.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`). Run by CI on the pull request; not run locally.
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `14da60a1` of #415 (run 51557200807). Run by CI on the pull request; not run locally.
 
 ## Decisions taken by agents
 

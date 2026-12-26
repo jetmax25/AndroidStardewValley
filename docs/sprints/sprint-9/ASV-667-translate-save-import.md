@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660; every Sprint 8 ticket merged |
+| done | ui | ASV-660; every Sprint 8 ticket merged |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** catalogs `SaveImport`, `SaveImportFeature`
@@ -32,7 +32,7 @@ Packages owned (all files, listed in `i18n/migrated`): `saveimport`, `ui/saveimp
 - [x] The same test has the `de` plural/positional case and the same-rows-as-English write case.
 - [x] Test: importing the fixture save in `de` writes the same rows as in English, and the preview's unmapped notes still appear.
 - [x] `git diff` shows no golden change and no changed test assertion; `verifyRoborazziDebug` green.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `ddf5717f` of #419 (run 51565110484).
 
 ## Decisions taken by agents
 
@@ -55,7 +55,7 @@ Packages owned (all files, listed in `i18n/migrated`): `saveimport`, `ui/saveimp
 | `assembleDebug lintDebug` | BUILD SUCCESSFUL |
 | the five Python checks | all pass |
 
-The full validate command was not run locally (the Mac is shared); CI runs it, so its box stays open.
+The full validate command was not run locally (the Mac is shared); CI runs it. Its box was ticked at the sprint-9 close from that CI run.
 
 ### Tests added
 

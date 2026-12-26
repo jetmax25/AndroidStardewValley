@@ -10,7 +10,7 @@
 
 From the ASV-104 review (PR #60, comment 7264239761):
 
-- Adopt the reviewer's probe tests P1 and P2 (stage + persist during a read never drops a tick; a set changed but not yet staged at apply time is kept) as committed tests in `FarmRepositoryRefreshTest.kt`. Source: `/private/tmp/claude-501/-Users-michaelisasi--claude-spares-spare-HA83Va/dd9cafb2-d0e3-4bd0-b15c-32a4b4c8ae7b/scratchpad/keep/ProbeRefreshTest.kt` (adapt; do not commit it as a separate probe file).
+- Adopt the reviewer's probe tests P1 and P2 (stage + persist during a read never drops a tick; a set changed but not yet staged at apply time is kept) as committed tests in `FarmRepositoryRefreshTest.kt`. Source: `<session scratchpad>/keep/ProbeRefreshTest.kt` (adapt; do not commit it as a separate probe file).
 - Fix finding 1 (`FarmRepository.kt` ~273): when a refresh skips a farm because an old-screen tick is pending and that tick then persists nothing (tick + untick before the save), schedule another refresh so the new-UI change is shown. Add a test (the reviewer's P3) that fails before the fix.
 - Findings 3 and 4: confine writes to the in-memory `farms` list and emissions of `selectedFarmSubject` to one thread (main), so io code no longer mutates them concurrently. Keep public behaviour the same.
 

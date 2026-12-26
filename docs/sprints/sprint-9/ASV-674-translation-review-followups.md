@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-660, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
+| done | ui | ASV-660, ASV-661, ASV-662, ASV-663, ASV-664, ASV-665, ASV-666, ASV-667, ASV-668 |
 
 **Parity row:** `docs/parity/MATRIX.md` → 6 languages
 **iOS reference (at `034ccf35`):** `Packages/FarmCreationFeature/Sources/FarmCreationFeature/Farm.swift:28-38`, `FarmCreatorViewController.swift:116-118`, `FarmSettingsView.swift:109-113` (farm type names); `SaveImportFeature/SaveImportPreview.swift:214-226` (the import preview translates them); `MonsterText.swift:16-17`

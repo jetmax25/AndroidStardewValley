@@ -56,11 +56,11 @@ No new game art was added. The 61 names in `app/src/test/resources/known_placeho
 
 ### Art now follows the iOS stance (ASV-005, decision D6, 29 November 2026)
 
-Superseded for art: sprites are no longer taken from the wiki. Every imageset in the iOS app's asset catalogs (StardewValleyGuide at `034ccf35`) is exported by `tools/export_ios_sprites.py` into `res/drawable-nodpi/sv_*` and listed in `assets/sprites/SPRITES.json`; Android uses them under the same licensing stance as iOS. Old screens map their drawable names to those sprites first (`AssetNames.iosSpriteDrawable`), and the old copies that the iOS export replaces were removed. The sprites added from the wiki in `46573aa` stay only where iOS has no equivalent (Carrot, Broccoli, Pineapple, Powdermelon, Summer Squash, Taro Root, Unmilled Rice, Fiber and Tea growth frames, remixed and Joja bundle cards, three farm maps, and a few items); they are listed in the ASV-005 ticket.
+Superseded for art: sprites are no longer taken from the wiki. Every imageset in the iOS app's asset catalogs (StardewValleyGuide at `034ccf35`) is exported by `tools/export_ios_sprites.py` into `res/drawable-nodpi/sv_*` and listed in `assets/sprites/SPRITES.json`; Android uses them under the same licensing stance as iOS. Old screens map their drawable names to those sprites first (`AssetNames.iosSpriteDrawable`), and the old copies that the iOS export replaces were removed. The wiki sprites of `46573aa` that ASV-005 had kept were removed afterwards (next section). The old screens and `AssetNames` were deleted in sprint 9 (ASV-684 to ASV-686).
 
 ### Wiki sprites removed (ASV-105, Mike's ruling 29 November 2026)
 
-No wiki-sourced sprite ships. All 93 files added from the wiki in `46573aa` were deleted. Each old-screen name that used one now shows the exported iOS sprite with the closest meaning (the iOS bundle card with the nearest theme for remixed bundles, the Joja Cola sprite for Joja project cards, the iOS farm icon for the Beach, Four Corners and Meadowlands maps, the harvest sprite for Fiber, Tea and Rice growth frames, the iOS seed packet for seed items) or the `default_image` placeholder where iOS has nothing that fits (Broccoli, Pineapple, Powdermelon, Summer Squash and Taro Root growth frames, and a few items). `tools/wiki_sprites_46573aa.tsv` lists each file's sha256, its replacement and why; `tools/check_reference_data.py` and `scripts/check_item_images.py` fail if a file with one of those sha256s is back under `res/`. Release 6.1.2 never had these sprites.
+No wiki-sourced sprite ships. All 93 files added from the wiki in `46573aa` were deleted. Each old-screen name that used one now shows the exported iOS sprite with the closest meaning (the iOS bundle card with the nearest theme for remixed bundles, the Joja Cola sprite for Joja project cards, the iOS farm icon for the Beach, Four Corners and Meadowlands maps, the harvest sprite for Fiber, Tea and Rice growth frames, the iOS seed packet for seed items) or the `default_image` placeholder where iOS has nothing that fits (Broccoli, Pineapple, Powdermelon, Summer Squash and Taro Root growth frames, and a few items). `tools/wiki_sprites_46573aa.tsv` lists each file's sha256, its replacement and why; `scripts/check_sprites.py` fails if a file with one of those sha256s is back under `res/` or `assets/` (it replaced `tools/check_reference_data.py` and `scripts/check_item_images.py`, ASV-686). Release 6.1.2 never had these sprites.
 
 ## Data corrections
 
@@ -161,9 +161,9 @@ Adding Fiber, Tea, Mixed Seeds, crab-pot fish, Joja projects, and remix-only bun
 
 The private GitHub repo could not be read by this run. Michael then supplied a read-only copy of the Mac checkout catalogs. The archive used here is `catalogs-01.zip` (2,542 files). Its manifest records:
 
-- Source: `/Users/michaelisasi/Documents/GitHub/StardewValleyGuide/StardewValleyGuide/StardewValleyGuide/Assets`
+- Source: `<iOS checkout>/StardewValleyGuide/StardewValleyGuide/Assets`
 - Packed: 2026-11-06 12:45:48 EST
-- Machine id: `63acca4f-0ea6-4630-b99d-da2b4fb64d70`
+- Machine id: `<machine id>`
 - Catalogs in that archive include Fish, Crop Phases, Seeds, CommunityCenter, Giftable Items, and the other non-Schedule catalogs listed in the manifest. Schedule.xcassets was packed separately and was not in this zip.
 
 No license file or other provenance note was inside the catalog archive. That absence is not treated as a ban on reuse. The images below were copied because they are the user's existing iOS assets and match Android item names. The iOS tree was not modified.
@@ -200,8 +200,9 @@ Before this copy, 108 referenced names used the placeholder. After it, the six f
 ## How to repeat the check
 
 ```bash
-python3 tools/check_reference_data.py
+python3 scripts/check_sprites.py
+python3 tools/sync_ios_content.py --check
 ./gradlew testDebugUnitTest
 ```
 
-The Python check fails if a referenced image is missing and not listed as a known placeholder, if Corn, Sunflower, or Wheat omit fall, if Blue Jazz's silver energy drifts from the wiki formula, if Bream or Anchovy regress, if a gift name is duplicated, if a bundle guide is not text, if the River Fish reward is not Deluxe Bait, if Fiber, Tea, or Mixed Seeds are missing, if Lobster is not a 5 XP crab-pot fish, if Leo or Krobus have no heart events, if Penny does not love Emerald, if Alex does not dislike Alamite, if the Joja bus or the Spring Onion remix option is missing, or if Earth Crystal's mine range is not floors 1-39.
+The checker this audit was written with, `tools/check_reference_data.py`, was deleted in ASV-686 with the data it checked (`res/raw/*.json`, now `tools/v4_raw/`, which only feeds the v4 id map). The app reads `assets/guidedata`, copied from iOS (DECISIONS A1); `sync_ios_content.py --check` holds it to its manifest, and `check_sprites.py` holds the exported sprites to theirs and keeps the wiki sprites out. The value checks listed in earlier versions of this section are no longer run.

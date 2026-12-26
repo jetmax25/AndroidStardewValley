@@ -20,7 +20,7 @@ The "Expected" column quotes the README as it read during the run; steps 6 and 7
 
 | APK | Source | Command |
 |---|---|---|
-| Debug | `65691643` (`origin/master`, #374, ASV-579) | `ANDROID_HOME=/Volumes/Poker_SSD/MacOffload/Library-Android/sdk JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug` (exit 0) |
+| Debug | `65691643` (`origin/master`, #374, ASV-579) | `ANDROID_HOME=<Android SDK> JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4g -Pkotlin.daemon.jvmargs=-Xmx4g assembleDebug` (exit 0) |
 
 Fresh install: `adb uninstall` of `com.pickledgames.stardewvalleyguide.debug`, then `adb install`, then `ShellActivity` ("Try the new app") before the old screens ever loaded. It made "Unnamed Farm" on Spring 1, Year 1.
 

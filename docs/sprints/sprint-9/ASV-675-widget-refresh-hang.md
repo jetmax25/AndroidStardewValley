@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | logic | ASV-693 |
+| done | logic | ASV-693 |
 
 **Parity row:** none (a test fault)
 **iOS reference (at `034ccf35`):** none
@@ -40,9 +40,9 @@
 
 It also meant each receiver was never tested alone.
 
-**Players.** Not affected, from reading the code and Android's rule that a broadcast naming a component goes to it only: the app's own `REFRESH` broadcast reached one receiver even under Robolectric, the refresh lock is released before the redraw, the broadcast is finished within 8 s, and failures are logged. Not checked on a device.
+**Players.** Not affected, from reading the code and Android's rule that a broadcast naming a component goes to it only: the app's own `REFRESH` broadcast reached one receiver even under Robolectric, the refresh lock is released before the redraw, the broadcast is finished within 8 s (a refresh slower than that can lose its process), and failures are logged. Not checked on a device.
 
-**Not established.** Why it was not seen before ASV-693. A guess: 18.1.7 made a refresh shorter, so two end between two looks more often.
+**Not established.** Why it was not seen before ASV-693.
 
 **Seen failing** (temporary edits, then restored):
 
@@ -50,7 +50,7 @@ It also meant each receiver was never tested alone.
 |---|---|---|
 | old test | test thread sleeps 3 s before its first look | "timed out waiting for BirthdaysWidgetReceiver" |
 | old test | two redraws slowed by 1 s, later reads by 3 s | `assertNotNull` on the snapshot |
-| new test | the update sent with `sendBroadcast` | three requests where one was expected |
+| new test | the update sent with `sendBroadcast` | an empty list at the assert (the three requests show only with the main looper idled after the send) |
 | new test | `LocatorWidgetReceiver` asks for no refresh | one request where two were expected (the old test passed) |
 
 The new test also passed with the 3 s sleep and the slowed redraws.

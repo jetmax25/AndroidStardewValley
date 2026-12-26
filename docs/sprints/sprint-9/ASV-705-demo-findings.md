@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Offline assistant; 6 languages; Tablet / foldable two-pane; Reminders (notifications)
 **iOS reference (at `034ccf35`):** `AssistantEngine.swift:107` (the passages of an answer); `ShellHostViewController.swift:478-521` (`makeAssistantBubble`); `MonstersViews.swift:156-167` (the set-kills alert); `AppShellWidgets.swift:143-144`, `TodayViewModel.swift:218`, `VillagersModels.swift:34` (season names); `AppShellDependencies.swift` (`sprite(id:name:)`); `AppLaunchCoordinator.swift:289` (a chat per opening); `CalendarEngine.swift:104-106` (birthdays)
@@ -50,7 +50,7 @@ The first version of `PassageText` had a pattern with an unescaped `}`. The JVM 
 
 Sweep of `src/main`: 44 patterns, all literals. Compiled by Android's own engine on API 35, all 44 pass; the old pattern is refused. The source test found no other. `PassageText` run on the device over all 582 passages gives the same text as on the JVM, byte for byte.
 
-The test knows two differences (an unescaped `}`, a `\p{java…}` class). Patterns given to a Java `String` method are outside it; `src/main` has none.
+The test knows two differences: an unescaped `}`, and any `\p{java…}` class. The second rule is stricter than needed: on API 35 `\p{javaLetter}` and `\p{javaLowerCase}` compile and `\p{javaAlphabetic}` does not (found in review). Patterns given to a Java `String` method are outside it; `src/main` has none.
 
 ### Known limits
 
@@ -89,7 +89,7 @@ iOS's alert field is prefilled with `String(row.kills)` and nothing in the app s
 - [x] The bundle and each reminder open Today, with one sound and the same count (`ReminderReceiversTest`; emulator).
 - [x] No keyboard after "Set"; a tap on the search field brings it (`SearchFieldKeyboardTest`; emulator).
 - [x] Both halves of the tablet's status bar can be seen in light and dark (faint at the right in landscape light, above); a phone's icons are as before (`ShellStatusBarTest`; emulator).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on `2df9bd63` (run 51846671622).
 
 ## Decisions taken by agents
 

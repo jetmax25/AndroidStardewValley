@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | — |
+| done | ui | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → Lists with a search field: keyboard closes on scroll (BACKLOG 19.8; ASV-699 gap G2)
 **iOS reference (at `034ccf35`):** `keyboardDismissMode = .onDrag` (`StardewListHeader.swift:43`, `SearchResultsViewController.swift:69`, `BirthdaysListViewController.swift:68`, `VillagerDetailViewController.swift:261`); `.scrollDismissesKeyboard(.immediately)` (`AnimalsViews.swift:207`, `ArtisanViews.swift:145`, `FestivalViews.swift:55`, `MinesFinderViews.swift:42`, `CraftingViews.swift:90`, `IslandTraderViews.swift:17`, `NotesViews.swift:178,245`); SwiftUI's default for the other scrolling content, the assistant chat included (`AssistantChatView.swift`; Apple's documentation of `scrollDismissesKeyboard(_:)`, not observed)
@@ -37,7 +37,7 @@
 - [x] A finger's drag on each screen above closes the keyboard and keeps the text; a tap opens it again (`KeyboardOnScrollTest`; `FestivalScreenTest.aDragOnThePageClosesTheKeyboardAndNothingElseDoes`).
 - [x] The app's own scrolls, a restored position, a sideways swipe, a tap, and a touch that stops an animated scroll leave it (`KeyboardOnScrollTest`).
 - [x] A new file with a text field fails the build until it says how it is covered (`KeyboardOnScrollSourceTest`).
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `85543e2b` of #445 (run 51790030384).
 
 ## Decisions taken by agents
 

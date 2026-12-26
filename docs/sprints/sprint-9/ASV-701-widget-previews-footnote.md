@@ -2,25 +2,25 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-625, ASV-668, ASV-699 |
+| done | ui | ASV-625, ASV-668, ASV-699 |
 
-**Parity row:** `docs/parity/MATRIX.md` → Widgets; Pro (paywall). Audit gaps G2 and G3 (ASV-699).
+**Parity row:** `docs/parity/MATRIX.md` → Widgets; Pro (paywall). Audit gaps G4 and G5 (ASV-699).
 **iOS reference (at `034ccf35`):** `Packages/PurchasesFeature/Sources/PurchasesFeature/PurchasesFeatureViewController.swift` (the footnote), `StardewValleyGuide/StardewGuideWidgets/StardewGuideWidgets.swift` (names, descriptions, gallery snapshot).
 
 Paths: `…/` = `app/src/main/java/com/pickledgames/stardewvalleyguide/`; `test/…/` = `app/src/test/java/com/pickledgames/stardewvalleyguide/`.
 
 ## Scope
 
-- G2: the launcher's widget picker shows a picture of each of the three widgets with made-up sample content (never the player's), drawn by the widgets' own composable, in the device's language, light and dark.
-- G2: the picker's name and description are right in all six languages (already shipped by ASV-668; now held to iOS's words by a test).
-- G3: the Pro page's footnote is iOS's, with the assistant in it; every other line of the page compared with iOS.
+- G4: the launcher's widget picker shows a picture of each of the three widgets with made-up sample content (never the player's), drawn by the widgets' own composable, in the device's language, light and dark.
+- G4: the picker's name and description are right in all six languages (already shipped by ASV-668; now held to iOS's words by a test).
+- G5: the Pro page's footnote is iOS's, with the assistant in it; every other line of the page compared with iOS.
 
 **Files:** edit `app/src/main/res/xml/widget_{birthdays,locator,perfection}.xml`, `…/pro/ProModel.kt`, `app/src/main/assets/i18n/android/pro.json`, `test/…/widgets/WidgetScreenshotTest.kt`, `test/…/ui/pro/ProScreenTest.kt`, `test/…/l10n/ResourceTranslationTest.kt`; new `app/src/main/res/drawable[-<language>][-night]-xhdpi/widget_preview_*.webp` (42), `test/…/widgets/{WidgetPreviewTest,WidgetPickerTest,WidgetRendering}.kt`, `app/src/test/screenshots/widget_preview_*.png` (42); the Pro and German/Chinese paywall goldens.
 
 ## Out of scope
 
 - The widgets themselves; `previewLayout`; Android 15 generated previews.
-- G1 (ASV-700) and G4 (ASV-703).
+- G1 (ASV-700), G3 ("Open with", still open) and G6 (ASV-703).
 
 ## Acceptance criteria
 
@@ -31,7 +31,7 @@ Each new or changed test is seen failing with its behaviour broken, recorded in 
 - [x] The six picker strings in each language are iOS's (`ResourceTranslationTest`).
 - [x] The footnote is iOS's, in English and the six languages (`ProScreenTest`).
 - [x] The picker checked on the emulator: `docs/sprints/sprint-9/demo/ASV-701/`.
-- [ ] Validate command green (CI).
+- [x] Validate command green (CI): CI `build` passed on the final head `8102cef0` of #444 (run 51787261618).
 
 ## Decisions taken by agents
 

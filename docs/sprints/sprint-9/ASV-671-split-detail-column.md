@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| in-review | ui | ASV-670, ASV-662, ASV-663 |
+| done | ui | ASV-670, ASV-662, ASV-663 |
 
 **Parity row:** `docs/parity/MATRIX.md` → Tablet / foldable two-pane
 **iOS reference (at `034ccf35`):** `Packages/AppShell/Sources/AppShell/DetailColumn.swift:1-182`; `AppShellCoordinator.swift:383-443, 1256-1260, 2140-2155, 2284-2375, 2855-2880, 2884-3050`; tests `Packages/AppShell/Tests/AppShellTests/DetailColumnWiringTests.swift`, `ShellDetailRoutingTests.swift`, `StardewValleyGuide/StardewValleyGuideTests/DetailColumnHostTests.swift`; `docs/sprints/sprint-11/SVG-536-ipad-detail-column.md`, `SVG-550-ipad-detail-column-polish.md`
@@ -28,7 +28,7 @@
 - [x] `DetailColumnTest.foldAndUnfoldKeepTheDetail`: tablet → phone → tablet with re-creation keeps page and scroll (ports `DetailColumnHostTests.testGoingCompactFoldsTheDetailOntoItsSection` and `testARotationKeepsTheDetail`).
 - [x] `DetailColumnTest.aCheckOffInTheColumnUpdatesTheList`: tick a bundle slot beside the Community Center list; the list's count changes.
 - [x] The banner spans content and detail (ports `testTheBannerSpansTheContentAndTheDetail`). Three goldens committed.
-- [ ] Validate command green (`.claude/sprint-config.json`).
+- [x] Validate command green (`.claude/sprint-config.json`): CI `build` passed on the final head `0b26f579` of #428 (run 51663999857).
 
 ## Decisions taken by agents
 
@@ -69,7 +69,7 @@ touched packages passed on the same merge.
 Run locally after the first merge of `origin/master`: `assembleDebug lintDebug` and the `ui.shell` and `ads` tests, BUILD
 SUCCESSFUL; before the lint fix, the tests of the touched packages (shell, ads, review, animals, checklists, farm, notes,
 save import, villagers, design, l10n, pro, search) passed. The Python checks passed. The full validate command is left to
-CI, so its box stays open here.
+CI. Its box was ticked at the sprint-9 close from that CI run.
 
 Each behaviour broken once, and what failed:
 
