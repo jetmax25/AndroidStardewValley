@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId "com.pickledgames.stardewvalleyguide"
         minSdkVersion 29
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode 615
         versionName "7.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -109,10 +109,15 @@ roborazzi {
 // robolectric.offline=true reading that folder. A test on an SDK level missing
 // here fails instead of downloading, with "Path is not a file:
 // …/android-all-instrumented-<version>.jar" (stdout: "Unable to locate
-// dependency"): add its jar to gradle/libs.versions.toml and the
-// robolectricRuntime dependencies.
+// dependency"): add its jar to gradle/libs.versions.toml and a
+// robolectricRuntime configuration of its own.
+// One configuration per SDK level: two versions of one module in a configuration resolve to the newer one only.
 configurations {
     robolectricRuntime {
+        canBeConsumed = false
+        transitive = false
+    }
+    robolectricRuntimeSdk36 {
         canBeConsumed = false
         transitive = false
     }
@@ -121,6 +126,7 @@ configurations {
 def robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 def syncRobolectricJars = tasks.register("syncRobolectricJars", Sync) {
     from configurations.robolectricRuntime
+    from configurations.robolectricRuntimeSdk36
     into robolectricJarsDir
 }
 
@@ -215,6 +221,7 @@ dependencies {
     testImplementation libs.robolectric
     // The SDK jar Robolectric would otherwise download at test time (ASV-109).
     robolectricRuntime libs.robolectric.android.all.sdk35
+    robolectricRuntimeSdk36 libs.robolectric.android.all.sdk36
     testImplementation "androidx.test:core:1.7.0"
     // Compose (ASV-003). Versions live in gradle/libs.versions.toml.
     implementation platform(libs.compose.bom)
