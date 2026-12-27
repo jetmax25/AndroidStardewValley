@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "app/build/outputs/apk/release"
 PACKAGE = "com.pickledgames.stardewvalleyguide"
-VERSION_CODE = "616"
+VERSION_CODE = "1000"
 VERSION_NAME = "10.0.0"
 # Google Play takes no update below this target (ASV-706).
 MINIMUM_TARGET_SDK = 36
