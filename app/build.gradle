@@ -20,7 +20,7 @@ android {
         applicationId "com.pickledgames.stardewvalleyguide"
         minSdkVersion 29
         targetSdkVersion 36
-        versionCode 616
+        versionCode 1000
         versionName "10.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
