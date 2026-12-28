@@ -52,5 +52,14 @@
   "zh-Hans": "邮件将发送至 %@。邮件会附上你的 App 版本、Android 版本和设备型号，帮助我们更快地修复问题。",
   "ja": "メールは%@に送信されます。問題をより早く解決できるよう、アプリのバージョン、Androidのバージョン、デバイスのモデルが含まれます。",
   "state": "needs_review"
+ },
+ "Privacy Policy": {
+  "es": "Política de privacidad",
+  "pt-BR": "Política de privacidade",
+  "de": "Datenschutzerklärung",
+  "fr": "Politique de confidentialité",
+  "zh-Hans": "隐私政策",
+  "ja": "プライバシーポリシー",
+  "state": "needs_review"
  }
 }

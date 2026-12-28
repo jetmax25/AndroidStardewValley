@@ -207,6 +207,14 @@ class MoreModel(
             testTag = MoreTags.ABOUT_VERSION,
             action = MoreAction.None,
         ),
+        // Android only: Google Play requires the policy inside the app, for every player, so it is not in the Privacy
+        // section, which is listed only where consent is required. iOS has no such row.
+        MoreRow(
+            title = MoreStrings.PRIVACY_POLICY,
+            accessory = StardewRowAccessory.LeavesApp,
+            testTag = MoreTags.ABOUT_PRIVACY_POLICY,
+            action = MoreAction.OpenUrl(PRIVACY_POLICY_URL),
+        ),
         MoreRow(
             title = MoreStrings.WIKI_ROW,
             subtitle = MoreStrings.WIKI_HOST,
@@ -290,6 +298,12 @@ class MoreModel(
         /** The wiki's licence. iOS: `WikiAttribution.licenseURL`. */
         const val LICENCE_URL: String = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
 
+        /**
+         * The published privacy policy: the page behind the address on the app's Google Play listing
+         * (`Privacy.md`), in its web form, as a browser may download the `.md` file instead of showing it.
+         */
+        const val PRIVACY_POLICY_URL: String = "https://pickledgames.github.io/Privacy.html"
+
         /** About's footer (P1-3 data sourcing rule). iOS: `WikiAttribution.credit`. */
         val WIKI_CREDIT: String get() =
             tr("Game facts in this app come from the Stardew Valley Wiki (stardewvalleywiki.com), used under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 licence.")
@@ -335,6 +349,7 @@ object MoreStrings {
     val PIXEL_FONT: String get() = tr("Pixel font")
     val SYSTEM_FONT: String get() = tr("System font")
     val VERSION: String get() = tr("Version")
+    val PRIVACY_POLICY: String get() = tr("Privacy Policy")
     val WIKI_ROW: String get() = tr("Game data: Stardew Valley Wiki")
     const val WIKI_HOST: String = "stardewvalleywiki.com"
     val LICENCE_ROW: String get() = tr("Licence: CC BY-NC-SA 3.0")
@@ -358,6 +373,7 @@ object MoreTags {
     const val SOUND_EFFECTS: String = "more_sound_effects"
     const val SOUND_EFFECTS_ROW: String = "more_sound_effects_row"
     const val ABOUT_VERSION: String = "more_about_version"
+    const val ABOUT_PRIVACY_POLICY: String = "more_about_privacy_policy"
     const val ABOUT_WIKI: String = "more_about_wiki"
     const val ABOUT_LICENSE: String = "more_about_license"
 

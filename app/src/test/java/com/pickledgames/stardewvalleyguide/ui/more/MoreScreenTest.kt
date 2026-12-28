@@ -305,6 +305,7 @@ class MoreScreenTest {
                 MoreTags.font(FontStyle.Pixel) to "Pixel font",
                 MoreTags.font(FontStyle.System) to "System font",
                 MoreTags.ABOUT_VERSION to "Version",
+                MoreTags.ABOUT_PRIVACY_POLICY to "Privacy Policy",
                 MoreTags.ABOUT_WIKI to "Game data: Stardew Valley Wiki",
                 MoreTags.ABOUT_LICENSE to "Licence: CC BY-NC-SA 3.0",
             )
@@ -495,6 +496,20 @@ class MoreScreenTest {
         assertNull("one start each", started.nextStartedActivity)
     }
 
+    /** Listed with no Privacy section (consent not required), and opened outside the app. */
+    @Test
+    fun thePrivacyPolicyLeavesTheApp() {
+        showMore()
+        val started = shadowOf(context as Application)
+        while (started.nextStartedActivity != null) continue
+        compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
+        row(MoreTags.ABOUT_PRIVACY_POLICY).performClick()
+        val policy = started.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, policy.action)
+        assertEquals("https://pickledgames.github.io/Privacy.html", policy.dataString)
+        assertNull("one start", started.nextStartedActivity)
+    }
+
     /** With no browser (Robolectric checks for an activity that takes the intent), the taps start nothing and do not crash. */
     @Test
     fun wikiAndLicenceLeaveTheAppWithNoBrowserStartNothing() {
@@ -502,6 +517,7 @@ class MoreScreenTest {
         started.checkActivities(true)
         showMore()
         while (started.nextStartedActivity != null) continue
+        row(MoreTags.ABOUT_PRIVACY_POLICY).performClick()
         row(MoreTags.ABOUT_WIKI).performClick()
         row(MoreTags.ABOUT_LICENSE).performClick()
         compose.waitForIdle()

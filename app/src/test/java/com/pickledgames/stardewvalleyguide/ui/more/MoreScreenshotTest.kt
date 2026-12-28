@@ -128,7 +128,8 @@ class MoreScreenshotTest {
             }
         }
         compose.waitUntil(TIMEOUT) {
-            compose.onAllNodes(hasTestTag(MoreTags.ABOUT_LICENSE)).fetchSemanticsNodes().isNotEmpty()
+            // About's first row: with the Privacy section listed, the last ones are below the shot's edge.
+            compose.onAllNodes(hasTestTag(MoreTags.ABOUT_VERSION)).fetchSemanticsNodes().isNotEmpty()
         }
         if (attributions.isNotEmpty()) {
             compose.onNodeWithTag(MoreTags.ROOT).performScrollToNode(hasTestTag(MoreTags.aboutPack(0)))
