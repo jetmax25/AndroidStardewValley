@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.itemdetail
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,8 +33,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
@@ -108,16 +106,7 @@ class ItemDetailScreenTest {
     val room = RoomTestDb()
     private val db = room.db
     private val farm = MutableStateFlow(FarmContext(season = Season.SUMMER))
-    private val started = mutableListOf<Intent>()
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) {
-                started += intent
-            }
-
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
 
     private fun viewModel(id: String) = ItemDetailViewModel(
         id,
@@ -180,9 +169,8 @@ class ItemDetailScreenTest {
         show("(O)24")
         val button = compose.onNodeWithText("Report incorrect info")
         button.performScrollTo().performClick()
-        assertEquals(1, started.size)
-        assertEquals("Stardew Guide: Incorrect info — Item: Parsnip", started.single().getStringExtra(Intent.EXTRA_SUBJECT))
-        assertEquals(true, started.single().getStringExtra(Intent.EXTRA_TEXT)?.startsWith("Screen and item: Item: Parsnip"))
+        assertEquals(FeedbackKind.INCORRECT_INFO, composer.request?.kind)
+        assertEquals("Item: Parsnip", composer.request?.reportedItem)
     }
 
     @Test

@@ -32,7 +32,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -117,7 +116,7 @@ class PlantingsScreenshotTest {
             listDisplayOptions = listOptions,
             sprite = { SpriteResolver.resolve(context, it) },
         )
-        val environment = ShellEnvironment(guideData, store, FeedbackComposer(NoMail), farmName = MutableStateFlow("Pelican Farm"))
+        val environment = ShellEnvironment(guideData, store, FeedbackComposer(), farmName = MutableStateFlow("Pelican Farm"))
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {

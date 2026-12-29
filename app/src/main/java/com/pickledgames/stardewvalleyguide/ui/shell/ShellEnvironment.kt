@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * What the shell's screens share (ASV-131), as iOS's `AppShellCoordinator` hands each feature its
  * dependencies: the game tables ([guideData], the app's one `GuideData`), the farms and their
- * progress ([farmStore]) and the feedback email ([feedback], "Report incorrect info").
+ * progress ([farmStore]) and the feedback form ([feedback], "Report incorrect info").
  *
  * [farmName] is the shell's own farm line (ASV-346): the current farm's display name as the shell holds it, read
  * before the shell's first frame. A pushed screen reads it with [rememberShellFarmName], so its bar's farm line

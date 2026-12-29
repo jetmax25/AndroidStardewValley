@@ -27,7 +27,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailState
@@ -144,8 +143,8 @@ internal class ForageFocusHolder(places: MapPlaces, farmStore: FarmStore, itemId
 /**
  * The item screen over [viewModel]. The season and "Your status" follow the farm while the screen is
  * shown (iOS re-reads on every appearance: `ItemDetailFeature.swift:84-122`); a status row's tap
- * toggles it through the view model. The report reads the screen's context when tapped and sends it
- * as a data-issue email through [feedback], whose "Email Not Available" alert this screen hosts.
+ * toggles it through the view model. The report reads the screen's context when tapped and opens
+ * the feedback form with it through [feedback].
  * "Loved by" tiles open their villager through [onOpenVillager]; linked "Needed for" rows open their
  * item through [onOpenItem] (ASV-132). "Add to to-do" (ASV-430) writes through [launchEdit], so leaving the
  * page cannot drop the add; every tap reaches the store, which dedupes under its lock. With a [mapFocus], "Show on
@@ -168,7 +167,7 @@ fun ItemDetailScreen(
         state = state,
         onShowAllSeasons = viewModel::setShowAllSeasons,
         onOpenItem = onOpenItem,
-        onReport = { feedback.present(FeedbackKind.DATA_ISSUE, viewModel.state.value.reportContext) },
+        onReport = { feedback.present(FeedbackKind.INCORRECT_INFO, viewModel.state.value.reportContext) },
         modifier = modifier,
         onOpenDomain = onOpenDomain,
         // ASV-410 (iOS `villagerPortrait`): a pack villager's tile draws its initials avatar. Every name comes from the
@@ -179,7 +178,6 @@ fun ItemDetailScreen(
         onAddToTodo = { scope.launchEdit { viewModel.addToTodo() } },
         onShowOnMap = mapFocus?.let { focus -> { onShowOnMap(focus) } },
     )
-    FeedbackAlertHost(feedback)
 }
 
 /**

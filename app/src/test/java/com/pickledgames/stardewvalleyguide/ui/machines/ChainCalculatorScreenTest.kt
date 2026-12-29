@@ -67,7 +67,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -116,7 +115,7 @@ class ChainCalculatorScreenTest {
         room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io,
         clock = { writes.incrementAndGet(); System.currentTimeMillis() },
     )
-    private val composer = FeedbackComposer(NoMail)
+    private val composer = FeedbackComposer()
     private val tables: ArtisanTables by lazy { timed { ArtisanTables.load(guideData) } }
 
     private lateinit var nav: NavHostController

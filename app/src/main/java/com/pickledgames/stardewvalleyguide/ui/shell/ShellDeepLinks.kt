@@ -32,10 +32,10 @@ fun NavHostController.openDeepLink(
     // `ShellHostViewController.open`, `ShellHostViewController.swift:416-421`).
     columns?.dismissChat?.invoke()
     // ASV-687: and any alert, which would otherwise be saved with its page and come up again. A page's alert closes as
-    // its cancel would, now or when the page next composes it (`closedByDeepLink`). The "Email Not Available" alert is
-    // the app's, restored before any link is taken, and closes here.
+    // its cancel would, now or when the page next composes it (`closedByDeepLink`). The feedback form
+    // is the app's, restored before any link is taken, and closes here, unless something is written in it (ASV-714).
     columns?.deepLinks?.let { it.intValue++ }
-    feedback?.dismissAlert()
+    feedback?.closeForLink()
     // ASV-671: a link replaces its section's detail (iOS `show(on:)`, `AppShellCoordinator.swift:370-381`), and is not
     // the player leaving it, so it closes before the stack moves. The Pro page keeps it, as iOS `openPurchases` does.
     // ASV-683: nor is the content column's page the link takes off (iOS `show(on:)`'s `dwell.forget`); the Pro page

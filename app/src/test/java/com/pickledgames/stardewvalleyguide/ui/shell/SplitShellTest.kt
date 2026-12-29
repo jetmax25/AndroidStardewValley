@@ -12,7 +12,6 @@ import android.view.KeyCharacterMap
 import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
 import android.view.InputEvent
 import android.view.KeyEvent
@@ -110,7 +109,6 @@ import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
 import com.pickledgames.stardewvalleyguide.ui.today.TodayTags
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
@@ -695,7 +693,7 @@ class SplitShellTest {
         preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, farm).commit()
         val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
         val sam: PlayerRecord = runBlocking { withTimeout(TIMEOUT) { coop.addPlayer(farm, "Sam") } }
-        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop))
+        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope(), coop))
         tapRow(ShellTab.Checklists)
         push(ShellRoutes.comingSoon(ShellTab.Checklists, "Locked"))
         tapRow(ShellTab.Today)

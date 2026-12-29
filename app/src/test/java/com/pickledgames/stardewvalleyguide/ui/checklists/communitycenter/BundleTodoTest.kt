@@ -43,7 +43,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -256,7 +255,7 @@ class BundleTodoTest {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {
                 CompositionLocalProvider(
-                    LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, FeedbackComposer(NoMail)),
+                    LocalShellEnvironment provides rememberTestShellEnvironment(farmStore, guideData, FeedbackComposer()),
                 ) {
                     StardewShell(farmName = null, startTab = ShellTab.Checklists, navController = nav)
                 }

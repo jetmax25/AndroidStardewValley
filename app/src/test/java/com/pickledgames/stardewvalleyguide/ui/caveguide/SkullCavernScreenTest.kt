@@ -61,7 +61,6 @@ import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependencies
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -617,7 +616,7 @@ class SkullCavernScreenTest {
     fun theBarCarriesTheFarmLine() {
         val farmName = MutableStateFlow<String?>("Pelican Farm")
         val environment = buildTestShellEnvironment(
-            guideData, store, FeedbackComposer(NoMail), farmName, null, MutableStateFlow(ProgressScope.HOST),
+            guideData, store, FeedbackComposer(), farmName, null, MutableStateFlow(ProgressScope.HOST),
         )
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {

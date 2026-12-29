@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.l10n
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -57,8 +56,6 @@ import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.farmcalc.FarmLocation
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -154,12 +151,7 @@ class FarmL10nTest {
         context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
             .also { it.edit().clear().commit() }
     private val store = FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io)
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) = Unit
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val coop by lazy { CoopPlayers(store, ActivePlayerPreference(preferences), room.scope()) }
     private var composed by mutableStateOf(true)
 

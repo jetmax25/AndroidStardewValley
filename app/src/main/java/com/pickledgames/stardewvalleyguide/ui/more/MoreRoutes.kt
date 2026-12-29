@@ -17,13 +17,14 @@ import androidx.navigation.compose.composable
 import com.pickledgames.stardewvalleyguide.ads.UmpPrivacyOptions
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.rememberFeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackHost
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.more.AboutAttribution
 import com.pickledgames.stardewvalleyguide.more.FontStyleSetting
 import com.pickledgames.stardewvalleyguide.more.MoreModel
 import com.pickledgames.stardewvalleyguide.more.PrivacyOptionsPresenting
 import com.pickledgames.stardewvalleyguide.more.SoundEffectsSetting
+import com.pickledgames.stardewvalleyguide.more.UsageTrackingSetting
 import com.pickledgames.stardewvalleyguide.more.packAttributions
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.explore.ExploreDependenciesProvider
@@ -48,10 +49,9 @@ object MoreRoutes {
 /**
  * `more` on [tab]: the More screen, as iOS's `makeMoreScreen` builds it, pushed with no Done button: the device's sound
  * and font settings ([AppSettings], the file the shell's theme follows, so a font picked here redraws the shell at
- * once), the installed packs' attributions, the shell's feedback composer (this screen's own over its context when the
- * host has none, so the Contact rows still mail or show "Email Not Available"), the wiki and licence opened outside the
- * app, the Pro settings row (which pushes `proSettings` on the same tab, registered here too), and [privacyOptions]'
- * presenter, UMP's, which lists Privacy only where UMP requires it (iOS `MoreFeature.swift:46-47, 94`).
+ * once), the installed packs' attributions, the shell's feedback form (a host with none opens nothing), the wiki and licence opened outside the
+ * app, the Pro settings row (which pushes `proSettings` on the same tab, registered here too), the "Feature
+ * tracking" switch (ASV-712), and [privacyOptions]' presenter, UMP's, whose row is listed only where UMP requires it (iOS `MoreFeature.swift:46-47, 94`).
  *
  * The bar draws at once; the list waits for the attributions. A tab switch disposes this composition (the shell's
  * `saveState`/`restoreState`), so the attributions and the model are read and built again on every return; the
@@ -66,8 +66,7 @@ fun NavGraphBuilder.moreDestinations(
     composable(MoreRoutes.more(tab)) {
         val dependencies = deps(tab)
         val context = LocalContext.current
-        val ownComposer = rememberFeedbackComposer()
-        val feedback = dependencies.feedback ?: ownComposer
+        val feedback = dependencies.feedback
         val attributions by produceState<List<AboutAttribution>?>(null, dependencies.guideData) {
             value = packAttributions(dependencies.guideData)
         }
@@ -76,7 +75,7 @@ fun NavGraphBuilder.moreDestinations(
         val privacy = remember(presenter, privacyRequired) { presenter?.let { SnapshotPrivacyOptions(it, privacyRequired) } }
         val openProSettings by rememberUpdatedState { dependencies.push(MoreRoutes.proSettings(tab)) }
         val model = rememberMoreModel(context, dependencies.guideData, attributions, feedback, privacy) { openProSettings() }
-        MoreScreen(model, feedback)
+        MoreScreen(model)
     }
     composable(MoreRoutes.proSettings(tab)) {
         val dependencies = deps(tab)
@@ -100,11 +99,12 @@ private fun rememberMoreModel(
     context: Context,
     guideData: GuideData,
     attributions: List<AboutAttribution>?,
-    feedback: FeedbackComposer,
+    feedback: FeedbackComposer?,
     privacyOptions: PrivacyOptionsPresenting?,
     openProSettings: () -> Unit,
 ): MoreModel? = remember(context, guideData, attributions, feedback, privacyOptions) {
     if (attributions == null) return@remember null
+    val usageLog = (context.applicationContext as? FeedbackHost)?.usageLog
     val settings = AppSettings.create(context)
     MoreModel(
         soundEffects = SoundEffectsSetting(settings.isMuted, settings::setMuted),
@@ -113,8 +113,12 @@ private fun rememberMoreModel(
         attributions = attributions,
         diagnostics = FeedbackDiagnostics::current,
         openUrl = { url -> openOutside(context, url) },
-        sendFeedback = { kind -> feedback.present(kind) },
+        sendFeedback = { kind -> feedback?.present(kind) },
         privacyOptions = privacyOptions,
+        usageTracking = UsageTrackingSetting(settings.isTrackingUsage) { on ->
+            settings.setTrackingUsage(on)
+            if (!on) usageLog?.clear()
+        },
     )
 }
 

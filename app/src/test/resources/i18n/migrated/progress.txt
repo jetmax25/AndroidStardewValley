@@ -13,3 +13,5 @@ more
 ui/more
 feedback
 settings
+ui/feedback
+usage

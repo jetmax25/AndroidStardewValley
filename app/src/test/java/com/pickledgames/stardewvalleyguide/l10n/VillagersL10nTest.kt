@@ -10,7 +10,6 @@ import com.pickledgames.stardewvalleyguide.calendar.CalendarTodoSource
 import com.pickledgames.stardewvalleyguide.calendar.CalendarTodo
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -44,7 +43,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
@@ -194,7 +192,7 @@ class VillagersL10nTest {
         sprite = { 0 },
         openItem = {},
         showOnMap = { VillagerMapLink(MapPlaces.VILLAGER_MAP_LINK_TITLE) {} },
-        feedback = FeedbackComposer(NoMail),
+        feedback = FeedbackComposer(),
         farmName = kotlinx.coroutines.flow.MutableStateFlow(FARM),
     )
 
@@ -336,7 +334,7 @@ class VillagersL10nTest {
             "(O)does-not-exist" to { ItemDetailStrings.NOT_IN_GUIDE },
         )) {
             sweep(english = true).screen(open = { waitForWords(words()) }) {
-                Page { ItemDetailScreen(remember { itemModel(item, id) }, FeedbackComposer(NoMail), onOpenItem = {}) }
+                Page { ItemDetailScreen(remember { itemModel(item, id) }, FeedbackComposer(), onOpenItem = {}) }
             }
         }
     }
@@ -349,7 +347,7 @@ class VillagersL10nTest {
         var viewModel by mutableStateOf(itemModel("(O)128", id))
         compose.setContent {
             Page {
-                ItemDetailScreen(viewModel, FeedbackComposer(NoMail), onOpenItem = {}, onOpenDomain = { tapped = it })
+                ItemDetailScreen(viewModel, FeedbackComposer(), onOpenItem = {}, onOpenDomain = { tapped = it })
             }
         }
         fun routeAfterTapping(words: String): String? {
@@ -729,10 +727,6 @@ class VillagersL10nTest {
         assertEquals(english, german)
     }
 
-    private object NoMail : FeedbackEnvironment {
-        override fun startActivity(intent: Intent) = Unit
-        override fun copyToClipboard(text: String) = Unit
-    }
 
     private companion object {
         const val FARM = "Test Farm"

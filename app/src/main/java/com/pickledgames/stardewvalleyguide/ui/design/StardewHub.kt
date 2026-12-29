@@ -30,9 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
  * With [onReport] (a page that names what is on it, iOS `ReportableScreen`), the bar also carries the **Report**
  * button ([StardewReportButton]) at its trailing edge, as iOS's right bar button: the title stays centred in the width
  * left between two button-wide margins (so it never runs under the button), and TalkBack reads the title, then the
- * button. [onReport] runs on each tap, so the caller reads its context then (iOS `ReportContextProvider`) and sends it
- * as a data-issue email: `feedback.present(FeedbackKind.DATA_ISSUE, context)` with the shell's composer, whose
- * `FeedbackAlertHost` the page also places. Null (the default) draws the bar as before, with no button.
+ * button. [onReport] runs on each tap, so the caller reads its context then (iOS `ReportContextProvider`) and opens
+ * the feedback form with it: `feedback.present(FeedbackKind.INCORRECT_INFO, context)` with the shell's composer. Null (the default) draws the bar as before, with no button.
  *
  * With [coop] (ASV-407, iOS `installCoopChrome`), the bar also carries the co-op item ([CoopChromeItem]: the player
  * switcher or the Shared badge) at its trailing edge, placed before the Report button in iOS's `rightBarButtonItems`

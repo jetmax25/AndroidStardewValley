@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.itemdetail
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -21,7 +20,6 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDomain
@@ -147,12 +145,7 @@ class ItemDetailScreenshotTest {
     }
 
     private companion object {
-        val composer = FeedbackComposer(
-            object : FeedbackEnvironment {
-                override fun startActivity(intent: Intent) = Unit
-                override fun copyToClipboard(text: String) = Unit
-            },
-        )
+        val composer = FeedbackComposer()
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

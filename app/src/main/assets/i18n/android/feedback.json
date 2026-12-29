@@ -1,0 +1,299 @@
+{
+ "Problem": {
+  "es": "Problema",
+  "pt-BR": "Problema",
+  "de": "Problem",
+  "fr": "Problème",
+  "zh-Hans": "问题反馈",
+  "ja": "不具合",
+  "state": "needs_review"
+ },
+ "What went wrong, and what were you doing?": {
+  "es": "¿Qué falló y qué estabas haciendo?",
+  "pt-BR": "O que deu errado e o que você estava fazendo?",
+  "de": "Was ist schiefgelaufen und was hast du gerade gemacht?",
+  "fr": "Que s'est-il passé, et que faisais-tu ?",
+  "zh-Hans": "出了什么问题？当时你在做什么？",
+  "ja": "何が起きましたか？そのとき何をしていましたか？",
+  "state": "needs_review"
+ },
+ "Idea": {
+  "es": "Idea",
+  "pt-BR": "Ideia",
+  "de": "Idee",
+  "fr": "Idée",
+  "zh-Hans": "建议",
+  "ja": "アイデア",
+  "state": "needs_review"
+ },
+ "What would you like the app to do?": {
+  "es": "¿Qué te gustaría que hiciera la app?",
+  "pt-BR": "O que você gostaria que o app fizesse?",
+  "de": "Was soll die App können?",
+  "fr": "Qu'aimerais-tu que l'app fasse ?",
+  "zh-Hans": "你希望应用增加什么功能？",
+  "ja": "アプリにどんな機能がほしいですか？",
+  "state": "needs_review"
+ },
+ "Question": {
+  "es": "Pregunta",
+  "pt-BR": "Pergunta",
+  "de": "Frage",
+  "fr": "Question",
+  "zh-Hans": "疑问",
+  "ja": "質問",
+  "state": "needs_review"
+ },
+ "What would you like to know?": {
+  "es": "¿Qué te gustaría saber?",
+  "pt-BR": "O que você gostaria de saber?",
+  "de": "Was möchtest du wissen?",
+  "fr": "Que veux-tu savoir ?",
+  "zh-Hans": "你想了解什么？",
+  "ja": "何を知りたいですか？",
+  "state": "needs_review"
+ },
+ "Missing or incorrect info": {
+  "es": "Información faltante o incorrecta",
+  "pt-BR": "Informação ausente ou incorreta",
+  "de": "Fehlende oder falsche Infos",
+  "fr": "Infos manquantes ou incorrectes",
+  "zh-Hans": "信息缺失或有误",
+  "ja": "不足・誤りのある情報",
+  "state": "needs_review"
+ },
+ "Your message is too long.": {
+  "es": "Tu mensaje es demasiado largo.",
+  "pt-BR": "Sua mensagem é longa demais.",
+  "de": "Deine Nachricht ist zu lang.",
+  "fr": "Ton message est trop long.",
+  "zh-Hans": "你的消息太长了。",
+  "ja": "メッセージが長すぎます。",
+  "state": "needs_review"
+ },
+ "Check the email address.": {
+  "es": "Revisa la dirección de correo.",
+  "pt-BR": "Confira o endereço de e-mail.",
+  "de": "Prüfe die E-Mail-Adresse.",
+  "fr": "Vérifie l'adresse e-mail.",
+  "zh-Hans": "请检查邮箱地址。",
+  "ja": "メールアドレスを確認してください。",
+  "state": "needs_review"
+ },
+ "You're offline. Your message is still here.": {
+  "es": "No tienes conexión. Tu mensaje sigue aquí.",
+  "pt-BR": "Você está offline. Sua mensagem continua aqui.",
+  "de": "Du bist offline. Deine Nachricht ist noch da.",
+  "fr": "Tu es hors ligne. Ton message est toujours là.",
+  "zh-Hans": "你已离线。你的消息仍保留在这里。",
+  "ja": "オフラインです。メッセージは残っています。",
+  "state": "needs_review"
+ },
+ "Your farm data is too large to send. Your message is still here.": {
+  "es": "Los datos de tu granja son demasiado grandes para enviarlos. Tu mensaje sigue aquí.",
+  "pt-BR": "Os dados da sua fazenda são grandes demais para enviar. Sua mensagem continua aqui.",
+  "de": "Deine Farmdaten sind zu groß zum Senden. Deine Nachricht ist noch da.",
+  "fr": "Les données de ta ferme sont trop volumineuses pour être envoyées. Ton message est toujours là.",
+  "zh-Hans": "你的农场数据太大，无法发送。你的消息仍保留在这里。",
+  "ja": "牧場データが大きすぎて送信できません。メッセージは残っています。",
+  "state": "needs_review"
+ },
+ "It couldn't be sent. Your message is still here.": {
+  "es": "No se pudo enviar. Tu mensaje sigue aquí.",
+  "pt-BR": "Não foi possível enviar. Sua mensagem continua aqui.",
+  "de": "Senden fehlgeschlagen. Deine Nachricht ist noch da.",
+  "fr": "L'envoi a échoué. Ton message est toujours là.",
+  "zh-Hans": "发送失败。你的消息仍保留在这里。",
+  "ja": "送信できませんでした。メッセージは残っています。",
+  "state": "needs_review"
+ },
+ "Kind of feedback": {
+  "es": "Tipo de comentario",
+  "pt-BR": "Tipo de feedback",
+  "de": "Art des Feedbacks",
+  "fr": "Type de retour",
+  "zh-Hans": "反馈类型",
+  "ja": "フィードバックの種類",
+  "state": "needs_review"
+ },
+ "Email (optional)": {
+  "es": "Correo (opcional)",
+  "pt-BR": "E-mail (opcional)",
+  "de": "E-Mail (optional)",
+  "fr": "E-mail (facultatif)",
+  "zh-Hans": "邮箱（选填）",
+  "ja": "メールアドレス（任意）",
+  "state": "needs_review"
+ },
+ "Only if you'd like a reply.": {
+  "es": "Solo si quieres una respuesta.",
+  "pt-BR": "Só se você quiser uma resposta.",
+  "de": "Nur, wenn du eine Antwort möchtest.",
+  "fr": "Seulement si tu veux une réponse.",
+  "zh-Hans": "仅在你希望收到回复时填写。",
+  "ja": "返信をご希望の場合のみ。",
+  "state": "needs_review"
+ },
+ "What's sent": {
+  "es": "Qué se envía",
+  "pt-BR": "O que é enviado",
+  "de": "Was gesendet wird",
+  "fr": "Ce qui est envoyé",
+  "zh-Hans": "发送的内容",
+  "ja": "送信される内容",
+  "state": "needs_review"
+ },
+ "Sending…": {
+  "es": "Enviando…",
+  "pt-BR": "Enviando…",
+  "de": "Wird gesendet …",
+  "fr": "Envoi…",
+  "zh-Hans": "正在发送…",
+  "ja": "送信中…",
+  "state": "needs_review"
+ },
+ "Try Again": {
+  "es": "Reintentar",
+  "pt-BR": "Tentar de novo",
+  "de": "Erneut versuchen",
+  "fr": "Réessayer",
+  "zh-Hans": "重试",
+  "ja": "再試行",
+  "state": "needs_review"
+ },
+ "Thank you! Your feedback was sent.": {
+  "es": "¡Gracias! Tus comentarios se enviaron.",
+  "pt-BR": "Obrigado! Seu feedback foi enviado.",
+  "de": "Danke! Dein Feedback wurde gesendet.",
+  "fr": "Merci ! Ton retour a été envoyé.",
+  "zh-Hans": "谢谢！你的反馈已发送。",
+  "ja": "ありがとうございます！フィードバックを送信しました。",
+  "state": "needs_review"
+ },
+ "Keep the reference if you may want this feedback deleted later.": {
+  "es": "Guarda la referencia por si más adelante quieres que se borren estos comentarios.",
+  "pt-BR": "Guarde a referência caso queira que este feedback seja apagado depois.",
+  "de": "Bewahre die Referenz auf, falls du dieses Feedback später löschen lassen möchtest.",
+  "fr": "Garde la référence si tu veux pouvoir faire supprimer ce retour plus tard.",
+  "zh-Hans": "如果以后可能想删除这条反馈，请保留参考编号。",
+  "ja": "後でこのフィードバックの削除を希望する場合に備えて、受付番号を控えてください。",
+  "state": "needs_review"
+ },
+ "Discard your feedback?": {
+  "es": "¿Descartar tus comentarios?",
+  "pt-BR": "Descartar seu feedback?",
+  "de": "Feedback verwerfen?",
+  "fr": "Abandonner ton retour ?",
+  "zh-Hans": "要放弃这条反馈吗？",
+  "ja": "フィードバックを破棄しますか？",
+  "state": "needs_review"
+ },
+ "Discard": {
+  "es": "Descartar",
+  "pt-BR": "Descartar",
+  "de": "Verwerfen",
+  "fr": "Abandonner",
+  "zh-Hans": "放弃",
+  "ja": "破棄",
+  "state": "needs_review"
+ },
+ "Keep Writing": {
+  "es": "Seguir escribiendo",
+  "pt-BR": "Continuar escrevendo",
+  "de": "Weiterschreiben",
+  "fr": "Continuer à écrire",
+  "zh-Hans": "继续编辑",
+  "ja": "編集を続ける",
+  "state": "needs_review"
+ },
+ "Reference: %@": {
+  "es": "Referencia: %@",
+  "pt-BR": "Referência: %@",
+  "de": "Referenz: %@",
+  "fr": "Référence : %@",
+  "zh-Hans": "参考编号：%@",
+  "ja": "受付番号：%@",
+  "state": "needs_review"
+ },
+ "Your message, and your email if you add one": {
+  "es": "Tu mensaje y tu correo, si lo añades",
+  "pt-BR": "Sua mensagem e seu e-mail, se você informar",
+  "de": "Deine Nachricht und deine E-Mail-Adresse, falls angegeben",
+  "fr": "Ton message, et ton e-mail si tu l'indiques",
+  "zh-Hans": "你的消息，以及你填写的邮箱（如有）",
+  "ja": "メッセージと、入力した場合はメールアドレス",
+  "state": "needs_review"
+ },
+ "What you're reporting: %@": {
+  "es": "Lo que reportas: %@",
+  "pt-BR": "O que você está relatando: %@",
+  "de": "Was du meldest: %@",
+  "fr": "Ce que tu signales : %@",
+  "zh-Hans": "你报告的内容：%@",
+  "ja": "報告する項目：%@",
+  "state": "needs_review"
+ },
+ "All your farms: names, types, dates, settings, progress, player names and game IDs, notes and to-dos": {
+  "es": "Todas tus granjas: nombres, tipos, fechas, ajustes, progreso, nombres e ID de juego de los jugadores, notas y pendientes",
+  "pt-BR": "Todas as suas fazendas: nomes, tipos, datas, ajustes, progresso, nomes e IDs de jogo dos jogadores, notas e tarefas",
+  "de": "Alle deine Farmen: Namen, Typen, Datum, Einstellungen, Fortschritt, Spielernamen und Spiel-IDs, Notizen und Aufgaben",
+  "fr": "Toutes tes fermes : noms, types, dates, réglages, progression, noms et identifiants de jeu des joueurs, notes et tâches",
+  "zh-Hans": "你的所有农场：名称、类型、日期、设置、进度、玩家名称和游戏 ID、笔记和待办事项",
+  "ja": "すべての牧場：名前、種類、日付、設定、進行状況、プレイヤー名とゲーム内ID、メモ、やること",
+  "state": "needs_review"
+ },
+ "Which features you used since the app started, how often and when": {
+  "es": "Qué funciones usaste desde que se inició la app, cuántas veces y cuándo",
+  "pt-BR": "Quais recursos você usou desde que o app iniciou, quantas vezes e quando",
+  "de": "Welche Funktionen du seit dem Start der App genutzt hast, wie oft und wann",
+  "fr": "Les fonctions utilisées depuis le lancement de l'app, combien de fois et quand",
+  "zh-Hans": "应用启动以来你使用过的功能、使用次数和时间",
+  "ja": "アプリの起動後に使った機能と、その回数と時刻",
+  "state": "needs_review"
+ },
+ "That feature tracking is off": {
+  "es": "Que el registro de funciones está desactivado",
+  "pt-BR": "Que o registro de recursos está desativado",
+  "de": "Dass die Funktionserfassung aus ist",
+  "fr": "Que le suivi des fonctions est désactivé",
+  "zh-Hans": "功能记录已关闭这一状态",
+  "ja": "機能の記録がオフであること",
+  "state": "needs_review"
+ },
+ "Feedback is sent from the app, with your farm data. The form lists everything it sends.": {
+  "es": "Los comentarios se envían desde la app con los datos de tu granja. El formulario muestra todo lo que se envía.",
+  "pt-BR": "O feedback é enviado pelo app, com os dados da sua fazenda. O formulário lista tudo o que é enviado.",
+  "de": "Feedback wird aus der App gesendet, zusammen mit deinen Farmdaten. Das Formular listet alles auf, was gesendet wird.",
+  "fr": "Les retours sont envoyés depuis l'app, avec les données de ta ferme. Le formulaire indique tout ce qui est envoyé.",
+  "zh-Hans": "反馈会连同你的农场数据从应用内发送。表单会列出发送的全部内容。",
+  "ja": "フィードバックは牧場データとともにアプリから送信されます。送信される内容はすべてフォームに表示されます。",
+  "state": "needs_review"
+ },
+ "Feature tracking notes which features you use, never what you type. It leaves your device only with feedback you send.": {
+  "es": "El registro de funciones anota qué funciones usas, nunca lo que escribes. Solo sale de tu dispositivo con los comentarios que envías.",
+  "pt-BR": "O registro de recursos anota quais recursos você usa, nunca o que você digita. Ele só sai do seu aparelho com o feedback que você envia.",
+  "de": "Die Funktionserfassung merkt sich, welche Funktionen du nutzt, nie, was du eingibst. Sie verlässt dein Gerät nur mit Feedback, das du sendest.",
+  "fr": "Le suivi des fonctions note les fonctions que tu utilises, jamais ce que tu écris. Il ne quitte ton appareil qu'avec les retours que tu envoies.",
+  "zh-Hans": "功能记录会记下你使用了哪些功能，绝不记录你输入的内容。只有在你发送反馈时，它才会离开你的设备。",
+  "ja": "機能の記録では、使った機能だけを記録し、入力内容は記録しません。端末の外に送られるのは、フィードバックを送信したときだけです。",
+  "state": "needs_review"
+ },
+ "Feature tracking": {
+  "es": "Registro de funciones",
+  "pt-BR": "Registro de recursos",
+  "de": "Funktionserfassung",
+  "fr": "Suivi des fonctions",
+  "zh-Hans": "功能记录",
+  "ja": "機能の記録",
+  "state": "needs_review"
+ },
+ "App %@, Android %@, %@, and your language": {
+  "es": "App %1$@, Android %2$@, %3$@ y tu idioma",
+  "pt-BR": "App %1$@, Android %2$@, %3$@ e seu idioma",
+  "de": "App %1$@, Android %2$@, %3$@ und deine Sprache",
+  "fr": "App %1$@, Android %2$@, %3$@ et ta langue",
+  "zh-Hans": "应用 %1$@、Android %2$@、%3$@，以及你的语言",
+  "ja": "アプリ %1$@、Android %2$@、%3$@、使用言語",
+  "state": "needs_review"
+ }
+}

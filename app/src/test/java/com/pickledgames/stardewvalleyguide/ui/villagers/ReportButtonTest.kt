@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -30,8 +29,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -80,17 +77,7 @@ class ReportButtonTest {
         room.io,
     )
 
-    /** Every intent the composer starts, in order: the fake mail app. */
-    private val sent = mutableListOf<Intent>()
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) {
-                sent += intent
-            }
-
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
@@ -141,8 +128,6 @@ class ReportButtonTest {
         compose.onAllNodesWithTag(HeartEventsMetric.ROW_TAG)[0].performClick()
         waitForBar("Abigail — 2♥")
         checkReport("Event: Abigail 2-heart")
-
-        assertEquals(3, sent.size)
     }
 
     /** Waits for Abigail's page with its body read (her birthday under the header), so its buttons are drawn. */
@@ -159,31 +144,21 @@ class ReportButtonTest {
         }).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** The page has one Report, a button announced in full; its tap sends [expected] as a data issue. */
+    /** The page has one Report, a button announced in full; its tap opens the form for [expected]. */
     private fun checkReport(expected: String) {
         assertEquals(expected, 1, compose.onAllNodesWithTag(StardewReportButtonMetric.TEST_TAG).fetchSemanticsNodes().size)
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG)
             .assertContentDescriptionEquals("Report incorrect info")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assertHasClickAction()
-        val before = sent.size
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).performClick()
         compose.waitForIdle()
-        assertEquals(expected, before + 1, sent.size)
-        val message = composer.message(FeedbackKind.DATA_ISSUE, expected)
-        assertEquals(expected, message.reportedItem)
-        assertEquals(message.subject, sent.last().getStringExtra(Intent.EXTRA_SUBJECT))
-        assertEquals(message.body, sent.last().getStringExtra(Intent.EXTRA_TEXT))
+        assertEquals(FeedbackKind.INCORRECT_INFO, composer.request?.kind)
+        assertEquals(expected, composer.request?.reportedItem)
+        composer.close()
     }
 
     private companion object {
         const val TIMEOUT = 5_000L
     }
-}
-
-/** A mail app that is never opened: the villager pages' goldens draw the Report button without tapping it. */
-internal object NoMail : FeedbackEnvironment {
-    override fun startActivity(intent: Intent) = Unit
-
-    override fun copyToClipboard(text: String) = Unit
 }

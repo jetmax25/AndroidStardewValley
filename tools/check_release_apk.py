@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +36,12 @@ RESCHEDULE_ACTIONS = {
 # The app's own components another app may start: the launcher, the shell (its `stardewguide` links) and the three
 # widget receivers, which the home screen's widget host updates.
 EXPORTED = {ALIAS, SHELL, *RECEIVERS}
+# Firebase is in the app only to prove where feedback comes from (ASV-713). This provider would start it with the app.
+FIREBASE_START = "com.google.firebase.provider.FirebaseInitProvider"
+# Firebase libraries that report on their own, such as each screen's name. None may be in the app.
+REPORTING_CLASSES = [b"Lcom/google/firebase/analytics/FirebaseAnalytics;", b"Lcom/google/firebase/crashlytics/FirebaseCrashlytics;",
+                     b"Lcom/google/firebase/perf/FirebasePerformance;"]
+APP_CHECK_CLASS = b"Lcom/google/firebase/appcheck/FirebaseAppCheck;"
 
 
 class Element:
@@ -203,6 +210,12 @@ def main():
         not [component.name for component in components if "DesignSystemCatalog" in component.name],
         "the debug design-system catalog is in the release APK",
     )
+    check(FIREBASE_START not in by_name, "Firebase starts with the app: FirebaseInitProvider is declared")
+    with zipfile.ZipFile(apk) as archive:
+        code = [archive.read(name) for name in archive.namelist() if re.fullmatch(r"classes\d*\.dex", name)]
+    for name in REPORTING_CLASSES:
+        check(not any(name in dex for dex in code), f"{name.decode()} is in the release APK")
+    check(any(APP_CHECK_CLASS in dex for dex in code), "App Check is not in the release APK, so feedback cannot be sent")
     exported = {
         component.name for component in components
         if component.name.startswith(PACKAGE + ".") and component.attributes.get("exported") == "true"

@@ -56,7 +56,6 @@ import com.pickledgames.stardewvalleyguide.ui.skills.SkillPageScreen
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillPageTags
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRootScreen
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -174,7 +173,7 @@ class CoopSprintFiveTest {
     /** iOS `testEachScreenShowsItsChromeOnlyOnACoopFarm`, the five sprint-5 roots: the chip only once Sam is added. */
     @Test
     fun theFiveRootsShowTheChipOnlyOnACoopFarm() {
-        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, coop)
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(), scope, coop)
         var root by mutableIntStateOf(0)
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
@@ -211,7 +210,7 @@ class CoopSprintFiveTest {
         setLevel(ProgressScope.HOST, 3)
         setLevel(sam, 7)
         view(sam)
-        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, coop)
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(), scope, coop)
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { SkillsRootScreen(deps) } }
         }
@@ -236,7 +235,7 @@ class CoopSprintFiveTest {
         setLevel(sam, 7)
         val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val first = CoopPlayers(store, ActivePlayerPreference(preferences), firstScope)
-        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, first))
+        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(), scope, first))
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") { WithShellEnvironment(environment) { SkillsRootScreen(deps) } }
         }
@@ -244,7 +243,7 @@ class CoopSprintFiveTest {
 
         firstScope.cancel()
         val second = CoopPlayers(store, ActivePlayerPreference(preferences), scope)
-        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, second) }
+        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(), scope, second) }
         compose.waitForIdle()
         runBlocking {
             withTimeout(TIMEOUT) {
@@ -269,7 +268,7 @@ class CoopSprintFiveTest {
         setLevel(sam, 5)
         val firstScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
         val first = CoopPlayers(store, ActivePlayerPreference(preferences), firstScope)
-        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, first))
+        var environment by mutableStateOf(liveShellEnvironment(guideData, store, FeedbackComposer(), scope, first))
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
                 WithShellEnvironment(environment) { SkillPageScreen(deps, ShellTab.Checklists, FARMING) }
@@ -279,7 +278,7 @@ class CoopSprintFiveTest {
 
         firstScope.cancel()
         val second = CoopPlayers(store, ActivePlayerPreference(preferences), scope)
-        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, second) }
+        compose.runOnIdle { environment = liveShellEnvironment(guideData, store, FeedbackComposer(), scope, second) }
         compose.waitForIdle()
         runBlocking {
             withTimeout(TIMEOUT) {
@@ -376,7 +375,7 @@ class CoopSprintFiveTest {
         val sam = addSam()
         setLevel(ProgressScope.HOST, 2)
         setLevel(sam, 5)
-        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), scope, coop)
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(), scope, coop)
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
                 WithShellEnvironment(environment) { SkillPageScreen(deps, ShellTab.Checklists, FARMING) }

@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.calendar
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.ui.test.swipeDown
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.ViewCompat
@@ -76,8 +75,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.search.SearchKind
 import com.pickledgames.stardewvalleyguide.search.providers.FestivalSearchProvider
@@ -155,12 +152,7 @@ class FestivalScreenTest {
     private val appListPreferences = context.getSharedPreferences(ListDisplayOptionsStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         .also { it.edit().clear().commit() }
 
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) = Unit
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
 
     private lateinit var nav: NavHostController
 

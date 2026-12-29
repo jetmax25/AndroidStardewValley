@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.more
 
 import android.app.Activity
 import android.app.Application
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
@@ -39,8 +38,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -57,9 +54,7 @@ import com.pickledgames.stardewvalleyguide.StardewApp
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -147,7 +142,7 @@ class MoreScreenTest {
 
     @Before
     fun clearSettings() {
-        prefs.edit().remove(AppSettings.MUTED).remove(AppSettings.FONT_STYLE).commit()
+        prefs.edit().remove(AppSettings.USAGE_TRACKING).remove(AppSettings.MUTED).remove(AppSettings.FONT_STYLE).commit()
     }
 
     @After
@@ -172,21 +167,6 @@ class MoreScreenTest {
         }
     }
 
-    /** Records each mail intent; with no mail app it throws as Android does, so the alert route is taken. */
-    private class FakeMail(var hasMailApp: Boolean) : FeedbackEnvironment {
-        val started = mutableListOf<Intent>()
-
-        override fun startActivity(intent: Intent) {
-            if (!hasMailApp) throw ActivityNotFoundException()
-            started += intent
-        }
-
-        override fun copyToClipboard(text: String) = Unit
-    }
-
-    private fun composer(environment: FeedbackEnvironment) =
-        FeedbackComposer(environment) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
-
     private fun deps(feedback: FeedbackComposer?, data: GuideData) = ExploreDependencies(
         guideData = data,
         farmStore = store,
@@ -203,7 +183,7 @@ class MoreScreenTest {
      * with none), in [StardewTheme] or, with [shellTheme], in the shell's own [ShellTheme] over the app's settings.
      */
     private fun showMore(
-        feedback: FeedbackComposer? = composer(FakeMail(hasMailApp = true)),
+        feedback: FeedbackComposer? = FeedbackComposer(),
         data: GuideData = guideData,
         shellTheme: Boolean = false,
         privacyOptions: PrivacyOptionsPresenting? = null,
@@ -253,7 +233,7 @@ class MoreScreenTest {
     @Test
     fun theMoreHubRowOpensMore() {
         val environment = buildTestShellEnvironment(
-            guideData, store, composer(FakeMail(hasMailApp = true)), MutableStateFlow("Sunny Farm"), null,
+            guideData, store, FeedbackComposer(), MutableStateFlow("Sunny Farm"), null,
             MutableStateFlow(ProgressScope.HOST),
         )
         compose.setContent {
@@ -294,13 +274,14 @@ class MoreScreenTest {
         for (scale in listOf(1f, 2f)) {
             fontScale = scale
             compose.waitForIdle()
-            for (plank in listOf("Contact the Developer", "Sound", "Text", "About")) {
+            for (plank in listOf("Contact the Developer", "Privacy", "Sound", "Text", "About")) {
                 scrollTo(isHeading() and hasContentDescription(plank) and hasAnyAncestor(hasTestTag(MoreTags.ROOT)))
                     .assertIsDisplayed()
             }
             val rows = listOf(
                 MoreTags.SEND_FEEDBACK to "Send Feedback",
                 MoreTags.REPORT_INFO to "Report Missing/Incorrect Info",
+                MoreTags.FEATURE_TRACKING_ROW to "Feature tracking",
                 MoreTags.SOUND_EFFECTS_ROW to "Sound effects",
                 MoreTags.font(FontStyle.Pixel) to "Pixel font",
                 MoreTags.font(FontStyle.System) to "System font",
@@ -331,23 +312,6 @@ class MoreScreenTest {
                 assertTrue("$title at $scale sits on its row", glass.inflate(0.5f).contains(shown.topLeft) && glass.inflate(0.5f).contains(shown.bottomRight))
             }
         }
-    }
-
-    /** iOS `testTheContactFooterNeverHyphenatesTheAddress`. */
-    @Test
-    fun theContactFooterNeverHyphenatesTheAddress() {
-        fontScale = 2f
-        showMore()
-        val footer = scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).fetchSemanticsNode()
-        val result = layout(footer)
-        val text = result.layoutInput.text.text
-        assertTrue(text.contains(FeedbackMessage.SUPPORT_ADDRESS))
-        assertEquals(MoreModel.SUPPORT_FOOTER, text)
-        assertEquals(Hyphens.None, result.layoutInput.style.hyphens)
-        assertEquals(LineBreak.Simple, result.layoutInput.style.lineBreak)
-        assertTrue("the address wraps at the largest size", result.lineCount > 1)
-        // No check of the laid-out lines' last characters: an automatic hyphen is drawn, never part of the text, so
-        // such a check could not fail. The hyphenation and line-break style asserts above are the guard.
     }
 
     /** iOS `testSoundSwitchIsLabelledAndOnWhenNotMuted`. */
@@ -394,6 +358,20 @@ class MoreScreenTest {
         }
         assertFalse("on is not", prefs.getBoolean(AppSettings.MUTED, true))
         soundSwitch().assertIsOn()
+    }
+
+    /** ASV-712: on by default; off is saved and forgets the session; the log then answers nothing. */
+    @Test
+    fun theFeatureTrackingSwitchSavesTheChoice() {
+        showMore()
+        row(MoreTags.FEATURE_TRACKING).assertIsOn().assert(hasText(MoreStrings.FEATURE_TRACKING))
+        assertFalse(prefs.contains(AppSettings.USAGE_TRACKING))
+        row(MoreTags.FEATURE_TRACKING).performClick()
+        compose.waitUntil(TIMEOUT) { !AppSettings.create(context).currentUsageTracking() }
+        row(MoreTags.FEATURE_TRACKING).assertIsOff()
+        row(MoreTags.FEATURE_TRACKING).performClick()
+        compose.waitUntil(TIMEOUT) { AppSettings.create(context).currentUsageTracking() }
+        row(MoreTags.FEATURE_TRACKING).assertIsOn()
     }
 
     /** iOS `testAChangeMadeElsewhereShowsWhenTheListComesBack`: a write through another [AppSettings] shows at once. */
@@ -450,34 +428,15 @@ class MoreScreenTest {
         compose.onNodeWithTag(MoreTags.aboutPack(0)).assertDoesNotExist()
     }
 
-    /** The Contact rows' one mail flow (iOS `presentReportIssue`): the alert with no mail app, one mail with one. */
     @Test
-    fun theContactRowsOpenTheMailFlow() {
-        val mail = FakeMail(hasMailApp = false)
-        showMore(feedback = composer(mail))
+    fun theContactRowsOpenTheForm() {
+        val feedback = FeedbackComposer()
+        showMore(feedback = feedback)
         row(MoreTags.SEND_FEEDBACK).performClick()
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertIsDisplayed()
-        compose.onNodeWithText(FeedbackComposer.OK).performClick()
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertDoesNotExist()
-
-        mail.hasMailApp = true
+        assertEquals(FeedbackKind.PROBLEM, feedback.request?.kind)
+        assertNull(feedback.request?.reportedItem)
         row(MoreTags.REPORT_INFO).performClick()
-        compose.waitForIdle()
-        val sent = mail.started.single()
-        assertEquals(Intent.ACTION_SENDTO, sent.action)
-        assertEquals("Stardew Guide: Missing/Incorrect Info", sent.getStringExtra(Intent.EXTRA_SUBJECT))
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertDoesNotExist()
-    }
-
-    /** A host with no composer (`ExploreDependencies.feedback` null): the screen's own one still shows the alert. */
-    @Test
-    fun withNoShellComposerTheContactRowsStillShowTheAlert() {
-        shadowOf(context as Application).checkActivities(true)
-        showMore(feedback = null)
-        row(MoreTags.SEND_FEEDBACK).performClick()
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertIsDisplayed()
-        compose.onNodeWithText(FeedbackComposer.OK).performClick()
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertDoesNotExist()
+        assertEquals(FeedbackKind.INCORRECT_INFO, feedback.request?.kind)
     }
 
     @Test
@@ -528,7 +487,7 @@ class MoreScreenTest {
     /** The shell with Explore's More open through the hub row, as `theMoreHubRowOpensMore`. */
     private fun showMoreInShell() {
         val environment = buildTestShellEnvironment(
-            guideData, store, composer(FakeMail(hasMailApp = true)), MutableStateFlow("Sunny Farm"), null,
+            guideData, store, FeedbackComposer(), MutableStateFlow("Sunny Farm"), null,
             MutableStateFlow(ProgressScope.HOST),
         )
         compose.setContent {
@@ -575,7 +534,7 @@ class MoreScreenTest {
     fun theBarDrawsBeforeTheModel() {
         compose.setContent {
             StardewTheme(darkTheme = false, language = "en") {
-                MoreScreen(model = null, feedback = composer(FakeMail(hasMailApp = true)))
+                MoreScreen(model = null)
             }
         }
         compose.onNode(isHeading() and hasContentDescription("More")).assertIsDisplayed()
@@ -651,14 +610,14 @@ class MoreScreenTest {
         compose.onNodeWithText("Privacy Options Unavailable").assertDoesNotExist()
     }
 
-    /** A presenter that says the entry point is not required: the route lists no Privacy, reading `isRequired` once. */
+    /** A presenter that says the entry point is not required: the route lists no Privacy Options, reading `isRequired` once. */
     @Test
-    fun aPresenterThatIsNotRequiredListsNoPrivacy() {
+    fun aPresenterThatIsNotRequiredListsNoPrivacyOptions() {
         val fake = FakePrivacyOptions(required = false)
         showMore(privacyOptions = fake)
-        scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).assertIsDisplayed()
+        // Privacy holds the tracking switch alone.
+        row(MoreTags.FEATURE_TRACKING_ROW).assertIsDisplayed()
         compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
-        compose.onNode(isHeading() and hasContentDescription("Privacy")).assertDoesNotExist()
         row(MoreTags.ABOUT_LICENSE).assertIsDisplayed()
         compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
         assertEquals("read once", 1, fake.reads)
@@ -679,15 +638,14 @@ class MoreScreenTest {
         assertEquals(1, sdk.privacyForms.size)
     }
 
-    /** Where UMP does not require the entry point, the shell's route lists no Privacy. */
+    /** Where UMP does not require the entry point, the shell's route lists no Privacy Options. */
     @Test
     @Config(application = ConsentApp::class)
-    fun theShellsRouteListsNoPrivacyWhenUmpDoesNotRequireIt() {
+    fun theShellsRouteListsNoPrivacyOptionsWhenUmpDoesNotRequireThem() {
         showMoreInShell()
-        // Privacy would follow Contact's footer, on screen here at the top.
-        scrollTo(hasTestTag(MoreScreenMetric.CONTACT_FOOTER_TAG)).assertIsDisplayed()
+        // Privacy holds the tracking switch alone.
+        row(MoreTags.FEATURE_TRACKING_ROW).assertIsDisplayed()
         compose.onNodeWithTag(MoreTags.PRIVACY_OPTIONS).assertDoesNotExist()
-        compose.onNode(isHeading() and hasContentDescription("Privacy")).assertDoesNotExist()
     }
 
     /** An application with consent, as `StardewApp` is, over a fake UMP. */
@@ -705,7 +663,7 @@ class MoreScreenTest {
     @Test
     fun aTabSwitchAndReturnDoesNotReadIsRequiredAgain() {
         val fake = FakePrivacyOptions(required = true)
-        val dependencies = deps(composer(FakeMail(hasMailApp = true)), guideData)
+        val dependencies = deps(FeedbackComposer(), guideData)
         val todayRoot = "${ShellTab.Today.route}/root"
         val exploreRoot = "${ShellTab.Explore.route}/root"
         compose.setContent {

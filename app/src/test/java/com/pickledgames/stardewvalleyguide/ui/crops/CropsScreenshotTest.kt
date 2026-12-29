@@ -27,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
 import org.junit.Rule
@@ -100,7 +99,7 @@ class CropsScreenshotTest {
     private fun show(dark: Boolean) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
-        val environment = ShellEnvironment(guideData, farmStore, FeedbackComposer(NoMail), farmName = MutableStateFlow("Test Farm"))
+        val environment = ShellEnvironment(guideData, farmStore, FeedbackComposer(), farmName = MutableStateFlow("Test Farm"))
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {

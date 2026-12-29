@@ -21,6 +21,8 @@ import com.pickledgames.stardewvalleyguide.assistant.TodayAwareAssistantEngine
 import com.pickledgames.stardewvalleyguide.checklists.ChecklistPlayer
 import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
+import com.pickledgames.stardewvalleyguide.usage.RecordAction
+import com.pickledgames.stardewvalleyguide.usage.UsageFeature
 
 /** The app's one [KnowledgeBundle], so the corpus is read and indexed once for a process. */
 internal object AssistantKnowledge {
@@ -65,6 +67,7 @@ fun AssistantChat(
     /** Hands the shell the way to close the chat from outside (a deep link); null when the chat leaves. */
     onDismisser: ((() -> Unit)?) -> Unit = {},
 ) {
+    RecordAction(UsageFeature.ASSISTANT, active = true)
     val context = LocalContext.current
     val provided = LocalAssistantEngine.current
     val environment = LocalShellEnvironment.current

@@ -92,7 +92,6 @@ import com.pickledgames.stardewvalleyguide.ui.pro.LocalProServices
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.ProServices
 import com.pickledgames.stardewvalleyguide.ui.search.SearchRouting
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerDetailMetric
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagerRelationshipTags
 import com.pickledgames.stardewvalleyguide.ui.villagers.VillagersGridMetric
@@ -666,7 +665,7 @@ class DetailColumnTest {
     fun aFarmSwitchClosesEverySectionsDetail_andReportsNothing() {
         val home = farm()
         val beach = farm("Beach")
-        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope()))
+        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope()))
         openFirstBesideGrid()
         tapRow(ShellTab.Farm)
         run { ShellNavigator(nav, columns).openItem(ShellTab.Farm, "(O)24") }
@@ -685,7 +684,7 @@ class DetailColumnTest {
         val farm = farm()
         val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
         val sam: PlayerRecord = runBlocking { withTimeout(TIMEOUT) { coop.addPlayer(farm, "Sam") } }
-        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop))
+        showShell(liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope(), coop))
         openFirstBesideGrid()
         time = 10_000
         runBlocking { coop.setViewedPlayer(farm, PlayerRecord.progressPlayerId(sam.id, farm)) }

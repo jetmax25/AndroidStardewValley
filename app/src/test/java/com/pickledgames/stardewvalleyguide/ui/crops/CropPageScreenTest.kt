@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.crops
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,8 +34,7 @@ import com.pickledgames.stardewvalleyguide.crops.fruitTrees
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.CropRow
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.guidedata.QualityStats
@@ -95,17 +93,7 @@ class CropPageScreenTest {
         room.io,
     )
 
-    /** Every intent the composer starts: the fake mail app. */
-    private val sent = mutableListOf<Intent>()
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) {
-                sent += intent
-            }
-
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private lateinit var nav: NavHostController
     private var composed by mutableStateOf(true)
     private val opened = mutableListOf<String>()
@@ -412,9 +400,8 @@ class CropPageScreenTest {
         waitFor(hasTestTag(CropPageMetric.SCREEN_TAG))
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).assertIsDisplayed().performClick()
         compose.waitForIdle()
-        assertEquals(1, sent.size)
-        assertEquals("Stardew Guide: Incorrect info — Crop: Parsnip", sent.single().getStringExtra(Intent.EXTRA_SUBJECT))
-        assertTrue(sent.single().getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Screen and item: Crop: Parsnip\n\n"))
+        assertEquals(FeedbackKind.INCORRECT_INFO, composer.request?.kind)
+        assertEquals("Crop: Parsnip", composer.request?.reportedItem)
     }
 
     /** "Harvest calculator" pushes `crop/(O)24/calculator` on the page's tab. */

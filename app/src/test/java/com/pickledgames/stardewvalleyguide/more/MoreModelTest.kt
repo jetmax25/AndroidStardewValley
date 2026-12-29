@@ -60,6 +60,7 @@ class MoreModelTest {
         proSettings: (() -> Unit)? = null,
         attributions: List<AboutAttribution> = emptyList(),
         privacyOptions: PrivacyOptionsPresenting? = null,
+        usageTracking: UsageTrackingSetting? = null,
     ) = MoreModel(
         soundEffects = soundEffects,
         fontStyle = fontStyle,
@@ -69,6 +70,7 @@ class MoreModelTest {
         openUrl = { opened += it },
         sendFeedback = { sent += it },
         privacyOptions = privacyOptions,
+        usageTracking = usageTracking,
     )
 
     private fun MoreModel.now(): MoreState = runBlocking { state.first() }
@@ -160,12 +162,11 @@ class MoreModelTest {
         assertEquals(listOf("more_send_feedback", "more_report_info"), contact.map { it.testTag })
         assertEquals(listOf(StardewRowAccessory.Opens, StardewRowAccessory.Opens), contact.map { it.accessory })
         contact.forEach(more::select)
-        assertEquals(listOf(FeedbackKind.GENERAL, FeedbackKind.DATA_ISSUE), sent)
+        assertEquals(listOf(FeedbackKind.PROBLEM, FeedbackKind.INCORRECT_INFO), sent)
         assertTrue(opened.isEmpty())
         assertEquals("Contact the Developer", more.header(MoreSection.CONTACT))
         assertEquals(
-            "Emails go to pickledgamesinc@gmail.com. Your app version, Android version, and device model are " +
-                "included to help us fix problems faster.",
+            "Feedback is sent from the app, with your farm data. The form lists everything it sends.",
             more.footer(MoreSection.CONTACT),
         )
     }
@@ -293,6 +294,29 @@ class MoreModelTest {
         val notRequired = makeMore(privacyOptions = FakePrivacyOptions(isRequired = false))
         assertEquals(listOf("Contact the Developer", "About"), notRequired.headers())
         assertEquals(listOf("Contact the Developer", "About"), makeMore(privacyOptions = null).headers())
+    }
+
+    /** ASV-712: with the tracking setting Privacy is always there, the ads row first when it is required. */
+    @Test
+    fun featureTrackingIsInPrivacy() {
+        val on = MutableStateFlow(true)
+        val setting = UsageTrackingSetting(on) { on.value = it }
+        val more = makeMore(usageTracking = setting, privacyOptions = FakePrivacyOptions(isRequired = false))
+        assertEquals(listOf("Contact the Developer", "Privacy", "About"), more.headers())
+        val row = more.now().rows(MoreSection.PRIVACY).single()
+        assertEquals("Feature tracking", row.title)
+        assertEquals("more_feature_tracking_row", row.testTag)
+        assertEquals(StardewRowAccessory.InPlace, row.accessory)
+        val footer = "Feature tracking notes which features you use, never what you type. It leaves your device only with " +
+            "feedback you send."
+        assertEquals(footer, more.footer(MoreSection.PRIVACY))
+        assertEquals(true, more.now().isTrackingUsage)
+        more.setTrackingUsage(false)
+        assertEquals(false, more.now().isTrackingUsage)
+
+        val both = makeMore(usageTracking = setting, privacyOptions = FakePrivacyOptions(isRequired = true))
+        assertEquals(listOf("Privacy Options", "Feature tracking"), both.now().rows(MoreSection.PRIVACY).map { it.title })
+        assertEquals("Review or change how your data is used for ads.\n\n$footer", both.footer(MoreSection.PRIVACY))
     }
 
     /** iOS `testPrivacySectionShownWhenRequired`: Privacy second, one row, its accessory, title and footer. */

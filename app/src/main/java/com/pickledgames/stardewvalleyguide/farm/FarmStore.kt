@@ -6,6 +6,7 @@ import com.pickledgames.stardewvalleyguide.database.FarmDao
 import com.pickledgames.stardewvalleyguide.database.StoreHealth
 import com.pickledgames.stardewvalleyguide.database.TrackerProgressDao
 import com.pickledgames.stardewvalleyguide.enums.FarmType
+import com.pickledgames.stardewvalleyguide.feedback.FarmDataExport
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.notes.TodoStore
 import kotlinx.coroutines.CoroutineDispatcher
@@ -424,6 +425,20 @@ class FarmStore(
         var result: Result<T>? = null
         trackerDao.inTransaction { result = Result.success(block()) }
         result!!.getOrThrow()
+    }
+
+    /** Everything saved, for a feedback submission (ASV-711), read in one transaction. Changes nothing. */
+    suspend fun exportFarmData(): FarmDataExport = inTransaction {
+        val farms = farmDao.allFarms()
+        // As [currentFarm]: the chosen one, else the first.
+        val current = selectedId().let { chosen -> farms.firstOrNull { it.id == chosen } } ?: farms.firstOrNull()
+        FarmDataExport(
+                currentFarmId = current?.id,
+                farms = farms.map {
+                    FarmDataExport.FarmRecord(it, trackerDao.allRows(it.id), trackerDao.legacyRows(it.id))
+                },
+                isUnsaved = health.failed.value
+        )
     }
 
     /** [setText], blocking, for a write inside [inTransaction]: the same tombstone-guarded row write. */

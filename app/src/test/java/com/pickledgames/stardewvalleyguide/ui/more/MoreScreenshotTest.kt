@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.ui.more
 import android.app.Activity
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.ui.test.IdlingResource
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -18,11 +17,10 @@ import com.pickledgames.stardewvalleyguide.guidedata.FileGuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.more.AboutAttribution
+import com.pickledgames.stardewvalleyguide.more.UsageTrackingSetting
 import com.pickledgames.stardewvalleyguide.more.packAttributions
 import kotlinx.coroutines.runBlocking
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.more.FontStyleSetting
 import com.pickledgames.stardewvalleyguide.more.MoreModel
 import com.pickledgames.stardewvalleyguide.more.MoreTags
@@ -115,16 +113,16 @@ class MoreScreenshotTest {
             openUrl = {},
             sendFeedback = {},
             privacyOptions = privacy,
+            usageTracking = UsageTrackingSetting(settings.isTrackingUsage, settings::setTrackingUsage),
         )
-        val feedback = FeedbackComposer(NoEnvironment)
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
         compose.setContent {
             if (font == FontStyle.System) {
                 // The shell's own theme path: the saved choice applied as the app applies it.
-                ShellTheme(settings) { MoreScreen(model, feedback) }
+                ShellTheme(settings) { MoreScreen(model) }
             } else {
-                StardewTheme(darkTheme = dark, language = "en") { MoreScreen(model, feedback) }
+                StardewTheme(darkTheme = dark, language = "en") { MoreScreen(model) }
             }
         }
         compose.waitUntil(TIMEOUT) {
@@ -152,12 +150,6 @@ class MoreScreenshotTest {
         override val isRequired: Boolean = true
 
         override fun present(activity: Activity, completion: (Throwable?) -> Unit) = completion(error)
-    }
-
-    private object NoEnvironment : FeedbackEnvironment {
-        override fun startActivity(intent: Intent) = Unit
-
-        override fun copyToClipboard(text: String) = Unit
     }
 
     private companion object {

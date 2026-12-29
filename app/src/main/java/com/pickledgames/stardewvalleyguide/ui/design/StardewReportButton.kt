@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
@@ -68,16 +67,14 @@ fun StardewReportButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * A reportable page's Report action (iOS `installReportIncorrectInfoButton { screen.reportContext }`, ASV-352: shared by
- * every page with a bar Report, ASV-351's `villagerReport` among them): sends [context], read on each tap, as a
- * data-issue email through [feedback], and hosts that composer's "Email Not Available" alert. Null when [feedback] is
+ * every page with a bar Report, ASV-351's `villagerReport` among them): starts [context], read on each tap, as a
+ * report through [feedback], which opens the shell's feedback form (ASV-714). Null when [feedback] is
  * null (a host with no shell), so the bar draws no button. Pass the result to [StardewBarTitle]'s `onReport`, or to
  * [StardewReportButton] on a page whose bar is not a [StardewBarTitle].
  */
-@Composable
 fun stardewReport(feedback: FeedbackComposer?, context: () -> String): (() -> Unit)? {
     feedback ?: return null
-    FeedbackAlertHost(feedback)
-    return { feedback.present(FeedbackKind.DATA_ISSUE, context()) }
+    return { feedback.present(FeedbackKind.INCORRECT_INFO, context()) }
 }
 
 /** The button's words and tag. iOS: `ReportIncorrectInfo`. */

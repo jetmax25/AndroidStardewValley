@@ -112,7 +112,6 @@ import com.pickledgames.stardewvalleyguide.ui.machines.MachinesRootScreen
 import com.pickledgames.stardewvalleyguide.ui.machines.MachinesRoutes
 import com.pickledgames.stardewvalleyguide.ui.machines.MachinesSourceHolder
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -220,7 +219,7 @@ class SprintSixCoopChromeTest {
     private fun hostName(): String =
         runBlocking { withTimeout(TIMEOUT) { coop.players(home).first().first().displayName } }
 
-    private fun environment(): ShellEnvironment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop)
+    private fun environment(): ShellEnvironment = liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope(), coop)
 
     private fun chips(): Int = compose.onAllNodes(hasTestTag(StardewPlayerSwitcherMetric.TEST_TAG), useUnmergedTree = true)
         .fetchSemanticsNodes().size

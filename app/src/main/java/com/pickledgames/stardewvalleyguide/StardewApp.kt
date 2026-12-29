@@ -1,5 +1,12 @@
 package com.pickledgames.stardewvalleyguide
 
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackHost
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackInbox
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackProofFactory
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackSender
+import com.pickledgames.stardewvalleyguide.feedback.FirestoreFeedbackSender
+import com.pickledgames.stardewvalleyguide.settings.AppSettings
+import com.pickledgames.stardewvalleyguide.usage.UsageLog
 import kotlin.concurrent.thread
 import androidx.annotation.VisibleForTesting
 import android.app.Application
@@ -16,7 +23,7 @@ import com.pickledgames.stardewvalleyguide.review.PlayReviewRequester
 import com.pickledgames.stardewvalleyguide.review.ReviewRequester
 import com.pickledgames.stardewvalleyguide.widgets.WidgetRefresher
 
-open class StardewApp : Application(), AdSdkProvider {
+open class StardewApp : Application(), AdSdkProvider, FeedbackHost {
 
     val component: AppComponent by lazy {
         DaggerAppComponent
@@ -84,6 +91,16 @@ open class StardewApp : Application(), AdSdkProvider {
      * `NoReviewRequester`.
      */
     open fun reviewRequester(): ReviewRequester = playReviewRequester
+
+    private val firestoreFeedbackSender by lazy {
+        val inbox = FeedbackInbox(BuildConfig.FEEDBACK_ENDPOINT, BuildConfig.FEEDBACK_PROJECT_ID, BuildConfig.FEEDBACK_API_KEY)
+        FirestoreFeedbackSender(inbox, FeedbackProofFactory.create(this))
+    }
+
+    /** Sends the feedback form (ASV-713). */
+    override fun feedbackSender(): FeedbackSender = firestoreFeedbackSender
+
+    override val usageLog: UsageLog by lazy { UsageLog(AppSettings.create(this)::currentUsageTracking) }
 
     companion object {
         const val PREFS = "PREFS"
