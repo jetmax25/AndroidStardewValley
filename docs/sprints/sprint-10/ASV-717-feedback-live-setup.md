@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| blocked: The Developer's yes | infra | ASV-710 to ASV-716, and The Developer's yes to each step |
+| blocked: The Developer's yes to each live step | infra | ASV-710 to ASV-716, and The Developer's yes to each step |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-571, SVG-576 (read only; not on iOS `master` yet)
@@ -10,12 +10,16 @@
 ## Scope
 
 - Each step needs its own yes from The Developer:
-- Deploy the combined rules from ASV-710 to the shared Firebase project.
+- Deploy the combined rules from ASV-710 to the shared Firebase project. First check that the live rules still equal the iPhone branch's file, and keep a copy to go back to. From then on both repos must hold the combined file: a deploy of the iPhone repo's own file would shut Android out.
 - Use the release app `com.pickledgames.stardewvalleyguide` registered in Firebase.
-- Link Play Console to the Firebase project's Google Cloud project for Play Integrity, add Play's app-signing SHA-256 fingerprint in App Check, then enforce App Check for Firestore once both apps pass.
+- Link Play Console to the Firebase project's Google Cloud project for Play Integrity, add Play's app-signing SHA-256 fingerprint in App Check. App Check is already enforced for Firestore (iOS SVG-576, 28 December 2026), so nothing from Android is accepted before this step.
 - Put the three values in `feedback.properties`, install from a Play internal test track, send one submission and read it back with the reader.
 - Publish the privacy policy, support page and FAQ, and update Play's Data safety form, before the version is submitted.
 - Send the same submission twice to the live inbox: the second answer must be 409 `ALREADY_EXISTS`, as on the emulator. If it is 403, the app would tell a player whose first answer was lost that the message could not be sent.
+
+## Decided by The Developer (28 December 2026)
+
+- Android feedback goes into the iPhone app's inbox, in the same Firebase project. This settles the design; each live step above still needs its own yes.
 
 ## Out of scope
 
