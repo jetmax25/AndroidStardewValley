@@ -41,4 +41,6 @@
 
 - 28 December 2026: combined rules deployed on The Developer's yes. Before: the live rules equalled the iPhone branch's `firebase/firestore.rules` at `3fa85daf` (ruleset `315cc615`), which is the file to go back to. After: the live rules equal this repo's file (ruleset `3253edd8`), an outside read gives 403, and the database is still on the free tier.
 
+- 29 December 2026: `feedback.properties` (git-ignored, on The Developer's Mac only) holds the three values; `checkFeedbackInbox`, the release build and `tools/check_release_apk.py` pass with them, and a read of the live inbox with them is refused by the rules (403).
+
 **Open:** every other step in Scope.
