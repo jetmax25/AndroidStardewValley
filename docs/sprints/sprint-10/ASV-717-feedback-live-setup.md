@@ -37,4 +37,8 @@
 
 ## Close-out
 
-(open)
+**Done so far**
+
+- 28 December 2026: combined rules deployed on The Developer's yes. Before: the live rules equalled the iPhone branch's `firebase/firestore.rules` at `3fa85daf` (ruleset `315cc615`), which is the file to go back to. After: the live rules equal this repo's file (ruleset `3253edd8`), an outside read gives 403, and the database is still on the free tier.
+
+**Open:** every other step in Scope.

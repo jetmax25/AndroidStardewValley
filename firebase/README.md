@@ -2,7 +2,7 @@
 
 The feedback form (ASV-710 to ASV-714) adds one document per submission to `feedback/{reference}`. `firestore.rules` lets an app create a valid document and nothing else.
 
-**Nothing in this folder has been deployed.** A Firestore database has exactly one ruleset, and the iPhone app uses the same Firebase project, so deploying this file replaces the iPhone app's rules. It accepts both apps' submissions for that reason. Deploying it needs The Developer's yes (ASV-717).
+**`firestore.rules` is live** in `stardew-valley-companion` since 28 December 2026 (ASV-717). A Firestore database has exactly one ruleset, and the iPhone app uses the same one, so this file accepts both apps' submissions. Deploying the iPhone repo's own older file would shut Android out. Every deploy needs The Developer's yes; compare the live rules with this file first.
 
 ## Test
 
