@@ -1,0 +1,25 @@
+{
+  "writes": [
+    {
+      "update": {
+        "name": "projects/demo-feedback/databases/(default)/documents/feedback/1B4E28BA-2FA1",
+        "fields": {
+          "schema": { "integerValue": "1" },
+          "kind": { "stringValue": "incorrectInfo" },
+          "message": { "stringValue": "Squid sells for more in winter 🦑" },
+          "reportedItem": { "stringValue": "Fish: Squid" },
+          "email": { "stringValue": "player@example.com" },
+          "appVersion": { "stringValue": "10.1.0 (1)" },
+          "iosVersion": { "stringValue": "26.1" },
+          "deviceModel": { "stringValue": "iPhone17,1" },
+          "language": { "stringValue": "pt-BR" },
+          "usageState": { "stringValue": "recorded" },
+          "usage": { "stringValue": "{\"counts\":{\"action.search\":1},\"events\":[{\"feature\":\"action.search\",\"second\":5}]}" },
+          "farmData": { "bytesValue": "ZmFybQ==" }
+        }
+      },
+      "updateTransforms": [{ "fieldPath": "createdAt", "setToServerValue": "REQUEST_TIME" }],
+      "currentDocument": { "exists": false }
+    }
+  ]
+}

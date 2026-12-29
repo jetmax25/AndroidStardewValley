@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// ASV-710: the feedback inbox of the Android app and the iPhone app (iOS SVG-566). A database has one ruleset, so both
+// apps' shapes are here. An app may add a submission and nothing else: no client can read, list, change or delete one.
+// The weekly reader uses a service account, which these rules do not apply to.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function text(data, field, least, most) {
+      return data[field] is string && data[field].size() >= least && data[field].size() <= most;
+    }
+
+    function optionalText(data, field, most) {
+      return !(field in data) || text(data, field, 1, most);
+    }
+
+    // What the iPhone app sends. It names no platform.
+    function fromIPhone(data) {
+      return data.keys().hasOnly(['schema', 'kind', 'message', 'reportedItem', 'email', 'appVersion', 'iosVersion',
+                                  'deviceModel', 'language', 'usageState', 'usage', 'farmData', 'createdAt'])
+        && text(data, 'iosVersion', 1, 40);
+    }
+
+    function fromAndroid(data) {
+      return data.keys().hasOnly(['schema', 'platform', 'kind', 'message', 'reportedItem', 'email', 'appVersion',
+                                  'androidVersion', 'deviceModel', 'language', 'usageState', 'usage', 'farmData',
+                                  'createdAt'])
+        && data.platform == 'android'
+        && text(data, 'androidVersion', 1, 40);
+    }
+
+    function validFeedback(data) {
+      return data.keys().hasAll(['schema', 'kind', 'message', 'appVersion', 'deviceModel', 'language', 'usageState',
+                                 'farmData', 'createdAt'])
+        && data.schema == 1
+        && data.kind in ['problem', 'idea', 'question', 'incorrectInfo']
+        && text(data, 'message', 1, 4000)
+        && optionalText(data, 'reportedItem', 200)
+        && optionalText(data, 'email', 254)
+        && text(data, 'appVersion', 1, 40)
+        && text(data, 'deviceModel', 1, 60)
+        && text(data, 'language', 1, 40)
+        && data.usageState in ['recorded', 'off']
+        && optionalText(data, 'usage', 60000)
+        && data.farmData is bytes && data.farmData.size() <= 700000
+        && data.createdAt == request.time;
+    }
+
+    match /feedback/{id} {
+      allow create: if id.matches('^[A-Z0-9-]{8,40}$')
+        && validFeedback(request.resource.data)
+        && (fromIPhone(request.resource.data) || fromAndroid(request.resource.data));
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
