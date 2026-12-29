@@ -9,7 +9,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import okio.Buffer
 import org.junit.Assert.assertEquals
@@ -18,7 +20,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -44,8 +48,8 @@ class FirestoreFeedbackSenderTest {
         return body.getValue("writes").single().getValue("update")["fields"] as Map<String, Map<String, String>>
     }
 
-    private fun send(post: (String, Map<String, String>, ByteArray) -> Answer, proof: FeedbackProof = FeedbackProof { emptyMap() }) =
-        runBlocking { FirestoreFeedbackSender(inbox, proof, post, Dispatchers.Unconfined).send(submission()) }
+    private fun send(post: suspend (String, Map<String, String>, ByteArray) -> Answer, proof: FeedbackProof = FeedbackProof { emptyMap() }) =
+        runBlocking { FirestoreFeedbackSender(inbox, proof, post).send(submission()) }
 
     /** The very request `firebase/tests` sends to the real rules on the emulator. */
     @Test
@@ -126,6 +130,22 @@ class FirestoreFeedbackSenderTest {
         send.cancel()
         send.join()
         assertTrue(send.isCancelled)
+    }
+
+    /** Discard while the server is slow: the connection is cut at once, well before its 30 second limit. */
+    @Test
+    fun discardingCutsTheConnection() = runBlocking<Unit> {
+        ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { server ->
+            val here = inbox.copy(endpoint = "http://127.0.0.1:${server.localPort}")
+            val send = async(Dispatchers.Default) { FirestoreFeedbackSender(here, { emptyMap() }).send(submission()) }
+            val socket = withContext(Dispatchers.IO) { server.accept() }
+            socket.soTimeout = 5_000
+            withContext(Dispatchers.IO) { socket.getInputStream().read() }
+            withTimeout(5_000) { send.cancelAndJoin() }
+            // The rest of the request, then the end of the stream: the client closed it.
+            withContext(Dispatchers.IO) { runCatching { socket.getInputStream().readBytes() } }
+                .exceptionOrNull()?.let { assertFalse("still open", it is SocketTimeoutException) }
+        }
     }
 
     /** The real HTTP code against a server on this machine. */

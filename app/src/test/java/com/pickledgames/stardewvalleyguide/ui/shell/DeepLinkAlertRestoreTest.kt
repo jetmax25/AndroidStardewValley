@@ -338,11 +338,12 @@ class DeepLinkAlertRestoreTest {
         val crop = counts.keys.single { it.endsWith("crop") }
         assertEquals("$counts", 1, counts[crop])
         assertEquals("$counts", 1, counts[UsageFeature.screen(ShellTab.Farm.rootRoute)])
-        val graph = compose.runOnIdle { controller.get().detailColumns!!.controller(ShellTab.Farm).graph }
+        // Each section's column graph holds what its content graph does.
+        val graphs = compose.runOnIdle { ShellTab.entries.map { controller.get().detailColumns!!.controller(it).graph } }
         fun routes(node: NavDestination): List<String> =
             listOfNotNull(node.route) + ((node as? NavGraph)?.flatMap { routes(it) }).orEmpty()
-        val names = routes(graph).mapNotNull(UsageFeature::screen)
-        assertTrue("${names.size} screens", names.size > 20)
+        val names = graphs.flatMap(::routes).mapNotNull(UsageFeature::screen)
+        assertTrue("${names.size} screens", names.size > 100)
         for (name in names + counts.keys) assertTrue(name, Regex("[A-Za-z0-9./-]+").matches(name))
     }
 

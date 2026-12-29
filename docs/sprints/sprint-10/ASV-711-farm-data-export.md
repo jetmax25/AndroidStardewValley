@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | data | — |
+| done (not merged) | data | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-567 (read only; not on iOS `master` yet)
@@ -19,10 +19,10 @@
 
 ## Acceptance criteria
 
-- [ ] An export holds every farm and every row, players' and old unmapped ones too.
-- [ ] The bytes inflate with the reader's own method (`zlib.decompressobj(-15)`).
-- [ ] Over the limit the current farm stays; a current farm too large alone, or an unreadable database, gives empty farm data and never blocks a message.
-- [ ] When the app runs on a throwaway database because the saved one could not be opened (ASV-700), the export says so.
+- [x] An export holds every farm and every row, players' and old unmapped ones too.
+- [x] The bytes inflate with the reader's own method (`zlib.decompressobj(-15)`).
+- [x] Over the limit the current farm stays; a current farm too large alone, or an unreadable database, gives empty farm data and never blocks a message.
+- [x] When the app runs on a throwaway database because the saved one could not be opened (ASV-700), the export says so.
 
 ## Decisions taken by agents
 
@@ -33,4 +33,4 @@
 
 ## Close-out
 
-(open)
+`FarmDataExportTest`. On an Android emulator the iPhone reader unpacked three submissions' farm data.

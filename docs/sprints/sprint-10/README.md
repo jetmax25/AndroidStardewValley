@@ -1,6 +1,6 @@
 # Sprint 10: feedback and feature use
 
-**Status: open.** Status lives in each ticket.
+**Status: built and tested locally; the live setup (ASV-717) waits for The Developer.** Status lives in each ticket.
 
 ## Goal
 

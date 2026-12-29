@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-714 |
+| done (not merged) | ui | ASV-714 |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-574 (read only; not on iOS `master` yet)
@@ -17,7 +17,7 @@
 
 ## Acceptance criteria
 
-- [ ] `L10nCatalogTest` and `L10nSourceTest` pass; no feedback text is English in another language.
+- [x] `L10nCatalogTest` and `L10nSourceTest` pass; no feedback text is English in another language.
 
 ## Decisions taken by agents
 
@@ -27,4 +27,4 @@
 
 ## Close-out
 
-(open)
+`L10nCatalogTest`, `L10nSourceTest`, `ProgressL10nTest.theFeedbackForm`, `ShellL10nSweepTest`. Wording is the iPhone app's, marked `needs_review`: no native speaker has read it.

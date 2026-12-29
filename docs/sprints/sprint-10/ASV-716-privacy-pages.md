@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | docs | ASV-714 |
+| done (not merged) | docs | ASV-714 |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-575 (read only; not on iOS `master` yet)
@@ -18,8 +18,8 @@
 
 ## Acceptance criteria
 
-- [ ] Every statement about the app is true of the code on this branch, with its source listed.
-- [ ] Points the code cannot settle are listed as questions, not guessed.
+- [x] Every statement about the app is true of the code on this branch, with its source listed.
+- [x] Points the code cannot settle are listed as questions, not guessed.
 
 ## Decisions taken by agents
 
@@ -28,4 +28,4 @@
 
 ## Close-out
 
-(open)
+Drafts only, nothing published. Sources and open questions are in `docs/listing/privacy-sources.md`.

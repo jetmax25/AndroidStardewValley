@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | ASV-710, ASV-711, ASV-712 |
+| done (not merged) | infra | ASV-710, ASV-711, ASV-712 |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-569, SVG-571, SVG-572 (read only; not on iOS `master` yet)
@@ -21,10 +21,10 @@
 
 ## Acceptance criteria
 
-- [ ] A 409 counts as sent only when the answer names `ALREADY_EXISTS`. `ABORTED`, an empty answer and an unreadable one are failures.
-- [ ] Offline, refused, too large and server errors are told apart; without an App Check token nothing is sent.
-- [ ] The request equals the golden one the rules tests accept.
-- [ ] The release APK holds no Firebase Analytics, so nothing can report screen names by itself.
+- [x] A 409 counts as sent only when the answer names `ALREADY_EXISTS`. `ABORTED`, an empty answer and an unreadable one are failures.
+- [x] Offline, refused, too large and server errors are told apart; without an App Check token nothing is sent.
+- [x] The request equals the golden one the rules tests accept.
+- [x] The release APK holds no Firebase Analytics, so nothing can report screen names by itself.
 
 ## Decisions taken by agents
 
@@ -36,4 +36,6 @@
 
 ## Close-out
 
-(open)
+`FirestoreFeedbackSenderTest`, `tools/check_release_apk.py`. An independent review found that discarding during a send did not cut the connection, and that farm data was packed on the main thread; both fixed.
+
+**Untested:** App Check with Play Integrity. It compiles and is in the release APK, but a token needs the live project and a copy installed from Google Play (ASV-717).

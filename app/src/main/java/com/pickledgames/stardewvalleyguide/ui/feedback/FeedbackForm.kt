@@ -74,6 +74,8 @@ import com.pickledgames.stardewvalleyguide.ui.design.closesKeyboardOnDrag
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.notes.NotesMenuPicker
 import com.pickledgames.stardewvalleyguide.usage.UsageLog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The form's words, translated when read. */
 object FeedbackStrings {
@@ -128,7 +130,7 @@ fun feedbackDependencies(sender: FeedbackSender, usageLog: UsageLog?, store: Far
     diagnostics = FeedbackDiagnostics::current,
     language = { L10n.language },
     usage = { usageLog?.snapshot() },
-    farmData = { store.exportFarmData().compressed() },
+    farmData = { store.exportFarmData().let { withContext(Dispatchers.Default) { it.compressed() } } },
 )
 
 /**
@@ -146,8 +148,8 @@ fun FeedbackFormHost(composer: FeedbackComposer, store: FarmStore) {
 fun FeedbackFormHost(composer: FeedbackComposer, dependencies: FeedbackDependencies) {
     val request = composer.request ?: return
     val model = viewModel(key = "feedback") { FeedbackFormModel(createSavedStateHandle()) }
-    // Before the first frame, so a form never shows what the last one held.
-    remember(model, request) { model.open(request) }
+    // Before the first frame, so a form never shows what the last one held. Does nothing when it is already open.
+    model.open(request)
     DisposableEffect(composer, model) {
         val unsent = { model.hasUnsentText }
         composer.hasUnsentText = unsent

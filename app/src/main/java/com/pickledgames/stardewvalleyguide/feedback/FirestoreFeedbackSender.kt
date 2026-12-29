@@ -2,11 +2,14 @@ package com.pickledgames.stardewvalleyguide.feedback
 
 import com.squareup.moshi.JsonReader
 import com.squareup.moshi.JsonWriter
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import okio.Buffer
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -42,8 +45,7 @@ fun interface FeedbackProof {
 class FirestoreFeedbackSender(
     private val inbox: FeedbackInbox,
     private val proof: FeedbackProof,
-    private val post: (url: String, headers: Map<String, String>, body: ByteArray) -> Answer = ::postOverHttp,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val post: suspend (url: String, headers: Map<String, String>, body: ByteArray) -> Answer = ::postOverHttp,
 ) : FeedbackSender {
 
     class Answer(val status: Int, val body: String)
@@ -52,7 +54,7 @@ class FirestoreFeedbackSender(
         if (!inbox.isConfigured) return FeedbackResult.SERVER_ERROR
         return try {
             val headers = proof.headers()
-            result(runInterruptible(io) { post(inbox.url, headers, body(submission, inbox.projectId)) })
+            result(post(inbox.url, headers, withContext(Dispatchers.Default) { body(submission, inbox.projectId) }))
         } catch (e: Exception) {
             // The form was closed. Any other cancellation is a failure in there, which the player must see.
             currentCoroutineContext().ensureActive()
@@ -129,24 +131,33 @@ class FirestoreFeedbackSender(
             field("farmData", "bytesValue", Base64.getEncoder().encodeToString(submission.farmData))
         }
 
-        private fun postOverHttp(url: String, headers: Map<String, String>, body: ByteArray): Answer {
+        /** Cancelled (the player discarded the form), it cuts the connection: a blocked write or read ignores an interrupt. */
+        private suspend fun postOverHttp(url: String, headers: Map<String, String>, body: ByteArray): Answer = coroutineScope {
             val connection = URL(url).openConnection() as HttpURLConnection
+            val answer = async(Dispatchers.IO) { runInterruptible { exchange(connection, headers, body) } }
             try {
-                connection.requestMethod = "POST"
-                connection.connectTimeout = TIMEOUT_MILLIS
-                connection.readTimeout = TIMEOUT_MILLIS
-                connection.instanceFollowRedirects = false
-                connection.doOutput = true
-                connection.setFixedLengthStreamingMode(body.size)
-                connection.setRequestProperty("Content-Type", "application/json")
-                headers.forEach(connection::setRequestProperty)
-                connection.outputStream.use { it.write(body) }
-                val status = connection.responseCode
-                val stream = if (status < 400) connection.inputStream else connection.errorStream
-                return Answer(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
+                answer.await()
             } finally {
-                connection.disconnect()
+                withContext(NonCancellable + Dispatchers.IO) { connection.disconnect() }
             }
+        }
+
+        private fun exchange(connection: HttpURLConnection, headers: Map<String, String>, body: ByteArray): Answer {
+            connection.requestMethod = "POST"
+            connection.connectTimeout = TIMEOUT_MILLIS
+            connection.readTimeout = TIMEOUT_MILLIS
+            connection.instanceFollowRedirects = false
+            connection.doOutput = true
+            connection.setFixedLengthStreamingMode(body.size)
+            connection.setRequestProperty("Content-Type", "application/json")
+            headers.forEach(connection::setRequestProperty)
+            connection.connect()
+            // Discarded while connecting: nothing of the message has left yet.
+            if (Thread.interrupted()) throw InterruptedException()
+            connection.outputStream.use { it.write(body) }
+            val status = connection.responseCode
+            val stream = if (status < 400) connection.inputStream else connection.errorStream
+            return Answer(status, stream?.use { it.readBytes().decodeToString() }.orEmpty())
         }
     }
 }

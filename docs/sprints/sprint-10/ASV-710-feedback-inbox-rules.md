@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | infra | — |
+| done (not merged) | infra | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-566 (read only; not on iOS `master` yet)
@@ -19,10 +19,10 @@
 
 ## Acceptance criteria
 
-- [ ] A valid Android submission is stored once; the same reference again answers 409 `ALREADY_EXISTS`.
-- [ ] The exact request the iPhone app sends today is still accepted by these rules.
-- [ ] Read, list, change and delete are refused; so are unknown fields, a document with both or neither platform version, wrong sizes and a client-chosen time.
-- [ ] `firebase/run_rules_tests.sh` passes with project `demo-feedback`, which never reaches a live service.
+- [x] A valid Android submission is stored once; the same reference again answers 409 `ALREADY_EXISTS`.
+- [x] The exact request the iPhone app sends today is still accepted by these rules.
+- [x] Read, list, change and delete are refused; so are unknown fields, a document with both or neither platform version, wrong sizes and a client-chosen time.
+- [x] `firebase/run_rules_tests.sh` passes with project `demo-feedback`, which never reaches a live service.
 
 ## Decisions taken by agents
 
@@ -33,4 +33,4 @@
 
 ## Close-out
 
-(open)
+`firebase/run_rules_tests.sh`: 9 of 9 pass on the local emulator, with both apps' real requests. Nothing deployed.

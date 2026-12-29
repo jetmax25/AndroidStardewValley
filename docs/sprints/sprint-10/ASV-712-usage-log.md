@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | logic | — |
+| done (not merged) | logic | — |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-568 (read only; not on iOS `master` yet)
@@ -20,10 +20,10 @@
 
 ## Acceptance criteria
 
-- [ ] No event can hold an item, a villager, search text or anything typed: a test walks every registered route.
-- [ ] A rotation is not a second visit.
-- [ ] Off: nothing is recorded, the log is empty, and turning it on starts from nothing.
-- [ ] The switch survives a restart.
+- [x] No event can hold an item, a villager, search text or anything typed: a test walks every registered route.
+- [x] A rotation is not a second visit.
+- [x] Off: nothing is recorded, the log is empty, and turning it on starts from nothing.
+- [x] The switch survives a restart.
 
 ## Decisions taken by agents
 
@@ -34,4 +34,4 @@
 
 ## Close-out
 
-(open)
+`UsageLogTest`, `MoreModelTest`, `MoreScreenTest`; `DeepLinkAlertRestoreTest.theUsageLog_namesScreensAndNeverTheirContent` walks every registered route and rotates.

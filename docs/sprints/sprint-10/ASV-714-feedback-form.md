@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| todo | ui | ASV-713 |
+| done (not merged) | ui | ASV-713 |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-570 (read only; not on iOS `master` yet)
@@ -19,11 +19,11 @@
 
 ## Acceptance criteria
 
-- [ ] Every former email entry opens the form, with the reported item named.
-- [ ] Send works once per tap, a failed send keeps the text, and an unchanged retry keeps its reference.
-- [ ] With tracking off, the form says so and the submission carries no feature use.
-- [ ] A widget or notification link never discards typed text.
-- [ ] Goldens: form light and dark, a report, a failure, the sent state, and More.
+- [x] Every former email entry opens the form, with the reported item named.
+- [x] Send works once per tap, a failed send keeps the text, and an unchanged retry keeps its reference.
+- [x] With tracking off, the form says so and the submission carries no feature use.
+- [x] A widget or notification link never discards typed text.
+- [x] Goldens: form light and dark, a report, a failure, the sent state, and More.
 
 ## Decisions taken by agents
 
@@ -33,4 +33,6 @@
 
 ## Close-out
 
-(open)
+`FeedbackFormModelTest`, `FeedbackFormTest`, `DeepLinkAlertRestoreTest`, `ShellDeepLinksTest`. By hand on an Android 15 emulator: a report with an email, text kept through rotation, offline then **Try Again**, tracking off, Back asking first; all read back from the local inbox.
+
+**Untested:** TalkBack on the form.

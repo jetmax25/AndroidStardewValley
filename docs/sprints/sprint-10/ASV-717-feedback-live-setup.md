@@ -15,6 +15,7 @@
 - Link Play Console to the Firebase project's Google Cloud project for Play Integrity, add Play's app-signing SHA-256 fingerprint in App Check, then enforce App Check for Firestore once both apps pass.
 - Put the three values in `feedback.properties`, install from a Play internal test track, send one submission and read it back with the reader.
 - Publish the privacy policy, support page and FAQ, and update Play's Data safety form, before the version is submitted.
+- Send the same submission twice to the live inbox: the second answer must be 409 `ALREADY_EXISTS`, as on the emulator. If it is 403, the app would tell a player whose first answer was lost that the message could not be sent.
 
 ## Out of scope
 
