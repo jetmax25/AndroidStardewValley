@@ -27,7 +27,7 @@ For `privacy.md`. **Draft: nothing is published.** The text describes the versio
 | Use, retention and deletion of feedback and emails; reading with Claude; storage in the United States | The iPhone app's policy draft; commitments for The Developer to confirm |
 | Feature tracking: what, when, default, off switch | `UsageLog.kt`, `AppSettings.kt`, `MoreRoutes.kt`; `UsageLogTest`, `DeepLinkAlertRestoreTest` |
 | Feedback contents | `FirestoreFeedbackSender.kt`, `FarmDataExport.kt`, `FeedbackForm.kt` |
-| The app cannot read the inbox | `firebase/firestore.rules` and its tests. Not deployed yet |
+| The app cannot read the inbox | `firebase/firestore.rules` and its tests; live since 28 December 2026 (ASV-717) |
 | App Check runs only at Send | `AppCheckProof.kt`; `FirebaseInitProvider` is removed from the manifest |
 | Play Integrity and App Check data | [Play Integrity data safety](https://developer.android.com/google/play/integrity/terms#data-safety), [Firebase privacy](https://firebase.google.com/support/privacy), [Firebase Play disclosure](https://firebase.google.com/docs/android/play-data-disclosure) |
 | Age 13 and over | The Developer's decision, 28 December 2026 |

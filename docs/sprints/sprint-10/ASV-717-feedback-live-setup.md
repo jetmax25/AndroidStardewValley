@@ -2,7 +2,7 @@
 
 | Status | Layer | Depends on |
 |--------|-------|------------|
-| blocked: The Developer's yes to each live step | infra | ASV-710 to ASV-716, and The Developer's yes to each step |
+| on hold: The Developer's yes to each live step | infra | ASV-710 to ASV-716, and The Developer's yes to each step |
 
 **Parity row:** `docs/parity/MATRIX.md` → More (feedback, privacy, sound, about/credits)
 **iOS reference:** `sprint/12-feedback-and-usage` in the iOS repo, tickets SVG-571, SVG-576 (read only; not on iOS `master` yet)
@@ -43,4 +43,10 @@
 
 - 29 December 2026: `feedback.properties` (git-ignored, on The Developer's Mac only) holds the three values; `checkFeedbackInbox`, the release build and `tools/check_release_apk.py` pass with them, and a read of the live inbox with them is refused by the rules (403).
 
-**Open:** every other step in Scope.
+- 30 December 2026: on The Developer's yes, the Play app signing SHA-256 was added to the Android app in Firebase, and Google accepted the app's Play Integrity registration. Reading the settings back cannot prove that registration; only a send from a Play-installed build can.
+
+**Open**
+
+- Play Console is not connected to the Google Cloud project yet.
+- No Play-installed build has been tested.
+- Every other step in Scope.
