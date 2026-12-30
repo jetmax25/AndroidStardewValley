@@ -1,5 +1,6 @@
 package com.pickledgames.stardewvalleyguide.ui.shell
 
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackHost
 import com.pickledgames.stardewvalleyguide.ui.saveimport.LocalSaveImportHold
 import android.content.Context
 import androidx.activity.ComponentActivity
@@ -27,6 +28,8 @@ import com.pickledgames.stardewvalleyguide.review.ReviewPrompter
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.openPro
 import com.pickledgames.stardewvalleyguide.ui.saveimport.SaveImportRoutes
+import com.pickledgames.stardewvalleyguide.usage.LocalUsageLog
+import com.pickledgames.stardewvalleyguide.usage.UsageLog
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -58,6 +61,8 @@ class ShellServices(
     val interstitials: InterstitialAds = InterstitialAds.process,
     /** The process's review prompt (ASV-607). */
     private val review: ReviewPrompter = ReviewPrompter.get(activity),
+    /** The features used in this process (ASV-712); null records nothing. */
+    private val usageLog: UsageLog? = (activity.application as? FeedbackHost)?.usageLog,
     /** A purchase or restore is in flight; null where the application has no billing. */
     purchasing: StateFlow<Boolean>? = (activity.application as? StardewApp)?.component?.purchasesManager()?.busy,
 ) {
@@ -70,6 +75,7 @@ class ShellServices(
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 store.writes.collect {
+                    usageLog?.onWrite(it)
                     // First: the sound suspends, and leaving meanwhile must not lose the quiet period.
                     interstitials.onWrite(it)
                     checkSound.onWrite(it)
@@ -149,6 +155,7 @@ class ShellServices(
             }
         }
         CompositionLocalProvider(
+            LocalUsageLog provides usageLog,
             LocalShellBanner provides banner,
             LocalShellDwell provides columnDwell,
             LocalSaveImportHold provides saveImportHold,

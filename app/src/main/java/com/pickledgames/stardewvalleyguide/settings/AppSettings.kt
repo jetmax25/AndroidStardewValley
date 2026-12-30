@@ -34,6 +34,17 @@ class AppSettings(private val preferences: SharedPreferences) {
         preferences.edit().putBoolean(MUTED, muted).apply()
     }
 
+    /** The saved "Feature tracking" choice (ASV-712), now and after every write. */
+    val isTrackingUsage: Flow<Boolean> = follow(USAGE_TRACKING, ::currentUsageTracking)
+
+    /** Saves the "Feature tracking" choice. */
+    fun setTrackingUsage(on: Boolean) {
+        preferences.edit().putBoolean(USAGE_TRACKING, on).apply()
+    }
+
+    /** The saved "Feature tracking" choice, read now: on unless the player turned it off. */
+    fun currentUsageTracking(): Boolean = preferences.all[USAGE_TRACKING] as? Boolean ?: true
+
     /**
      * The saved font choice now and after every write to [FONT_STYLE]: the String [FontStyle.key] under [FONT_STYLE];
      * absent, a string no build wrote, or a value of another type reads [FontStyle.Pixel] (iOS
@@ -79,6 +90,9 @@ class AppSettings(private val preferences: SharedPreferences) {
 
         /** iOS `PropertyManager.StoredProperties.fontStyle`: the String [FontStyle.key]. Persisted: never change it. */
         const val FONT_STYLE = "fontStyle"
+
+        /** iOS `UsageTrackingSetting.key`: a Boolean. Persisted: never change it. */
+        const val USAGE_TRACKING = "usage.trackingEnabled"
 
         /** The settings on the app's [StardewApp.PREFS] file. */
         fun create(context: Context): AppSettings =

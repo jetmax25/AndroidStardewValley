@@ -266,7 +266,7 @@ class VillagerDetailScreenshotTest {
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
             // ASV-351: a composer, so the bar draws its Report button as the shell's page does.
-            feedback = FeedbackComposer(NoMail),
+            feedback = FeedbackComposer(),
         )
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)

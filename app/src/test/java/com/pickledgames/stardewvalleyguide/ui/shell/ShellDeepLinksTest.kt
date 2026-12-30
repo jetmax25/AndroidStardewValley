@@ -15,8 +15,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -37,7 +35,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import android.content.ActivityNotFoundException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
@@ -71,16 +68,7 @@ class ShellDeepLinksTest {
     private val db = room.db
     private val preferences = context.getSharedPreferences("shell-deep-links-test", Context.MODE_PRIVATE)
     private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
-    private var noMailApp = false
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) {
-                if (noMailApp) throw ActivityNotFoundException()
-            }
-
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val environment = ShellEnvironment(GuideDataTestFiles.guideData(), store, composer)
     private lateinit var nav: NavHostController
     private lateinit var columns: DetailColumns
@@ -178,44 +166,32 @@ class ShellDeepLinksTest {
         assertEquals(ShellTab.Today.rootRoute, route())
     }
 
-    /**
-     * ASV-687: a link that leaves the page closes its "Email Not Available" alert, so the saved alert never comes up on
-     * another page.
-     */
+    /** ASV-714: a link opens a page, so the feedback form over the shell closes. */
     @Test
-    fun aLinkAwayFromAnOpenAlertClosesIt() {
-        noMailApp = true
+    fun aLinkClosesAnEmptyFeedbackForm() {
         showShell()
         push(MoreRoutes.more(ShellTab.Today))
-        compose.runOnUiThread { composer.present(FeedbackKind.GENERAL) }
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertIsDisplayed()
+        compose.runOnUiThread { composer.present(FeedbackKind.PROBLEM) }
 
         open(WidgetDeepLink.Host.PERFECTION)
 
         assertEquals(ChecklistsHubRoute.Perfection.route, route())
-        assertNull("the alert is still pending", composer.alertMessage)
+        assertNull("the form is still open", composer.request)
     }
 
-    /**
-     * ASV-687: in a wide window the page stands in a detail column, which a link takes off while its back stack entry
-     * is still resumed; the alert closes all the same.
-     */
+    /** What the player has written is never thrown away by a link: the page opens under the form. */
     @Test
-    @Config(qualifiers = WideWindows.TABLET)
-    fun aLinkClosesTheAlertOfAPageInTheDetailColumn() {
-        noMailApp = true
+    fun aLinkKeepsAFormWithTextInIt() {
         showShell()
-        compose.runOnUiThread { ShellNavigator(nav, columns).openItem(ShellTab.Today, "(O)24") }
-        compose.waitForIdle()
-        assertEquals("the item stands in the column", ShellTab.Today.rootRoute, route())
-        compose.runOnUiThread { composer.present(FeedbackKind.DATA_ISSUE, "Item: Parsnip") }
-        waitForText(FeedbackComposer.EMAIL_NOT_AVAILABLE)
+        compose.runOnUiThread {
+            composer.present(FeedbackKind.PROBLEM)
+            composer.hasUnsentText = { true }
+        }
 
         open(WidgetDeepLink.Host.PERFECTION)
 
-        assertNull("the alert is still pending", composer.alertMessage)
-        push(MoreRoutes.more(ShellTab.Checklists))
-        compose.onNodeWithText(FeedbackComposer.EMAIL_NOT_AVAILABLE).assertDoesNotExist()
+        assertEquals(ChecklistsHubRoute.Perfection.route, route())
+        assertEquals(FeedbackKind.PROBLEM, composer.request?.kind)
     }
 
     /** ASV-687: the privacy alert is saved with its page, so it stays through a restore, and a link clears the save. */

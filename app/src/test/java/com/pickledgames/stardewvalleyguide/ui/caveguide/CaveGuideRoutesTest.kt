@@ -45,7 +45,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -108,7 +107,7 @@ class CaveGuideRoutesTest {
     }
 
     private fun showShell() {
-        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), null)
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope(), null)
         compose.setContent {
             nav = rememberNavController()
             StardewTheme(darkTheme = false, language = "en") {

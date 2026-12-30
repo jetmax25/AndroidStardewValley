@@ -53,7 +53,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellNavigator
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -105,7 +104,7 @@ class PlantingsScreenTest {
         writes.incrementAndGet().toLong()
     }
     private val plantings = PlantingsStore(store)
-    private val composer = FeedbackComposer(NoMail)
+    private val composer = FeedbackComposer()
     private val environment = ShellEnvironment(guideData, store, composer, MutableStateFlow(FARM_LINE))
 
     private lateinit var nav: NavHostController

@@ -24,7 +24,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -73,7 +72,7 @@ class HarvestCalculatorScreenshotTest {
         deps = FarmDependencies(
             guideData = guideData,
             farmStore = store,
-            feedback = FeedbackComposer(NoMail),
+            feedback = FeedbackComposer(),
             push = {},
             openItem = {},
             listDisplayOptions = ListDisplayOptionsStore(preferences),
@@ -87,7 +86,7 @@ class HarvestCalculatorScreenshotTest {
 
     private fun capture(name: String, dark: Boolean) {
         compose.registerIdlingResource(artIdle)
-        val environment = ShellEnvironment(guideData, store, FeedbackComposer(NoMail), MutableStateFlow("Pelican Farm"))
+        val environment = ShellEnvironment(guideData, store, FeedbackComposer(), MutableStateFlow("Pelican Farm"))
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {

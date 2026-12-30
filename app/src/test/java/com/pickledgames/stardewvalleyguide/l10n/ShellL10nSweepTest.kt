@@ -38,7 +38,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.hubTestTag
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.animals.AnimalRosterStore
 import com.pickledgames.stardewvalleyguide.animals.RosterEntry
 import com.pickledgames.stardewvalleyguide.crops.Planting
@@ -185,7 +184,7 @@ class ShellL10nSweepTest {
         page("tab/Explore/calendar", "Egg Festival", SHORT_WEEKDAYS),
         page("tab/Explore/shops", "Adventurer's Guild", SEASONS + WEEKDAYS + CLOCK + listOf("The Mines", "Traveling Cart")),
         whole("tab/Explore/pro", "4,99 €"),
-        page("tab/Explore/more", "pickledgamesinc@gmail.com", listOf("pickledgamesinc@gmail.com", "stardewvalleywiki.com")),
+        page("tab/Explore/more", { tr("Feature tracking") }, listOf("stardewvalleywiki.com")),
     ).associateBy { it.route }
 
     private fun encoded(value: String) = Uri.encode(value)
@@ -451,7 +450,7 @@ class ShellL10nSweepTest {
         if (db === room.db) seed(store)
         val name = farmDisplayName(FARM)
         val environment =
-            buildTestShellEnvironment(guide, store, FeedbackComposer(NoMail), MutableStateFlow(name), null, MutableStateFlow(ProgressScope.HOST))
+            buildTestShellEnvironment(guide, store, FeedbackComposer(), MutableStateFlow(name), null, MutableStateFlow(ProgressScope.HOST))
         val pro = ProServices(FakeProPurchases(), MutableStateFlow(false))
         lateinit var controller: NavHostController
         setContent {

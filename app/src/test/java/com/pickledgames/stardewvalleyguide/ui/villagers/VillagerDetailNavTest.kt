@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,8 +23,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
@@ -71,12 +68,7 @@ class VillagerDetailNavTest {
         context.getSharedPreferences("villager-detail-nav-test", Context.MODE_PRIVATE),
         room.io,
     )
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) = Unit
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 

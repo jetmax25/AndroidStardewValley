@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -39,10 +38,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.Hyphens
-import androidx.compose.ui.text.style.LineBreak
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackAlertHost
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.more.MoreModel
 import com.pickledgames.stardewvalleyguide.more.MoreRow
 import com.pickledgames.stardewvalleyguide.more.MoreSection
@@ -56,13 +51,11 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewPlank
 import com.pickledgames.stardewvalleyguide.ui.design.StardewPlankForm
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlert
 import com.pickledgames.stardewvalleyguide.ui.design.StardewAlertAction
-import com.pickledgames.stardewvalleyguide.ui.design.StardewRadius
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRow
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowAccessory
 import com.pickledgames.stardewvalleyguide.ui.design.StardewRowMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewSpace
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTextRole
-import com.pickledgames.stardewvalleyguide.ui.design.StardewTextStyle
 import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.scaledSize
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
@@ -85,15 +78,13 @@ import androidx.compose.runtime.setValue
 /**
  * The More screen: the bar "More" (no farm line, no Report: More is not an iOS `ReportableScreen`) over the Stardew
  * backdrop, then one list, `more_root`: per section a plank with its title, its glass rows, then its footer. iOS's
- * grouped table: the planks scroll with their rows, none sticks. [feedback]'s "Email Not Available" alert is hosted
- * here, so a Contact row on a device with no mail app shows it.
+ * grouped table: the planks scroll with their rows, none sticks.
  *
  * - A row draws the model's accessory: [StardewRowAccessory.LeavesApp] the external mark and the hint "Opens outside
  *   the app"; [StardewRowAccessory.InPlace] and [StardewRowAccessory.None] no mark; a `None` row is not a button.
- * - The Sound row is a glass toggle row ([SoundToggleRow]); a flip calls [MoreModel.setSoundEffects].
+ * - The Sound and Feature tracking rows are glass toggle rows ([ToggleRow]); a flip calls the model.
  * - The font in use carries a check mark at its row's end, read as `selected`; a tap selects the font, and the host's
  *   theme redraws every row in it at once.
- * - The Contact footer never hyphenates, so the address never gains a hyphen it does not have ([ContactFooter]).
  * - The Privacy row presents the host's form over this screen's `Activity` ([MoreModel.presentPrivacyOptions]); an
  *   error shows [PrivacyAlert].
  *
@@ -101,7 +92,7 @@ import androidx.compose.runtime.setValue
  * at once and only the list waits (sprint 6a LANES rule 6, header-only loading).
  */
 @Composable
-fun MoreScreen(model: MoreModel?, feedback: FeedbackComposer, modifier: Modifier = Modifier) {
+fun MoreScreen(model: MoreModel?, modifier: Modifier = Modifier) {
     val state by remember(model) { model?.state ?: flowOf(null) }.collectAsState(initial = null)
     val activity = LocalActivity.current
     val listState = rememberLazyListState()
@@ -121,7 +112,6 @@ fun MoreScreen(model: MoreModel?, feedback: FeedbackComposer, modifier: Modifier
             }
         }
     }
-    FeedbackAlertHost(feedback)
     // Saved by the screen, as the model is built again after a rotation.
     var privacyAlert by rememberSaveable { mutableStateOf(false) }
     val privacyError = state?.privacyError == true
@@ -140,19 +130,28 @@ private fun LazyListScope.moreSections(state: MoreState, model: MoreModel, activ
         item(key = "more.plank.${section.name}") { StardewPlank(StardewPlankForm.Plain(model.header(section))) }
         for (row in rows) {
             item(key = "more.row.${row.testTag}") {
-                when (section) {
-                    MoreSection.SOUND -> SoundToggleRow(
+                when {
+                    section == MoreSection.SOUND -> ToggleRow(
+                        title = row.title,
+                        switchTag = MoreTags.SOUND_EFFECTS,
                         isOn = state.isMuted == false,
                         onChange = model::setSoundEffects,
                         modifier = Modifier.stardewRowInset().testTag(row.testTag),
                     )
-                    MoreSection.PRIVACY -> MoreRowView(row) { activity?.let(model::presentPrivacyOptions) }
+                    row.testTag == MoreTags.FEATURE_TRACKING_ROW -> ToggleRow(
+                        title = row.title,
+                        switchTag = MoreTags.FEATURE_TRACKING,
+                        isOn = state.isTrackingUsage == true,
+                        onChange = model::setTrackingUsage,
+                        modifier = Modifier.stardewRowInset().testTag(row.testTag),
+                    )
+                    section == MoreSection.PRIVACY -> MoreRowView(row) { activity?.let(model::presentPrivacyOptions) }
                     else -> MoreRowView(row) { model.select(row) }
                 }
             }
         }
         item(key = "more.footer.${section.name}") {
-            if (section == MoreSection.CONTACT) ContactFooter(model.footer(section)) else StardewHeaderFooter(model.footer(section))
+            StardewHeaderFooter(model.footer(section))
         }
     }
 }
@@ -189,15 +188,21 @@ private fun MoreRowView(row: MoreRow, onSelect: () -> Unit) {
 }
 
 /**
- * iOS's toggle row (`StardewToggleRowCell`, SVG-484): the row surface, "Sound effects" in `rowTitle`, then the switch in
+ * iOS's toggle row (`StardewToggleRowCell`, SVG-484): the row surface, [title] in `rowTitle`, then the switch in
  * the accessory slot, its on track [com.pickledgames.stardewvalleyguide.ui.design.StardewColors.controlOn]. The switch
- * is the row's one TalkBack stop, a switch named "Sound effects" (`more_sound_effects`); the row
- * (`more_sound_effects_row`, the [modifier]'s tag) adds none. A tap anywhere on it flips it, calling [onChange] with
+ * is the row's one TalkBack stop, a switch named [title] ([switchTag]); the row
+ * (the [modifier]'s tag) adds none. A tap anywhere on it flips it, calling [onChange] with
  * the new state. Drawn here rather than with `StardewSwitch`, whose card is not the row glass every More row sits on
  * (ticket Decisions); the switch's colours are `StardewSwitch`'s.
  */
 @Composable
-private fun SoundToggleRow(isOn: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun ToggleRow(
+    title: String,
+    switchTag: String,
+    isOn: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = StardewTheme.colors
     Box(modifier.padding(vertical = StardewRowMetric.gap / 2)) {
         Row(
@@ -207,7 +212,7 @@ private fun SoundToggleRow(isOn: Boolean, onChange: (Boolean) -> Unit, modifier:
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = StardewRowMetric.minimumSide)
                 .background(colors.surfaceRow)
-                .testTag(MoreTags.SOUND_EFFECTS)
+                .testTag(switchTag)
                 .toggleable(
                     value = isOn,
                     interactionSource = remember { MutableInteractionSource() },
@@ -218,7 +223,7 @@ private fun SoundToggleRow(isOn: Boolean, onChange: (Boolean) -> Unit, modifier:
                 .padding(horizontal = StardewRowMetric.paddingHorizontal, vertical = StardewRowMetric.paddingVertical),
         ) {
             Text(
-                MoreStrings.SOUND_EFFECTS,
+                title,
                 style = StardewTheme.textStyle(StardewTextRole.RowTitle),
                 modifier = Modifier.weight(1f),
             )
@@ -244,27 +249,6 @@ private fun SoundToggleRow(isOn: Boolean, onChange: (Boolean) -> Unit, modifier:
 }
 
 /**
- * The Contact footer: [StardewHeaderFooter]'s plate, text, role and colour, with hyphenation off and simple line
- * breaking, so `pickledgamesinc@gmail.com` may break where it must but never gains a hyphen (iOS SVG-184 fix round:
- * "gmail.-com" at the largest sizes; `MoreViewController.swift` `viewForFooterInSection`).
- */
-@Composable
-private fun ContactFooter(text: String) {
-    val colors = StardewTheme.colors
-    Text(
-        text = text,
-        style = StardewTheme.textStyle(StardewTextStyle.Footnote)
-            .copy(color = colors.textSecondary, hyphens = Hyphens.None, lineBreak = LineBreak.Simple),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = StardewSpace.l, vertical = StardewSpace.hairline)
-            .background(colors.surfaceOnArt, RoundedCornerShape(StardewRadius.plate))
-            .padding(StardewSpace.m)
-            .testTag(MoreScreenMetric.CONTACT_FOOTER_TAG),
-    )
-}
-
-/**
  * iOS's privacy error alert (`MoreViewController.swift:426-431`), a [StardewAlert]: "Privacy Options Unavailable", the
  * message and "OK", which (as Back) calls [onDismiss]. A tap outside keeps it.
  */
@@ -281,9 +265,6 @@ private fun PrivacyAlert(onDismiss: () -> Unit) {
 
 /** The screen's own tags (the rows carry the model's, iOS's identifiers). */
 object MoreScreenMetric {
-    /** The Contact footer, the one with the address. */
-    const val CONTACT_FOOTER_TAG: String = "more_contact_footer"
-
     /** The "Privacy Options Unavailable" alert. */
     const val PRIVACY_ALERT_TAG: String = "more_privacy_alert"
 }

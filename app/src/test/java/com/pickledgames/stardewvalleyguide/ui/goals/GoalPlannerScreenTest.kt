@@ -57,7 +57,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -509,7 +508,7 @@ class GoalPlannerScreenTest {
     private val visible = mutableStateOf(true)
 
     private fun show(setContent: (@Composable () -> Unit) -> Unit = compose::setContent) {
-        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope(), coop.coop)
+        val environment = liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope(), coop.coop)
         val deps = FarmDependencies(
             guideData = guideData,
             farmStore = store,

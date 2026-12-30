@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.checklists
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,8 +24,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
@@ -82,17 +79,7 @@ class ReportButtonS4Test {
         room.io,
     )
 
-    /** Every intent the composer starts, in order: the fake mail app. */
-    private val sent = mutableListOf<Intent>()
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) {
-                sent += intent
-            }
-
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val environment = ShellEnvironment(guideData, store, composer)
     private lateinit var nav: NavHostController
 
@@ -119,7 +106,6 @@ class ReportButtonS4Test {
         checkReport(MuseumRoutes.museum(tab, "mineral:quartz"), "Museum: Quartz")
         checkReport(CookingRoutes.dish(tab, "(O)194"), "Dish: Fried Egg")
         checkReport(CommunityCenterRoutes.bundle(tab, "Spring Crops Bundle"), "Community Center: Spring Crops Bundle")
-        assertEquals(4, sent.size)
     }
 
     @Test
@@ -143,8 +129,8 @@ class ReportButtonS4Test {
     }
 
     /**
-     * Pushes [route]; its page has one Report, a button announced in full, whose tap sends [expected] as a data issue
-     * with iOS's subject and body. Then goes back.
+     * Pushes [route]; its page has one Report, a button announced in full, whose tap opens
+     * the form for [expected]. Then goes back.
      */
     private fun checkReport(route: String, expected: String) {
         compose.runOnUiThread { ShellNavigator(nav).push(route) }
@@ -156,21 +142,11 @@ class ReportButtonS4Test {
             .assertContentDescriptionEquals("Report incorrect info")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
             .assertHasClickAction()
-        val before = sent.size
         compose.onNodeWithTag(StardewReportButtonMetric.TEST_TAG).performClick()
         compose.waitForIdle()
-        assertEquals(expected, before + 1, sent.size)
-        val message = composer.message(FeedbackKind.DATA_ISSUE, expected)
-        assertEquals(expected, message.reportedItem)
-        assertEquals(expected, message.subject, sent.last().getStringExtra(Intent.EXTRA_SUBJECT))
-        assertEquals(expected, message.body, sent.last().getStringExtra(Intent.EXTRA_TEXT))
-        // iOS `FeedbackMessage` (`MoreFeature/FeedbackComposer.swift:82-115`), spelled out.
-        assertEquals("Stardew Guide: Incorrect info — $expected", sent.last().getStringExtra(Intent.EXTRA_SUBJECT))
-        assertEquals(
-            expected,
-            true,
-            sent.last().getStringExtra(Intent.EXTRA_TEXT)!!.startsWith("Screen and item: $expected\n\n"),
-        )
+        assertEquals(FeedbackKind.INCORRECT_INFO, composer.request?.kind)
+        assertEquals(expected, composer.request?.reportedItem)
+        composer.close()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithTag(StardewReportButtonMetric.TEST_TAG).fetchSemanticsNodes().isEmpty() }
     }

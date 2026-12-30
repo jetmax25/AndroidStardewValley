@@ -63,7 +63,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.buildTestShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -755,7 +754,7 @@ class ForgeAndSecretAreasScreenTest {
     fun theBarsCarryTheFarmLine() {
         val farmName = MutableStateFlow<String?>("Pelican Farm")
         val environment = buildTestShellEnvironment(
-            guideData, store, FeedbackComposer(NoMail), farmName, null, MutableStateFlow(ProgressScope.HOST),
+            guideData, store, FeedbackComposer(), farmName, null, MutableStateFlow(ProgressScope.HOST),
         )
         val deps = deps()
         var areas by mutableStateOf(false)

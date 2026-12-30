@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.map
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +20,6 @@ import com.pickledgames.stardewvalleyguide.farm.FarmContext
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailStrings
 import com.pickledgames.stardewvalleyguide.itemdetail.ItemDetailViewModel
@@ -118,7 +116,7 @@ class ShowOnMapScreenshotTest {
             sprite = { SpriteResolver.resolve(context, it) },
             openItem = {},
             showOnMap = { VillagerMapLink(MapPlaces.VILLAGER_MAP_LINK_TITLE) {} },
-            feedback = FeedbackComposer(NoMail),
+            feedback = FeedbackComposer(),
         )
         compose.registerIdlingResource(artIdle)
         setScreen {
@@ -169,17 +167,13 @@ class ShowOnMapScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/itemdetail_show_on_map_light.png")
     }
 
-    private object NoMail : FeedbackEnvironment {
-        override fun startActivity(intent: Intent) = Unit
-        override fun copyToClipboard(text: String) = Unit
-    }
 
     private companion object {
         const val TIMEOUT = 10_000L
         const val GRAPE = "(O)398"
         const val CROPS_DETAILS = "Crops details"
 
-        val composer = FeedbackComposer(NoMail)
+        val composer = FeedbackComposer()
 
         val artIdle = object : IdlingResource {
             override val isIdleNow: Boolean get() = StardewArtCache.isIdle

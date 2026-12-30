@@ -68,7 +68,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.StardewShell
 import com.pickledgames.stardewvalleyguide.ui.shell.WithShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.shellTestEnvironment
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -549,7 +548,7 @@ class IslandTraderScreenTest {
 
     private fun showShell(withCoop: Boolean = false) {
         val environment = liveShellEnvironment(
-            guideData, store, FeedbackComposer(NoMail), room.scope(), if (withCoop) coop else null,
+            guideData, store, FeedbackComposer(), room.scope(), if (withCoop) coop else null,
         )
         compose.setContent {
             nav = rememberNavController()

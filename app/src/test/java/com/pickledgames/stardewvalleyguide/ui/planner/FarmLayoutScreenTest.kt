@@ -57,7 +57,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -453,7 +452,7 @@ class FarmLayoutScreenTest {
         assertEquals(listOf(GridPoint(4, 4)), placed())
     }
 
-    private fun environment() = liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope())
+    private fun environment() = liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope())
 
     private fun show(environment: ShellEnvironment = environment()) {
         val deps = FarmDependencies(

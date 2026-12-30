@@ -13,6 +13,18 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
+// The live feedback inbox (ASV-713, firebase/README.md): a git-ignored feedback.properties at the repo root with
+// projectId, apiKey and applicationId. Without it a release build's form cannot send, and bundleRelease fails.
+def feedbackPropertiesFile = rootProject.file("feedback.properties")
+def feedbackProperties = new Properties()
+if (feedbackPropertiesFile.exists()) {
+    feedbackPropertiesFile.withInputStream { feedbackProperties.load(it) }
+}
+def feedbackInbox = { endpoint, projectId, apiKey, applicationId ->
+    [FEEDBACK_ENDPOINT: endpoint, FEEDBACK_PROJECT_ID: projectId, FEEDBACK_API_KEY: apiKey,
+     FEEDBACK_APPLICATION_ID: applicationId].collectEntries { name, value -> [name, "\"${value ?: ''}\""] }
+}
+
 android {
     namespace "com.pickledgames.stardewvalleyguide"
     compileSdk 37
@@ -37,9 +49,15 @@ android {
     buildTypes {
         release {
             signingConfig keystorePropertiesFile.exists() ? signingConfigs.release : null
+            feedbackInbox("https://firestore.googleapis.com", feedbackProperties["projectId"],
+                    feedbackProperties["apiKey"], feedbackProperties["applicationId"])
+                    .each { name, value -> buildConfigField "String", name, value }
         }
         debug {
             applicationIdSuffix ".debug"
+            // Only ever the Firestore emulator on this Mac, as an Android emulator sees it. Never the live inbox.
+            feedbackInbox("http://10.0.2.2:8085", "demo-feedback", "emulator", "")
+                    .each { name, value -> buildConfigField "String", name, value }
         }
     }
     compileOptions {
@@ -215,6 +233,18 @@ kotlin {
     jvmToolchain(21)
 }
 
+// A version with a feedback form that cannot send must not reach the store.
+def checkFeedbackInbox = tasks.register("checkFeedbackInbox") {
+    def missing = ["projectId", "apiKey", "applicationId"].findAll { !feedbackProperties[it] }
+    doLast {
+        if (missing) {
+            throw new GradleException("feedback.properties has no ${missing.join(', ')}: see firebase/README.md")
+        }
+    }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { dependsOn checkFeedbackInbox }
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { mustRunAfter checkFeedbackInbox }
+
 dependencies {
     implementation 'androidx.activity:activity:1.13.0'
     testImplementation "junit:junit:4.13.2"
@@ -265,4 +295,6 @@ dependencies {
     implementation libs.user.messaging.platform
     implementation "com.android.billingclient:billing:9.1.0"
     implementation libs.play.review.ktx
+    releaseImplementation libs.firebase.appcheck.playintegrity
+    releaseImplementation libs.play.integrity
 }

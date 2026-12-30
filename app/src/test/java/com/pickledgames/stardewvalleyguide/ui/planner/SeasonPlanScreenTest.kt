@@ -58,7 +58,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -565,7 +564,7 @@ class SeasonPlanScreenTest {
         setContent: (@Composable () -> Unit) -> Unit = compose::setContent,
     ) {
         val environment: ShellEnvironment =
-            liveShellEnvironment(guideData, store, FeedbackComposer(NoMail), room.scope())
+            liveShellEnvironment(guideData, store, FeedbackComposer(), room.scope())
         setContent {
             StardewTheme(language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) {

@@ -9,7 +9,6 @@ import com.pickledgames.stardewvalleyguide.farm.displayName
 import com.pickledgames.stardewvalleyguide.farm.farmDisplayName
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,7 +35,7 @@ fun shellTestEnvironment(
     viewedPlayer: StateFlow<String> = MutableStateFlow(ProgressScope.HOST),
 ): ShellEnvironment {
     val name = runBlocking { farmDisplayName(store.currentFarm().first()?.name.orEmpty()) }
-    return buildTestShellEnvironment(guideData, store, FeedbackComposer(NoMail), MutableStateFlow(name), coop, viewedPlayer)
+    return buildTestShellEnvironment(guideData, store, FeedbackComposer(), MutableStateFlow(name), coop, viewedPlayer)
 }
 
 /**

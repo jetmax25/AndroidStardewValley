@@ -3,7 +3,6 @@ package com.pickledgames.stardewvalleyguide.more
 import android.app.Activity
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.l10n.tr
 import com.pickledgames.stardewvalleyguide.l10n.trc
@@ -42,6 +41,12 @@ class FontStyleSetting(
     val select: (FontStyle) -> Unit,
 )
 
+/** The saved "Feature tracking" choice (ASV-712). [setOn] is the host's: off also erases the session's log. */
+class UsageTrackingSetting(
+    val isOn: Flow<Boolean>,
+    val setOn: (Boolean) -> Unit,
+)
+
 /** One attribution line About lists, such as a content pack's ([title] its name, [text] whom its facts come from). */
 data class AboutAttribution(val title: String, val text: String)
 
@@ -73,7 +78,7 @@ enum class MoreSection { CONTACT, PRIVACY, PRO, SOUND, TEXT, ABOUT }
 
 /** What selecting a row does (iOS `didSelectRowAt`, `MoreViewController.swift:309-333`). */
 sealed interface MoreAction {
-    /** Starts the feedback email of [kind]. */
+    /** Opens the feedback form for [kind]. */
     data class SendFeedback(val kind: FeedbackKind) : MoreAction
 
     /** Opens the host's Pro settings screen. */
@@ -88,7 +93,7 @@ sealed interface MoreAction {
     /** Presents the privacy-options form; it needs the screen's `Activity`, so the screen calls [MoreModel.presentPrivacyOptions]. */
     data object PrivacyOptions : MoreAction
 
-    /** Opens nothing: the version, an attribution, and the Sound row (its switch acts, through [MoreModel.setSoundEffects]). */
+    /** Opens nothing: the version, an attribution, and the Sound and Feature tracking rows, whose switches act. */
     data object None : MoreAction
 }
 
@@ -113,13 +118,15 @@ data class MoreState(
     val sections: List<Pair<MoreSection, List<MoreRow>>>,
     val isMuted: Boolean?,
     val privacyError: Boolean = false,
+    /** Null with no [UsageTrackingSetting]. */
+    val isTrackingUsage: Boolean? = null,
 )
 
 /**
  * The More screen's logic. Each null hook hides its section, as iOS (`MoreViewController.swift:177-188`): no
  * [proSettings], no Pro; no [soundEffects], no Sound; no [fontStyle], no Text. Contact and About are always listed.
- * Privacy follows Contact only when [privacyOptions] says the entry point is required, read **once**, when the model is
- * built (iOS snapshots it in `viewDidLoad`, `MoreViewController.swift:124-127, 181`), so the list stays the same if the
+ * Privacy follows Contact with the "Feature tracking" switch ([usageTracking]) and, only when [privacyOptions] says the
+ * entry point is required, the ad privacy options, read **once**, when the model is built (iOS snapshots it in `viewDidLoad`, `MoreViewController.swift:124-127, 181`), so the list stays the same if the
  * consent status changes while the screen is up; no [privacyOptions] (iOS `NoPrivacyOptions`), no Privacy.
  * [attributions] are About's rows after the licence (the host reads them once, when it builds the screen).
  */
@@ -132,9 +139,10 @@ class MoreModel(
     private val openUrl: (String) -> Unit,
     private val sendFeedback: (FeedbackKind) -> Unit,
     private val privacyOptions: PrivacyOptionsPresenting? = null,
+    private val usageTracking: UsageTrackingSetting? = null,
 ) {
     /** iOS's `viewDidLoad` snapshot: read here, once. */
-    private val showsPrivacy: Boolean = privacyOptions?.isRequired == true
+    private val showsPrivacyOptions: Boolean = privacyOptions?.isRequired == true
 
     private val privacyError = MutableStateFlow(false)
 
@@ -143,11 +151,13 @@ class MoreModel(
         soundEffects?.isMuted?.distinctUntilChanged() ?: flowOf(null),
         fontStyle?.current?.distinctUntilChanged() ?: flowOf(null),
         privacyError,
-    ) { muted, font, error -> MoreState(sections(font), muted, error) }
+        usageTracking?.isOn?.distinctUntilChanged() ?: flowOf(null),
+    ) { muted, font, error, tracking -> MoreState(sections(font), muted, error, tracking) }
 
     private fun sections(font: FontStyle?): List<Pair<MoreSection, List<MoreRow>>> = buildList {
         add(MoreSection.CONTACT to contactRows())
-        if (showsPrivacy) add(MoreSection.PRIVACY to listOf(privacyRow()))
+        val privacy = listOfNotNull(privacyRow().takeIf { showsPrivacyOptions }, trackingRow().takeIf { usageTracking != null })
+        if (privacy.isNotEmpty()) add(MoreSection.PRIVACY to privacy)
         if (proSettings != null) add(MoreSection.PRO to listOf(proRow()))
         if (soundEffects != null) add(MoreSection.SOUND to listOf(soundRow()))
         if (fontStyle != null) add(MoreSection.TEXT to FontStyle.entries.map { fontRow(it, isMarked = it == font) })
@@ -159,13 +169,13 @@ class MoreModel(
             title = MoreStrings.SEND_FEEDBACK,
             accessory = StardewRowAccessory.Opens,
             testTag = MoreTags.SEND_FEEDBACK,
-            action = MoreAction.SendFeedback(FeedbackKind.GENERAL),
+            action = MoreAction.SendFeedback(FeedbackKind.PROBLEM),
         ),
         MoreRow(
             title = MoreStrings.REPORT_INFO,
             accessory = StardewRowAccessory.Opens,
             testTag = MoreTags.REPORT_INFO,
-            action = MoreAction.SendFeedback(FeedbackKind.DATA_ISSUE),
+            action = MoreAction.SendFeedback(FeedbackKind.INCORRECT_INFO),
         ),
     )
 
@@ -174,6 +184,14 @@ class MoreModel(
         accessory = StardewRowAccessory.Opens,
         testTag = MoreTags.PRIVACY_OPTIONS,
         action = MoreAction.PrivacyOptions,
+    )
+
+    /** Drawn as the Sound row: the switch is [MoreTags.FEATURE_TRACKING], the row [MoreTags.FEATURE_TRACKING_ROW]. */
+    private fun trackingRow() = MoreRow(
+        title = MoreStrings.FEATURE_TRACKING,
+        accessory = StardewRowAccessory.InPlace,
+        testTag = MoreTags.FEATURE_TRACKING_ROW,
+        action = MoreAction.None,
     )
 
     private fun proRow() = MoreRow(
@@ -206,6 +224,14 @@ class MoreModel(
             accessory = StardewRowAccessory.None,
             testTag = MoreTags.ABOUT_VERSION,
             action = MoreAction.None,
+        ),
+        // Android only: Google Play requires the policy inside the app, for every player, so it is not in the Privacy
+        // section, which is listed only where consent is required. iOS has no such row.
+        MoreRow(
+            title = MoreStrings.PRIVACY_POLICY,
+            accessory = StardewRowAccessory.LeavesApp,
+            testTag = MoreTags.ABOUT_PRIVACY_POLICY,
+            action = MoreAction.OpenUrl(PRIVACY_POLICY_URL),
         ),
         MoreRow(
             title = MoreStrings.WIKI_ROW,
@@ -242,8 +268,11 @@ class MoreModel(
 
     /** The text under the section (iOS `titleForFooterInSection`). */
     fun footer(section: MoreSection): String = when (section) {
-        MoreSection.CONTACT -> SUPPORT_FOOTER
-        MoreSection.PRIVACY -> MoreStrings.FOOTER_PRIVACY
+        MoreSection.CONTACT -> MoreStrings.FOOTER_CONTACT
+        MoreSection.PRIVACY -> listOfNotNull(
+            MoreStrings.FOOTER_PRIVACY.takeIf { showsPrivacyOptions },
+            MoreStrings.FOOTER_TRACKING.takeIf { usageTracking != null },
+        ).joinToString("\n\n")
         MoreSection.PRO -> MoreStrings.FOOTER_PRO
         MoreSection.SOUND -> MoreStrings.FOOTER_SOUND
         MoreSection.TEXT -> MoreStrings.FOOTER_TEXT
@@ -269,6 +298,11 @@ class MoreModel(
         soundEffects?.setMuted?.invoke(!isOn)
     }
 
+    /** The "Feature tracking" switch flipped to [isOn]. */
+    fun setTrackingUsage(isOn: Boolean) {
+        usageTracking?.setOn?.invoke(isOn)
+    }
+
     /**
      * The Privacy row's tap: presents the form over [activity]. An error raises [MoreState.privacyError] (the
      * "Privacy Options Unavailable" alert); success raises nothing (iOS `presentPrivacyOptions`,
@@ -290,18 +324,15 @@ class MoreModel(
         /** The wiki's licence. iOS: `WikiAttribution.licenseURL`. */
         const val LICENCE_URL: String = "https://creativecommons.org/licenses/by-nc-sa/3.0/"
 
+        /**
+         * The published privacy policy: the page behind the address on the app's Google Play listing
+         * (`Privacy.md`), in its web form, as a browser may download the `.md` file instead of showing it.
+         */
+        const val PRIVACY_POLICY_URL: String = "https://pickledgames.github.io/Privacy.html"
+
         /** About's footer (P1-3 data sourcing rule). iOS: `WikiAttribution.credit`. */
         val WIKI_CREDIT: String get() =
             tr("Game facts in this app come from the Stardew Valley Wiki (stardewvalleywiki.com), used under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 licence.")
-
-        /**
-         * Contact's footer. iOS says "iOS version"; here "Android version", which the email's body sends
-         * (`FeedbackMessage.body`, "Android Version"; ticket Decisions).
-         */
-        val SUPPORT_FOOTER: String get() = tr(
-            "Emails go to %@. Your app version, Android version, and device model are included to help us fix problems faster.",
-            FeedbackMessage.SUPPORT_ADDRESS,
-        )
     }
 }
 
@@ -318,6 +349,10 @@ object MoreStrings {
     val HEADER_SOUND: String get() = tr("Sound")
     val HEADER_TEXT: String get() = tr("Text")
     val HEADER_ABOUT: String get() = trc("MoreFeature", "About")
+    val FOOTER_CONTACT: String get() =
+        tr("Feedback is sent from the app, with your farm data. The form lists everything it sends.")
+    val FOOTER_TRACKING: String get() =
+        tr("Feature tracking notes which features you use, never what you type. It leaves your device only with feedback you send.")
     val FOOTER_PRIVACY: String get() = tr("Review or change how your data is used for ads.")
     val FOOTER_PRO: String get() = tr("Reminders about your farm's next day.")
     val FOOTER_SOUND: String get() = tr("Plays a sound when you check off or un-check an item.")
@@ -325,6 +360,7 @@ object MoreStrings {
     val SEND_FEEDBACK: String get() = tr("Send Feedback")
     val REPORT_INFO: String get() = tr("Report Missing/Incorrect Info")
     val PRO_SETTINGS: String get() = tr("Pro settings")
+    val FEATURE_TRACKING: String get() = tr("Feature tracking")
     val PRIVACY_OPTIONS: String get() = tr("Privacy Options")
 
     /** The alert when the privacy form fails to open (`MoreViewController.swift:426-431`). */
@@ -335,6 +371,7 @@ object MoreStrings {
     val PIXEL_FONT: String get() = tr("Pixel font")
     val SYSTEM_FONT: String get() = tr("System font")
     val VERSION: String get() = tr("Version")
+    val PRIVACY_POLICY: String get() = tr("Privacy Policy")
     val WIKI_ROW: String get() = tr("Game data: Stardew Valley Wiki")
     const val WIKI_HOST: String = "stardewvalleywiki.com"
     val LICENCE_ROW: String get() = tr("Licence: CC BY-NC-SA 3.0")
@@ -354,10 +391,15 @@ object MoreTags {
     const val PRO_SETTINGS: String = "more_pro_settings"
     const val PRIVACY_OPTIONS: String = "more_privacy_options"
 
+    /** The "Feature tracking" switch, the row's one stop. */
+    const val FEATURE_TRACKING: String = "more_feature_tracking"
+    const val FEATURE_TRACKING_ROW: String = "more_feature_tracking_row"
+
     /** The Sound switch, the row's one stop. */
     const val SOUND_EFFECTS: String = "more_sound_effects"
     const val SOUND_EFFECTS_ROW: String = "more_sound_effects_row"
     const val ABOUT_VERSION: String = "more_about_version"
+    const val ABOUT_PRIVACY_POLICY: String = "more_about_privacy_policy"
     const val ABOUT_WIKI: String = "more_about_wiki"
     const val ABOUT_LICENSE: String = "more_about_license"
 

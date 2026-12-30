@@ -34,6 +34,7 @@ import com.pickledgames.stardewvalleyguide.l10n.L10n
 import com.pickledgames.stardewvalleyguide.pro.ProEntitlement
 import com.pickledgames.stardewvalleyguide.settings.AppSettings
 import com.pickledgames.stardewvalleyguide.ui.design.StardewBackdropBlur
+import com.pickledgames.stardewvalleyguide.ui.feedback.FeedbackFormHost
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
 import com.pickledgames.stardewvalleyguide.widgets.WidgetDeepLink
 import java.util.concurrent.atomic.AtomicReference
@@ -59,8 +60,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * ([StardewBackdropBlur.prewarm], ASV-136), so Today, the first screen, finds it made, makes the first farm on a
  * farmless database ([FarmStore.ensureFirstFarm], ASV-333), and binds the current farm from [FarmStore] (the old
  * screens' `SELECTED_FARM_ID`, ASV-006). It provides the shell's
- * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore], a feedback composer over
- * this activity and the shell's farm name (ASV-346), read once before the first frame ([firstFarmName]) and then
+ * [ShellEnvironment] (ASV-131): the app's [GuideData], the [FarmStore], the feedback
+ * form (ASV-714) and the shell's farm name (ASV-346), read once before the first frame ([firstFarmName]) and then
  * followed, so Today and every pushed screen that reads [rememberShellFarmName] draws the farm line in its first frame.
  */
 class ShellActivity : ComponentActivity() {
@@ -178,6 +179,8 @@ class ShellActivity : ComponentActivity() {
                             }
                         }
                     }
+                    // ASV-714: over the shell, whichever page opened it.
+                    FeedbackFormHost(feedback, store)
                     // ASV-700: over the shell, which runs on a throwaway database meanwhile.
                     LoadFailureAlert(store.loadFailed, store.loadFailureClosed, store::closeLoadFailure)
                 }

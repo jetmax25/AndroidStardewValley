@@ -35,14 +35,6 @@ Lionfish	id: guide-data name matched in code
 Quarry Mine	iOS leaves it English (MonsterText.swift:16)
 Mutant Bug Lair	iOS leaves it English (MonsterText.swift:17)
 Ginger Island	id: equipment's island badge, English as iOS (EquipmentRows.swift:91), and the place matched in PerfectionTrackers; only the equipment sweeps allow it (progress-island)
-Stardew Guide Feedback	iOS leaves it English (FeedbackComposer.swift subject)
-Stardew Guide: Missing/Incorrect Info	iOS leaves it English (FeedbackComposer.swift subject)
-Stardew Guide: Incorrect info — 	iOS leaves it English (FeedbackComposer.swift)
-Screen and item: 	iOS leaves it English (FeedbackComposer.swift body)
-Device: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
-FeedbackMessage(recipient=${}, subject=${})	id: toString for test failure messages
-App Version: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
-Android Version: ${}	iOS leaves it English (FeedbackComposer.swift diagnostics)
  or 	iOS joins the professions with an English "or"
 Farming	guide-data name that is also a catalog key (D9)
 Fishing	guide-data name that is also a catalog key (D9)
@@ -60,3 +52,7 @@ The Sewers	guide-data place name
 Monster drops	guide-data source text that is also a catalog key (D9)
 Tiller	guide-data name that is also a catalog key (D9)
 Agriculturist	guide-data name that is also a catalog key (D9)
+ALREADY_EXISTS	id: Firestore answer name matched in code
+REQUEST_TIME	id: Firestore request word
+POST	id: HTTP method
+Content-Type	id: HTTP header

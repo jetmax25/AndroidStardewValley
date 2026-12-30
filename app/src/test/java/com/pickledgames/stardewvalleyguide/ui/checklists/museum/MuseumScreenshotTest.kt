@@ -24,7 +24,6 @@ import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.ui.checklists.ChecklistsDependencies
 import com.pickledgames.stardewvalleyguide.ui.checklists.WithTestShell
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.ui.design.ListDisplayOptionsStore
 import com.pickledgames.stardewvalleyguide.ui.design.StardewArtCache
 import com.pickledgames.stardewvalleyguide.ui.design.StardewFilterSheetMetric
@@ -83,7 +82,7 @@ class MuseumScreenshotTest {
             openItem = {},
             push = {},
             // ASV-352: a composer, so the detail pages draw their bar Report as the shell's do.
-            feedback = FeedbackComposer(NoMail),
+            feedback = FeedbackComposer(),
         )
     }
 

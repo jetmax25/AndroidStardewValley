@@ -60,6 +60,7 @@ class MoreModelTest {
         proSettings: (() -> Unit)? = null,
         attributions: List<AboutAttribution> = emptyList(),
         privacyOptions: PrivacyOptionsPresenting? = null,
+        usageTracking: UsageTrackingSetting? = null,
     ) = MoreModel(
         soundEffects = soundEffects,
         fontStyle = fontStyle,
@@ -69,6 +70,7 @@ class MoreModelTest {
         openUrl = { opened += it },
         sendFeedback = { sent += it },
         privacyOptions = privacyOptions,
+        usageTracking = usageTracking,
     )
 
     private fun MoreModel.now(): MoreState = runBlocking { state.first() }
@@ -78,21 +80,21 @@ class MoreModelTest {
     private fun MoreModel.headers(): List<String> = now().sections.map { header(it.first) }
 
     @Test
-    fun aboutShowsVersionWikiAttributionAndLicence() {
+    fun aboutShowsVersionPrivacyPolicyWikiAttributionAndLicence() {
         val more = makeMore()
         val state = more.now()
         assertEquals(listOf(MoreSection.CONTACT, MoreSection.ABOUT), state.sections.map { it.first })
         val about = state.rows(MoreSection.ABOUT)
-        assertEquals(listOf("more_about_version", "more_about_wiki", "more_about_license"), about.map { it.testTag })
+        assertEquals(listOf("more_about_version", "more_about_privacy_policy", "more_about_wiki", "more_about_license"), about.map { it.testTag })
         val version = about[0]
         assertEquals("Version", version.title)
         assertEquals("the version is the row's second line", "9.9.9 (42)", version.subtitle)
         assertEquals("the version opens nothing", StardewRowAccessory.None, version.accessory)
-        assertEquals(listOf("Version", "Game data: Stardew Valley Wiki", "Licence: CC BY-NC-SA 3.0"), about.map { it.title })
-        assertEquals(listOf("9.9.9 (42)", "stardewvalleywiki.com", null), about.map { it.subtitle })
+        assertEquals(listOf("Version", "Privacy Policy", "Game data: Stardew Valley Wiki", "Licence: CC BY-NC-SA 3.0"), about.map { it.title })
+        assertEquals(listOf("9.9.9 (42)", null, "stardewvalleywiki.com", null), about.map { it.subtitle })
         assertEquals(
-            "the wiki and the licence leave the app",
-            listOf(StardewRowAccessory.None, StardewRowAccessory.LeavesApp, StardewRowAccessory.LeavesApp),
+            "the policy, the wiki and the licence leave the app",
+            listOf(StardewRowAccessory.None) + List(3) { StardewRowAccessory.LeavesApp },
             about.map { it.accessory },
         )
         val footer = more.footer(MoreSection.ABOUT)
@@ -111,29 +113,45 @@ class MoreModelTest {
         val about = more.now().rows(MoreSection.ABOUT)
         assertEquals("About", more.header(more.now().sections.last().first))
         assertEquals(
-            listOf("more_about_version", "more_about_wiki", "more_about_license", "more_about_pack_0", "more_about_pack_1"),
+            listOf(
+                "more_about_version", "more_about_privacy_policy", "more_about_wiki", "more_about_license",
+                "more_about_pack_0", "more_about_pack_1",
+            ),
             about.map { it.testTag },
         )
-        assertEquals("Test Fixture Pack", about[3].title)
-        assertEquals("Fixture data, not game content.", about[3].subtitle)
-        assertEquals("Second Pack", about[4].title)
-        assertEquals("By someone else.", about[4].subtitle)
-        assertEquals("an attribution opens nothing", StardewRowAccessory.None, about[3].accessory)
-        more.select(about[3])
+        assertEquals("Test Fixture Pack", about[4].title)
+        assertEquals("Fixture data, not game content.", about[4].subtitle)
+        assertEquals("Second Pack", about[5].title)
+        assertEquals("By someone else.", about[5].subtitle)
+        assertEquals("an attribution opens nothing", StardewRowAccessory.None, about[4].accessory)
+        more.select(about[4])
         assertTrue(opened.isEmpty())
         assertTrue(sent.isEmpty())
 
-        assertEquals(3, makeMore().now().rows(MoreSection.ABOUT).size)
+        assertEquals(4, makeMore().now().rows(MoreSection.ABOUT).size)
     }
 
     @Test
     fun tappingWikiAndLicenceOpensTheirLinks() {
         val more = makeMore()
         val about = more.now().rows(MoreSection.ABOUT)
-        more.select(about[1])
         more.select(about[2])
+        more.select(about[3])
         more.select(about[0]) // version: no link
         assertEquals(listOf("https://stardewvalleywiki.com", "https://creativecommons.org/licenses/by-nc-sa/3.0/"), opened)
+    }
+
+    /** Google Play wants the policy for every player: it is listed whether or not the Privacy section is. */
+    @Test
+    fun thePrivacyPolicyIsAlwaysListedAndOpensThePublishedPage() {
+        for (required in listOf(null, false, true)) {
+            opened.clear()
+            val more = makeMore(privacyOptions = required?.let { FakePrivacyOptions(it) })
+            val row = more.now().rows(MoreSection.ABOUT).single { it.testTag == "more_about_privacy_policy" }
+            assertEquals("Privacy Policy", row.title)
+            more.select(row)
+            assertEquals("required = $required", listOf("https://pickledgames.github.io/Privacy.html"), opened)
+        }
     }
 
     @Test
@@ -144,12 +162,11 @@ class MoreModelTest {
         assertEquals(listOf("more_send_feedback", "more_report_info"), contact.map { it.testTag })
         assertEquals(listOf(StardewRowAccessory.Opens, StardewRowAccessory.Opens), contact.map { it.accessory })
         contact.forEach(more::select)
-        assertEquals(listOf(FeedbackKind.GENERAL, FeedbackKind.DATA_ISSUE), sent)
+        assertEquals(listOf(FeedbackKind.PROBLEM, FeedbackKind.INCORRECT_INFO), sent)
         assertTrue(opened.isEmpty())
         assertEquals("Contact the Developer", more.header(MoreSection.CONTACT))
         assertEquals(
-            "Emails go to pickledgamesinc@gmail.com. Your app version, Android version, and device model are " +
-                "included to help us fix problems faster.",
+            "Feedback is sent from the app, with your farm data. The form lists everything it sends.",
             more.footer(MoreSection.CONTACT),
         )
     }
@@ -277,6 +294,29 @@ class MoreModelTest {
         val notRequired = makeMore(privacyOptions = FakePrivacyOptions(isRequired = false))
         assertEquals(listOf("Contact the Developer", "About"), notRequired.headers())
         assertEquals(listOf("Contact the Developer", "About"), makeMore(privacyOptions = null).headers())
+    }
+
+    /** ASV-712: with the tracking setting Privacy is always there, the ads row first when it is required. */
+    @Test
+    fun featureTrackingIsInPrivacy() {
+        val on = MutableStateFlow(true)
+        val setting = UsageTrackingSetting(on) { on.value = it }
+        val more = makeMore(usageTracking = setting, privacyOptions = FakePrivacyOptions(isRequired = false))
+        assertEquals(listOf("Contact the Developer", "Privacy", "About"), more.headers())
+        val row = more.now().rows(MoreSection.PRIVACY).single()
+        assertEquals("Feature tracking", row.title)
+        assertEquals("more_feature_tracking_row", row.testTag)
+        assertEquals(StardewRowAccessory.InPlace, row.accessory)
+        val footer = "Feature tracking notes which features you use, never what you type. It leaves your device only with " +
+            "feedback you send."
+        assertEquals(footer, more.footer(MoreSection.PRIVACY))
+        assertEquals(true, more.now().isTrackingUsage)
+        more.setTrackingUsage(false)
+        assertEquals(false, more.now().isTrackingUsage)
+
+        val both = makeMore(usageTracking = setting, privacyOptions = FakePrivacyOptions(isRequired = true))
+        assertEquals(listOf("Privacy Options", "Feature tracking"), both.now().rows(MoreSection.PRIVACY).map { it.title })
+        assertEquals("Review or change how your data is used for ads.\n\n$footer", both.footer(MoreSection.PRIVACY))
     }
 
     /** iOS `testPrivacySectionShownWhenRequired`: Privacy second, one row, its accessory, title and footer. */

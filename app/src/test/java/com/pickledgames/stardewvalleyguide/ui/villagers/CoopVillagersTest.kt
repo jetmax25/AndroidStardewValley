@@ -2,7 +2,6 @@ package com.pickledgames.stardewvalleyguide.ui.villagers
 
 import android.app.Application
 import android.content.Context
-import android.content.Intent
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -43,8 +42,6 @@ import com.pickledgames.stardewvalleyguide.farm.ProgressScope
 import com.pickledgames.stardewvalleyguide.farm.Season
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.testing.RoomTestDb
@@ -116,12 +113,7 @@ class CoopVillagersTest {
     private val guide = GuideDataTestFiles.guideData()
     private val store = FarmStore(db.getFarmDao(), db.getTrackerProgressDao(), preferences, room.io)
     private val coop = CoopPlayers(store, ActivePlayerPreference(preferences), room.scope())
-    private val composer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent) = Unit
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private val composer = FeedbackComposer()
     private val home = db.getFarmDao().insertFarm(Farm("Home", FarmType.Standard))
         .also { preferences.edit().putLong(FarmStore.SELECTED_FARM_ID, it).commit() }
     private val environment = ShellEnvironment(

@@ -5,18 +5,26 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Looper
 import android.os.Parcel
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.navigation.NavDestination
+import androidx.navigation.NavGraph
 import androidx.test.core.app.ApplicationProvider
 import com.pickledgames.stardewvalleyguide.enums.FarmType
 import com.pickledgames.stardewvalleyguide.farm.FarmStore
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackHost
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackResult
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackSender
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
 import com.pickledgames.stardewvalleyguide.models.Farm
 import com.pickledgames.stardewvalleyguide.more.MoreTags
@@ -28,11 +36,18 @@ import com.pickledgames.stardewvalleyguide.ui.crops.CropsRoutes
 import com.pickledgames.stardewvalleyguide.ui.design.StardewReportButtonMetric
 import com.pickledgames.stardewvalleyguide.ui.design.StardewWoodTabStripMetric
 import com.pickledgames.stardewvalleyguide.ui.design.useTouchMode
+import com.pickledgames.stardewvalleyguide.ui.feedback.FeedbackStrings
+import com.pickledgames.stardewvalleyguide.ui.feedback.FeedbackTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.KillGoalsTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonstersRoutes
 import com.pickledgames.stardewvalleyguide.ui.more.MoreRoutes
+import com.pickledgames.stardewvalleyguide.usage.UsageFeature
+import com.pickledgames.stardewvalleyguide.usage.UsageLog
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -49,7 +64,7 @@ import org.robolectric.annotation.Config
  * reach the alert when (and if) it is next composed. Without a link the alert is kept.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [35], qualifiers = "w411dp-h1400dp")
+@Config(application = DeepLinkAlertRestoreTest.App::class, sdk = [35], qualifiers = "w411dp-h1400dp")
 class DeepLinkAlertRestoreTest {
 
     @get:Rule
@@ -58,7 +73,7 @@ class DeepLinkAlertRestoreTest {
     @get:Rule(order = RoomTestDb.ORDER)
     val room = RoomTestDb()
 
-    private val context: Application = ApplicationProvider.getApplicationContext()
+    private val context: App = ApplicationProvider.getApplicationContext()
     private val preferences = context.getSharedPreferences("deep-link-alert-test", Context.MODE_PRIVATE)
     private val store by lazy { FarmStore(room.db.getFarmDao(), room.db.getTrackerProgressDao(), preferences, room.io) }
     private val guideData = GuideDataTestFiles.guideData()
@@ -89,8 +104,6 @@ class DeepLinkAlertRestoreTest {
         ShellActivity.farmDayStopped = {}
         ShellActivity.spriteWarmUp = {}
         ShellActivity.backdropPrewarm = { _, _, _ -> }
-        // So that the mail intent finds no app and the alert comes up.
-        shadowOf(context).checkActivities(true)
     }
 
     @After
@@ -148,6 +161,42 @@ class DeepLinkAlertRestoreTest {
         compose.waitForIdle()
 
         waitForTag(PrepChecklistTags.PROMPT)
+    }
+
+    /** ASV-714: what is written in the form outlives a rotation, the process, and a link that opens another page. */
+    @Test
+    fun theFeedbackFormsText_staysThroughARotationAndALink() {
+        launch()
+        openCropAlert()
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).performTextInput("Squid sells for more")
+
+        controller.recreate()
+        compose.waitForIdle()
+        compose.waitUntil(TIMEOUT) { alerts() == 1 }
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).assert(hasText("Squid sells for more"))
+
+        destroyAndRecreate("stardewguide://perfection")
+
+        compose.waitUntil(TIMEOUT) { alerts() == 1 }
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).assert(hasText("Squid sells for more"))
+    }
+
+    /** Close asks before it throws text away, and the next form opens empty. */
+    @Test
+    fun closingAWrittenForm_asksFirst() {
+        launch()
+        openCropAlert()
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).performTextInput("Squid sells for more")
+
+        compose.onNodeWithTag(FeedbackTags.CLOSE).performClick()
+        compose.onNodeWithText(FeedbackStrings.KEEP_WRITING).performClick()
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).assert(hasText("Squid sells for more"))
+        compose.onNodeWithTag(FeedbackTags.CLOSE).performClick()
+        compose.onNodeWithText(FeedbackStrings.DISCARD).performClick()
+        compose.waitUntil(TIMEOUT) { alerts() == 0 }
+
+        report()
+        compose.onNodeWithTag(FeedbackTags.MESSAGE).assert(hasText("Squid sells for more").not())
     }
 
     @Test
@@ -266,6 +315,44 @@ class DeepLinkAlertRestoreTest {
         compose.onNodeWithTag(KillGoalsTags.KILLS_FIELD).assertIsFocused()
     }
 
+    /**
+     * ASV-712: the shell records each visit and action once, a rotation adds nothing, and no name of any registered
+     * screen holds an argument, so none can say which item, villager or note was open.
+     */
+    @Test
+    fun theUsageLog_namesScreensAndNeverTheirContent() {
+        launch()
+        select(ShellTab.Farm)
+        push(CropsRoutes.crop(ShellTab.Farm, "(O)24"))
+        waitForTag(StardewReportButtonMetric.TEST_TAG)
+        controller.recreate()
+        compose.waitForIdle()
+        waitForTag(StardewReportButtonMetric.TEST_TAG)
+        runBlocking { store.toggleCompleted(store.currentFarm().first()!!.id, "fish", "(O)151", checkOff = true) }
+        compose.waitUntil("a check-off in ${context.usageLog.snapshot()}, ${controller.get().lifecycle.currentState}", TIMEOUT) {
+            shadowOf(Looper.getMainLooper()).idle()
+            UsageFeature.CHECK_OFF in context.usageLog.snapshot()!!.counts
+        }
+
+        val counts = context.usageLog.snapshot()!!.counts
+        val crop = counts.keys.single { it.endsWith("crop") }
+        assertEquals("$counts", 1, counts[crop])
+        assertEquals("$counts", 1, counts[UsageFeature.screen(ShellTab.Farm.rootRoute)])
+        // Each section's column graph holds what its content graph does.
+        val graphs = compose.runOnIdle { ShellTab.entries.map { controller.get().detailColumns!!.controller(it).graph } }
+        fun routes(node: NavDestination): List<String> =
+            listOfNotNull(node.route) + ((node as? NavGraph)?.flatMap { routes(it) }).orEmpty()
+        val names = graphs.flatMap(::routes).mapNotNull(UsageFeature::screen)
+        assertTrue("${names.size} screens", names.size > 100)
+        for (name in names + counts.keys) assertTrue(name, Regex("[A-Za-z0-9./-]+").matches(name))
+    }
+
+    /** An application with a log and a sender, as `StardewApp` is. */
+    class App : Application(), FeedbackHost {
+        override val usageLog = UsageLog({ true })
+        override fun feedbackSender() = FeedbackSender { FeedbackResult.SENT }
+    }
+
     private fun launch() {
         controller = Robolectric.buildActivity(ShellActivity::class.java).setup()
         compose.waitForIdle()
@@ -333,7 +420,7 @@ class DeepLinkAlertRestoreTest {
         compose.waitForIdle()
     }
 
-    private fun alerts() = compose.onAllNodes(hasText(FeedbackComposer.EMAIL_NOT_AVAILABLE)).fetchSemanticsNodes().size
+    private fun alerts() = compose.onAllNodes(hasTestTag(FeedbackTags.ROOT)).fetchSemanticsNodes().size
 
     private fun waitForTag(tag: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }

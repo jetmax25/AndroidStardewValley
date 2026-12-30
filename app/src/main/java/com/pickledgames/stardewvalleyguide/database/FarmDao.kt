@@ -11,6 +11,10 @@ abstract class FarmDao {
     @Query("SELECT * FROM Farm ORDER BY id")
     abstract fun observeFarms(): Flow<List<Farm>>
 
+    /** Every farm, by id. Blocking, so inside a transaction it runs on the transaction's connection (ASV-711). */
+    @Query("SELECT * FROM Farm ORDER BY id")
+    abstract fun allFarms(): List<Farm>
+
     @Insert
     protected abstract fun insertRow(farm: Farm): Long
 

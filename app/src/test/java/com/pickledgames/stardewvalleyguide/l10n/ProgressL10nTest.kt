@@ -1,13 +1,18 @@
 package com.pickledgames.stardewvalleyguide.l10n
 
+import androidx.compose.runtime.remember
+import androidx.lifecycle.SavedStateHandle
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackDependencies
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackFormModel
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackRequest
+import com.pickledgames.stardewvalleyguide.feedback.FeedbackResult
+import com.pickledgames.stardewvalleyguide.more.UsageTrackingSetting
 import com.pickledgames.stardewvalleyguide.skills.SkillsText
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentCatalog
 import com.pickledgames.stardewvalleyguide.equipment.EquipmentTables
 import android.app.Activity
 import android.app.Application
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -33,9 +38,7 @@ import com.pickledgames.stardewvalleyguide.farm.FarmStore
 import com.pickledgames.stardewvalleyguide.farm.TrackerDomains
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackComposer
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackDiagnostics
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackEnvironment
 import com.pickledgames.stardewvalleyguide.feedback.FeedbackKind
-import com.pickledgames.stardewvalleyguide.feedback.FeedbackMessage
 import com.pickledgames.stardewvalleyguide.guidedata.GuideData
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataSource
 import com.pickledgames.stardewvalleyguide.guidedata.GuideDataTestFiles
@@ -66,6 +69,7 @@ import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentListScreen
 import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentPageScreen
 import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentPageTarget
 import com.pickledgames.stardewvalleyguide.ui.equipment.EquipmentRootScreen
+import com.pickledgames.stardewvalleyguide.ui.feedback.FeedbackForm
 import com.pickledgames.stardewvalleyguide.ui.monsters.KillGoalsScreen
 import com.pickledgames.stardewvalleyguide.ui.monsters.KillGoalsTags
 import com.pickledgames.stardewvalleyguide.ui.monsters.MonsterDetailScreen
@@ -83,6 +87,7 @@ import com.pickledgames.stardewvalleyguide.ui.skills.SkillPageScreen
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillPageTags
 import com.pickledgames.stardewvalleyguide.ui.skills.SkillsRootScreen
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
+import com.pickledgames.stardewvalleyguide.usage.UsageSnapshot
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first
@@ -286,15 +291,7 @@ class ProgressL10nTest {
     @Test
     fun moreAndItsAlerts() {
         val feedback = composer()
-        screen(deps(), waitFor = { hasTextNow(tr("Send Feedback")) }) { MoreScreen(more(feedback), feedback) }
-        screen(
-            deps(),
-            waitFor = { hasTextNow(tr("Send Feedback")) },
-            then = {
-                click(tr("Send Feedback"))
-                compose.waitUntil(TIMEOUT) { hasTextNow(tr("Email Not Available")) }
-            },
-        ) { MoreScreen(more(feedback), feedback) }
+        screen(deps(), waitFor = { hasTextNow(tr("Send Feedback")) }) { MoreScreen(more(feedback)) }
         val report = composer()
         screen(
             deps(),
@@ -303,21 +300,50 @@ class ProgressL10nTest {
                 click(tr("Privacy Options"))
                 compose.waitUntil(TIMEOUT) { hasTextNow(tr("Privacy Options Unavailable")) }
             },
-        ) { MoreScreen(more(report), report) }
+        ) { MoreScreen(more(report)) }
     }
 
+    /** ASV-715: the form empty, with a report, after each failure, and sent. */
     @Test
-    fun theAlertForAReportedItem_hasItsSubjectLine() {
-        val feedback = composer()
-        screen(
-            deps(),
-            waitFor = { hasTextNow(tr("Send Feedback")) },
-            then = {
-                compose.runOnUiThread { feedback.present(FeedbackKind.DATA_ISSUE, "Parsnip") }
-                compose.waitUntil(TIMEOUT) { hasTextNow("Incorrect info — Parsnip") }
-            },
-        ) { MoreScreen(more(feedback), feedback) }
+    fun theFeedbackForm() {
+        for (tracking in listOf(true, false)) {
+            val dependencies = feedbackDependencies(FeedbackResult.SENT, tracking)
+            for (request in FeedbackKind.entries.map { FeedbackRequest(it, "Parsnip") }) {
+                screen(deps(), waitFor = { hasTextNow(tr("Send")) }) {
+                    FeedbackForm(remember { FeedbackFormModel(SavedStateHandle()).apply { open(request) } }, dependencies) {}
+                }
+            }
+        }
+        screen(deps(), waitFor = { hasTextNow("1234-5678") }) {
+            val model = remember { FeedbackFormModel(SavedStateHandle(mapOf("feedback.sentReference" to "1234-5678"))) }
+            FeedbackForm(model, feedbackDependencies(FeedbackResult.SENT, tracking = true)) {}
+        }
+        for (result in FeedbackResult.entries - FeedbackResult.SENT) {
+            val dependencies = feedbackDependencies(result, tracking = true)
+            var model: FeedbackFormModel? = null
+            screen(
+                deps(),
+                waitFor = { hasTextNow(tr("Send")) },
+                then = {
+                    compose.runOnUiThread {
+                        model!!.message = "42"
+                        model!!.send(dependencies)
+                    }
+                    compose.waitUntil(TIMEOUT) { model!!.phase == FeedbackFormModel.Phase.FAILED }
+                },
+            ) {
+                FeedbackForm(remember { FeedbackFormModel(SavedStateHandle()).also { model = it } }, dependencies) {}
+            }
+        }
     }
+
+    private fun feedbackDependencies(result: FeedbackResult, tracking: Boolean) = FeedbackDependencies(
+        sender = { result },
+        diagnostics = { FeedbackDiagnostics("1", "2", "3") },
+        language = { L10n.language },
+        usage = { UsageSnapshot(emptyMap(), emptyList()).takeIf { tracking } },
+        farmData = { ByteArray(0) },
+    )
 
     @Test
     fun loadFailedRows() {
@@ -372,29 +398,23 @@ class ProgressL10nTest {
     }
 
     @Test
-    fun frenchMoreIsTranslated_andTheSupportAddressIsUnchanged() {
+    fun frenchMoreIsTranslated() {
         val feedback = composer()
         L10nTestAssets.use("fr")
-        draw(deps()) { MoreScreen(more(feedback), feedback) }
+        draw(deps()) { MoreScreen(more(feedback)) }
         compose.waitUntil(TIMEOUT) { hasTextNow("Envoyer un avis") }
 
         val drawn = sweep.texts()
         for (french in listOf("Contacter le développeur", "Confidentialité", "Effets sonores", "Envoyer un avis")) {
             assertTrue("$french in $drawn", drawn.any { french in it })
         }
-        for (english in listOf("Contact the Developer", "Sound effects", "Send Feedback", "Emails go to")) {
+        for (english in listOf("Contact the Developer", "Sound effects", "Send Feedback", "Feature tracking")) {
             assertTrue("$english in $drawn", drawn.none { english in it })
         }
         assertTrue(
             "$drawn",
-            drawn.any { it.startsWith("Les e-mails sont envoyés à pickledgamesinc@gmail.com. ") },
+            drawn.any { it.startsWith("Les retours sont envoyés depuis l'app") },
         )
-
-        val message = FeedbackMessage(FeedbackKind.GENERAL, FeedbackDiagnostics("1", "15", "Pixel"))
-        assertEquals("pickledgamesinc@gmail.com", message.recipient)
-        assertEquals("Stardew Guide Feedback", message.subject)
-        assertTrue(message.body, "App Version: 1\nAndroid Version: 15\nDevice: Pixel" in message.body)
-        assertTrue(message.body, "Tell us" !in message.body)
     }
 
     @Test
@@ -498,12 +518,7 @@ class ProgressL10nTest {
         }
     }
 
-    private fun composer(): FeedbackComposer = FeedbackComposer(
-        object : FeedbackEnvironment {
-            override fun startActivity(intent: Intent): Unit = throw ActivityNotFoundException()
-            override fun copyToClipboard(text: String) = Unit
-        },
-    ) { FeedbackDiagnostics("6.1.2 (63)", "15", "Google Pixel") }
+    private fun composer(): FeedbackComposer = FeedbackComposer()
 
     @Composable
     private fun more(feedback: FeedbackComposer): MoreModel = androidx.compose.runtime.remember(feedback) {
@@ -521,6 +536,7 @@ class ProgressL10nTest {
                 override fun present(activity: Activity, completion: (Throwable?) -> Unit) =
                     completion(IllegalStateException("offline"))
             },
+            usageTracking = UsageTrackingSetting(settings.isTrackingUsage, settings::setTrackingUsage),
         )
     }
 

@@ -59,6 +59,7 @@ import com.pickledgames.stardewvalleyguide.ui.design.StardewTheme
 import com.pickledgames.stardewvalleyguide.ui.design.stardewBackground
 import com.pickledgames.stardewvalleyguide.ui.pro.ProRoutes
 import com.pickledgames.stardewvalleyguide.ui.pro.openPro
+import com.pickledgames.stardewvalleyguide.usage.RecordScreen
 
 /** Makes the dwell tracker of one detail column, over its controller and the content column's top screen. */
 typealias DetailDwellFactory = (controller: NavController, under: () -> NavBackStackEntry?) -> DetailDwellTracker
@@ -300,6 +301,7 @@ internal fun DetailColumnHost(columns: DetailColumns, tab: ShellTab, graph: NavG
     holder.SaveableStateProvider("detail/${tab.key}") {
         val controller = columns.controller(tab)
         val entry by controller.currentBackStackEntryAsState()
+        RecordScreen("detail/${tab.key}", entry)
         val atRoot = entry != null && entry?.destination?.route != DetailColumns.EMPTY &&
             controller.previousBackStackEntry?.destination?.route == DetailColumns.EMPTY
         var closeRow by remember { mutableIntStateOf(0) }

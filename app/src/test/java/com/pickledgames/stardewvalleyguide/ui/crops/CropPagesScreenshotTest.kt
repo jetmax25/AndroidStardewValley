@@ -27,7 +27,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -82,7 +81,7 @@ class CropPagesScreenshotTest {
         deps = FarmDependencies(
             guideData = guideData,
             farmStore = farmStore,
-            feedback = FeedbackComposer(NoMail),
+            feedback = FeedbackComposer(),
             push = {},
             openItem = {},
             listDisplayOptions = ListDisplayOptionsStore(preferences),
@@ -139,7 +138,7 @@ class CropPagesScreenshotTest {
     private fun show(dark: Boolean, ready: String, content: @androidx.compose.runtime.Composable () -> Unit) {
         // The art decodes off the main thread (StardewArtCache): the shot waits for it.
         compose.registerIdlingResource(artIdle)
-        val environment = ShellEnvironment(guideData, farmStore, FeedbackComposer(NoMail))
+        val environment = ShellEnvironment(guideData, farmStore, FeedbackComposer())
         compose.setContent {
             StardewTheme(darkTheme = dark, language = "en") {
                 CompositionLocalProvider(LocalShellEnvironment provides environment) { content() }

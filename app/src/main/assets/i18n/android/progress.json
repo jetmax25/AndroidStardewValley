@@ -44,13 +44,13 @@
   "ja": "スキルを読み込めませんでした。",
   "state": "needs_review"
  },
- "Emails go to %@. Your app version, Android version, and device model are included to help us fix problems faster.": {
-  "es": "Los correos van a %@. Se incluyen la versión de la app, la versión de Android y el modelo del dispositivo para ayudarnos a resolver problemas más rápido.",
-  "pt-BR": "Os e-mails vão para %@. A versão do app, a versão do Android e o modelo do aparelho são incluídos para corrigirmos problemas mais rápido.",
-  "de": "E-Mails gehen an %@. App-Version, Android-Version und Gerätemodell werden mitgeschickt, damit wir Probleme schneller beheben können.",
-  "fr": "Les e-mails sont envoyés à %@. La version de l’app, la version d’Android et le modèle de l’appareil sont inclus pour nous aider à corriger les problèmes plus vite.",
-  "zh-Hans": "邮件将发送至 %@。邮件会附上你的 App 版本、Android 版本和设备型号，帮助我们更快地修复问题。",
-  "ja": "メールは%@に送信されます。問題をより早く解決できるよう、アプリのバージョン、Androidのバージョン、デバイスのモデルが含まれます。",
+ "Privacy Policy": {
+  "es": "Política de privacidad",
+  "pt-BR": "Política de privacidade",
+  "de": "Datenschutzerklärung",
+  "fr": "Politique de confidentialité",
+  "zh-Hans": "隐私政策",
+  "ja": "プライバシーポリシー",
   "state": "needs_review"
  }
 }

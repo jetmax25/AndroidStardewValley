@@ -71,6 +71,9 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
+import com.pickledgames.stardewvalleyguide.usage.RecordAction
+import com.pickledgames.stardewvalleyguide.usage.RecordScreen
+import com.pickledgames.stardewvalleyguide.usage.UsageFeature
 import kotlin.math.roundToInt
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,6 +245,7 @@ fun StardewShell(
     val farmSwitch = remember { ProgressKeyWatch() }
     val providers = rememberTabProviders(navigator, farmSwitch)
     val entry by navController.currentBackStackEntryAsState()
+    RecordScreen("content", entry)
     val selected = entry?.destination?.hierarchy
         ?.firstNotNullOfOrNull { destination -> ShellTab.entries.firstOrNull { it.route == destination.route } }
         ?: startTab
@@ -715,6 +719,7 @@ private fun ShellTabRoot(
         )
     }
     var active by rememberSaveable { mutableStateOf(false) }
+    RecordAction(UsageFeature.SEARCH, active)
     var query by rememberSaveable { mutableStateOf("") }
     // Made at the first focus, so a hub never searched (and a shell drawn without a ShellEnvironment, as the
     // hub goldens are) reads nothing. Once made, it stays in this entry for the next search.

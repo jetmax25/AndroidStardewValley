@@ -36,6 +36,7 @@ class KeyboardOnScrollSourceTest {
         "design/StardewList.kt" to Cover("design/StardewColumns.kt", own),
         // ASV-687's shared alert field: drawn in dialogs, which do not scroll; a screen that draws it is listed itself.
         "design/StardewTextField.kt" to Cover("design/StardewTextField.kt", null, "a dialog's field"),
+        "feedback/FeedbackForm.kt" to Cover("feedback/FeedbackForm.kt", own),
         "farm/FarmEditorScreen.kt" to
             Cover("farm/FarmEditorScreen.kt", null, "iOS's UIKit farm creator keeps its keyboard on a drag"),
         "farm/FarmSettingsScreen.kt" to Cover("farm/FarmSettingsScreen.kt", null, "its fields are dialogs'"),

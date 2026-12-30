@@ -85,7 +85,6 @@ import com.pickledgames.stardewvalleyguide.ui.shell.LocalShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.shell.ShellTab
 import com.pickledgames.stardewvalleyguide.ui.shell.liveShellEnvironment
 import com.pickledgames.stardewvalleyguide.ui.sprites.SpriteResolver
-import com.pickledgames.stardewvalleyguide.ui.villagers.NoMail
 import com.pickledgames.stardewvalleyguide.widgets.LiveWidget
 import com.pickledgames.stardewvalleyguide.widgets.LocaleChangedReceiver
 import com.pickledgames.stardewvalleyguide.widgets.PerfectionWidget
@@ -265,7 +264,7 @@ class ProL10nTest {
     private fun Planner(route: String, isPro: Boolean = true) {
         val environment = remember {
             val coop = CoopTestPlayers(store, preferences, room.scope())
-            liveShellEnvironment(guide, store, FeedbackComposer(NoMail), room.scope(), coop.coop)
+            liveShellEnvironment(guide, store, FeedbackComposer(), room.scope(), coop.coop)
         }
         val deps = remember {
             FarmDependencies(
